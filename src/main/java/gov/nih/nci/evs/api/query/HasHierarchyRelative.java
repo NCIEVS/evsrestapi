@@ -58,6 +58,9 @@ public abstract class HasHierarchyRelative extends EvsQuery {
   /** The smallest allowed {@code maxLevel}: direct children or parents. */
   private static final int MIN_MAX_LEVEL = 1;
 
+  /** The target count of a terminology with no target concept. */
+  private static final long NO_TARGETS = 0;
+
   /** A {@code maxLevel} of any distance, for constructors without a limit. */
   static final Integer ANY_LEVEL = null;
 
@@ -144,6 +147,38 @@ public abstract class HasHierarchyRelative extends EvsQuery {
    */
   public void setMaxLevel(final Integer maxLevel) {
     this.maxLevel = maxLevel;
+  }
+
+  /* see superclass */
+  @Override
+  public void checkTargets(
+      final OpenSearchOperations operations, final List<Terminology> terminologies) {
+    final boolean hasTargets =
+        terminologies.stream().anyMatch(terminology -> fetchHasTargets(operations, terminology));
+    if (!hasTargets) {
+      throw new UnknownTargetException(target, terminologies);
+    }
+  }
+
+  /**
+   * Indicates whether any concept in one terminology has the target name or code. Counts the
+   * matches rather than reading them, since a common name can match thousands of concepts.
+   *
+   * @param operations the OpenSearch operations
+   * @param terminology the terminology to look in
+   * @return whether the terminology has a target concept
+   */
+  private boolean fetchHasTargets(
+      final OpenSearchOperations operations, final Terminology terminology) {
+    final NativeSearchQuery targetsSearch =
+        new NativeSearchQueryBuilder()
+            .withQuery(getTargetsQuery(operations, List.of(terminology)))
+            .build();
+
+    final long targetCount =
+        operations.count(
+            targetsSearch, Concept.class, IndexCoordinates.of(terminology.getIndexName()));
+    return targetCount > NO_TARGETS;
   }
 
   /**

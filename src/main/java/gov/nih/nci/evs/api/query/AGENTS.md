@@ -19,7 +19,8 @@ queries, and how to add a new node.
   add per-field match modes to the field nodes.
 - The hierarchy nodes call the target "target", not "anchor". They look up target codes first
   (`HasHierarchyRelative.fetchTargetCodes`) only until ancestors and descendants are reindexed as nested
-  entries. Don't add other searches that run before the main query.
+  entries. The only other search that runs before the main query is `HasHierarchyRelative.checkTargets`,
+  a count that rejects a target matching no concept (`UnknownTargetException`, a 400). Don't add others.
 - `StoredPaths` and `StoredHierarchyFallback` belong to the reindexing work; leave them as they are.
 - Nodes don't sort. `fetchConcepts` returns OpenSearch's default order (highest score first);
   callers that want another order add sorts to their own search around `fetchOpenSearchQuery`.

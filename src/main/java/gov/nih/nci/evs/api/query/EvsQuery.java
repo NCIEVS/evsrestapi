@@ -126,6 +126,20 @@ public abstract class EvsQuery {
   }
 
   /**
+   * Fails if this query names a target concept that no searched terminology has. Leaves without a
+   * target concept have nothing to check; the hierarchy nodes check theirs, and nodes that hold
+   * other queries check their children. Checked before every search.
+   *
+   * @param operations the OpenSearch operations, to look the targets up
+   * @param terminologies the terminologies searched
+   * @throws UnknownTargetException if a target matches no concept in any searched terminology
+   */
+  public void checkTargets(
+      final OpenSearchOperations operations, final List<Terminology> terminologies) {
+    // n/a: no target to check
+  }
+
+  /**
    * Fails if this query nests deeper than {@link #MAX_QUERY_DEPTH}. Checked before every search,
    * since OpenSearch doesn't check it.
    *
@@ -151,6 +165,7 @@ public abstract class EvsQuery {
    * @param include the fields to return for each concept, and whether to highlight matches
    * @return the page of matching concepts, with the total match count
    * @throws IllegalArgumentException if a terminology is missing its terminology or version
+   * @throws UnknownTargetException if a target matches no concept in any searched terminology
    */
   public final SearchHits<Concept> fetchConcepts(
       final OpenSearchOperations operations,
@@ -159,6 +174,7 @@ public abstract class EvsQuery {
       final IncludeParam include) {
     TerminologyUtils.checkTerminologiesAreSearchable(terminologies);
     checkDepth();
+    checkTargets(operations, terminologies);
 
     final NativeSearchQueryBuilder search =
         new NativeSearchQueryBuilder()
