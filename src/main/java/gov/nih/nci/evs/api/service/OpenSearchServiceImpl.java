@@ -921,8 +921,9 @@ public class OpenSearchServiceImpl implements OpenSearchService {
 
     // Normalized term with escaped spaces for exact matching
     final String normTerm = escape(ConceptUtils.normalize(term)) + (startsWithFlag ? "*" : "");
-    final String codeTerm = term.toUpperCase() + (startsWithFlag ? "*" : "");
     final String exactTerm = term.replace(" ", "\\ ");
+    // Keep Boolean words inside a literal code term, as with exact names below.
+    final String codeTerm = exactTerm.toUpperCase() + (startsWithFlag ? "*" : "");
     final String exactNormTerm = normTerm.replace(" ", "\\ ");
     final NestedQueryBuilder originalCodeQuery =
         getOriginalCodeQuery(codeTerm, startsWithFlag, 20f);

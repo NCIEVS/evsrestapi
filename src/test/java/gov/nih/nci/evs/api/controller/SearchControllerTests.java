@@ -34,6 +34,8 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -5394,6 +5396,42 @@ public class SearchControllerTests {
         // Verify top result is the concept name
         assertThat(list.getConcepts().get(0).getName().toLowerCase()).isEqualTo(term.toLowerCase());
       }
+    }
+  }
+
+  /** Boolean words in literal exact/prefix searches must not become query operators. */
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "use of rosuvastatin calcium alone or",
+        "use of rosuvastatin calcium alone and",
+        "use of rosuvastatin calcium alone not",
+        "USE OF ROSUVASTATIN CALCIUM ALONE OR",
+        "USE OF ROSUVASTATIN CALCIUM ALONE AND",
+        "USE OF ROSUVASTATIN CALCIUM ALONE NOT",
+        "or rosuvastatin calcium",
+        "and rosuvastatin calcium",
+        "not rosuvastatin calcium",
+        "rosuvastatin or calcium",
+        "rosuvastatin and calcium",
+        "rosuvastatin not calcium"
+      })
+  public void testLiteralSearchWithBooleanWords(final String term) throws Exception {
+    for (final String type : new String[] {"match", "startsWith"}) {
+      final MvcResult result =
+          this.mvc
+              .perform(
+                  get(baseUrlNoTerm + "/ncit/search")
+                      .param("term", term)
+                      .param("type", type)
+                      .param("include", "synonyms,definitions")
+                      .param("pageSize", "5"))
+              .andExpect(status().isOk())
+              .andReturn();
+      final ConceptResultList list =
+          ThreadLocalMapper.get()
+              .readValue(result.getResponse().getContentAsString(), ConceptResultList.class);
+      assertThat(list.getTotal()).as("%s search for %s", type, term).isZero();
     }
   }
 
