@@ -14,6 +14,8 @@ import org.opensearch.data.client.orhlc.NativeSearchQueryBuilder;
 import org.opensearch.data.core.OpenSearchOperations;
 import org.opensearch.index.query.QueryBuilder;
 import org.opensearch.search.fetch.subphase.highlight.HighlightBuilder;
+import org.opensearch.search.sort.SortBuilders;
+import org.opensearch.search.sort.SortOrder;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.elasticsearch.core.SearchHits;
 import org.springframework.data.elasticsearch.core.query.FetchSourceFilter;
@@ -24,9 +26,10 @@ import org.springframework.data.elasticsearch.core.query.FetchSourceFilter;
  * logical queries ({@link And}, {@link Or}, {@link Not}) combine other {@link EvsQuery} nodes.
  * Every other node holds only names, codes, and values, never another query.
  *
- * <p>Run a tree with {@link #fetchConcepts}. Nodes only match: none adds sorts, so matches come
- * back in OpenSearch's default order, highest score first. To order them another way, add sorts to
- * a search built around {@link #fetchOpenSearchQuery}.
+ * <p>Run a tree with {@link #fetchConcepts}. Matches are ordered by descending relevance score,
+ * then by index and code ascending, so equal-score matches have a stable order across terminology
+ * indexes. Nodes only match; to use another order, add sorts to a search built around {@link
+ * #fetchOpenSearchQuery}.
  */
 @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "type")
 @JsonSubTypes({
@@ -49,6 +52,12 @@ import org.springframework.data.elasticsearch.core.query.FetchSourceFilter;
 })
 @JsonInclude(Include.NON_EMPTY)
 public abstract class EvsQuery {
+
+  /** The index name, used to order matches from multiple terminology indexes. */
+  private static final String INDEX_FIELD = "_index";
+
+  /** The keyword field holding the concept code. */
+  private static final String CODE_FIELD = "code";
 
   /**
    * The most levels a query tree can nest, counting a leaf as 1, e.g. {@code Not(And(HasRole))} is
@@ -127,9 +136,11 @@ public abstract class EvsQuery {
   }
 
   /**
-   * Runs this query and returns one page of the concepts it matches, in OpenSearch's default order,
-   * highest score first. When the include asks for highlights, each hit carries OpenSearch's
-   * highlights of every top-level field the query matched, as the main concept search does.
+   * Runs this query and returns one page of the concepts it matches, ordered by score descending,
+   * index ascending, and code ascending. The index and code sorts make equal-score matches stable
+   * across pages and terminology indexes. When the include asks for highlights, each hit carries
+   * OpenSearch's highlights of every top-level field the query matched, as the main concept search
+   * does.
    *
    * @param operations the OpenSearch operations
    * @param terminologies the terminologies to search
@@ -149,6 +160,10 @@ public abstract class EvsQuery {
     final NativeSearchQueryBuilder search =
         new NativeSearchQueryBuilder()
             .withQuery(fetchOpenSearchQuery(operations, terminologies))
+            .withSorts(
+                SortBuilders.scoreSort().order(SortOrder.DESC),
+                SortBuilders.fieldSort(INDEX_FIELD).order(SortOrder.ASC),
+                SortBuilders.fieldSort(CODE_FIELD).order(SortOrder.ASC))
             .withSourceFilter(
                 new FetchSourceFilter(
                     true, include.getIncludedFields(), include.getExcludedFields()))
