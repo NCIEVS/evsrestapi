@@ -115,6 +115,29 @@ public class BaseLoaderServiceTest {
     assertNull(hierarchyStats.getMaxParents());
   }
 
+  /** Checks the page published with and without a concept load. */
+  @Test
+  public void testBindWelcomeText() throws Exception {
+    final BaseLoaderService loader =
+        new TestLoaderService() {
+          @Override
+          public String getWelcomeText(final String name, final Map<String, String> values) {
+            return interpolateWelcomeText(
+                "${label}: ${defCt:-missing} / ${crossLinkCt:-missing}", values);
+          }
+        };
+    final Terminology term = terminology(false);
+    final Map<String, String> values = Map.of("label", "fixture");
+    loader.bindWelcomeText(term, values);
+    assertEquals("fixture: missing / missing", term.getMetadata().getWelcomeText());
+    loader.getStatistics().setConceptCount(1);
+    loader.getStatistics().setDefinitionCount(1_299);
+    loader.getStatistics().setAssociationCount(83);
+    loader.getStatistics().setRoleCount(48);
+    loader.bindWelcomeText(term, values);
+    assertEquals("fixture: 1,200 / 130", term.getMetadata().getWelcomeText());
+  }
+
   /** Test welcome-text interpolation from NCIM release metadata. */
   @Test
   public void testWelcomeTextInterpolation() {

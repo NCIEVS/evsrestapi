@@ -18,8 +18,10 @@ import gov.nih.nci.evs.api.util.ThreadLocalMapper;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -595,6 +597,32 @@ public abstract class BaseLoaderService implements OpensearchLoadService {
             + ".html";
     logger.info("  get welcome text for " + terminology + " = " + uri);
     return interpolateWelcomeText(StringUtils.join(EVSUtils.getValueFromFile(uri), '\n'), values);
+  }
+
+  /** Binds the welcome page after the concept load has populated the statistics collector. */
+  protected void bindWelcomeText(final Terminology term, final Map<String, String> releaseValues)
+      throws Exception {
+    final Map<String, String> values = new HashMap<>(releaseValues);
+    final TerminologyStats stats = getStatistics();
+    if (stats.getConceptCount() > 0) {
+      values.put("defCt", formatWelcomeCount(stats.getDefinitionCount()));
+      values.put("termCt", formatWelcomeCount(stats.getSynonymCount()));
+      values.put("conceptCt", formatWelcomeCount(stats.getConceptCount()));
+      values.put(
+          "crossLinkCt", formatWelcomeCount(stats.getAssociationCount() + stats.getRoleCount()));
+    }
+    values.put("sourceCt", formatWelcomeCount(term.getMetadata().getSourceCt()));
+    term.getMetadata()
+        .setWelcomeText(getWelcomeText(term.getTerminology().toLowerCase(Locale.ROOT), values));
+  }
+
+  /** Rounds down to two significant digits and adds English thousands separators. */
+  static String formatWelcomeCount(final long count) {
+    long unit = 1;
+    while (count / unit >= 100) {
+      unit *= 10;
+    }
+    return String.format(Locale.US, "%,d", count / unit * unit);
   }
 
   /**
