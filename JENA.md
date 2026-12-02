@@ -11,6 +11,10 @@ cd docker/fuseki
 docker build -t evsrestapi/fuseki:5.3.0  .
 ```
 
+The Fuseki container sets `jdk.xml.entityExpansionLimit` to `1000000` so large RDF/XML
+terminology files can load without hitting the JDK default of 2500 expansions. Rebuild the
+image and recreate the container after changing this setting.
+
 ### Running a Jena/Fuseki Container 
 
 Start the container with the following command. 
