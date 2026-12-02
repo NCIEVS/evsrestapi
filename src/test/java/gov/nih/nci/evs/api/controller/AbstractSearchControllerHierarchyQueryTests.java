@@ -42,7 +42,7 @@ public abstract class AbstractSearchControllerHierarchyQueryTests
   private static final String REST_MINIMAL_INCLUDE = "minimal";
 
   /**
-   * Returns a hierarchy query as JSON.
+   * Returns a hierarchy query as JSON, without includeSelf.
    *
    * @param type the node type, HasAncestor or HasDescendant
    * @param target the target code or name
@@ -51,9 +51,32 @@ public abstract class AbstractSearchControllerHierarchyQueryTests
    */
   protected static String getHierarchyQuery(
       final String type, final String target, final Integer maxLevel) {
+    return getHierarchyQuery(type, target, maxLevel, null);
+  }
+
+  /**
+   * Returns a hierarchy query as JSON.
+   *
+   * @param type the node type, HasAncestor or HasDescendant
+   * @param target the target code or name
+   * @param maxLevel the maximum distance, or null for any distance
+   * @param includeSelf whether the target itself matches, or null to leave the field out
+   * @return the query JSON
+   */
+  protected static String getHierarchyQuery(
+      final String type, final String target, final Integer maxLevel, final Boolean includeSelf) {
     final boolean hasMaxLevel = maxLevel != null;
     final String maxLevelField = hasMaxLevel ? ", \"maxLevel\": " + maxLevel : "";
-    return "{\"type\": \"" + type + "\", \"target\": \"" + target + "\"" + maxLevelField + "}";
+    final boolean hasIncludeSelf = includeSelf != null;
+    final String includeSelfField = hasIncludeSelf ? ", \"includeSelf\": " + includeSelf : "";
+    return "{\"type\": \""
+        + type
+        + "\", \"target\": \""
+        + target
+        + "\""
+        + maxLevelField
+        + includeSelfField
+        + "}";
   }
 
   /**
@@ -101,7 +124,7 @@ public abstract class AbstractSearchControllerHierarchyQueryTests
   }
 
   /**
-   * Fetches every concept on a concept's paths to the root, not counting the concept itself.
+   * Fetches every concept on a concept's paths to the root, including the concept itself.
    *
    * @param code the concept code
    * @return the codes on its paths
@@ -117,7 +140,7 @@ public abstract class AbstractSearchControllerHierarchyQueryTests
             .flatMap(List::stream)
             .map(ConceptMinimal::getCode)
             .collect(Collectors.toSet());
-    pathCodes.remove(code);
+    pathCodes.add(code);
     return pathCodes;
   }
 

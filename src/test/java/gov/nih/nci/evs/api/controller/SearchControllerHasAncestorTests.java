@@ -3,6 +3,7 @@ package gov.nih.nci.evs.api.controller;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -10,14 +11,14 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
 /**
- * Tests the HasAncestor query node, which matches the concepts strictly below a target concept,
+ * Tests the HasAncestor query node, which matches a target concept and the concepts below it,
  * through the query endpoint.
  *
  * <p>The tests check what holds as the terminology's data changes: results equal what the REST
  * endpoints return for the same question (the {@code descendantOf} and {@code ancestor} search
  * parameters, a concept's children), a higher {@code maxLevel} never finds fewer, and names find
- * what codes find. The rules on {@code target} and {@code maxLevel} belong to {@code
- * HasHierarchyRelative}, which HasDescendant shares, so they're tested once, here.
+ * what codes find. The rules on {@code target}, {@code maxLevel}, and {@code includeSelf} belong to
+ * {@code HasHierarchyRelative}, which HasDescendant shares, so they're tested once, here.
  */
 public class SearchControllerHasAncestorTests extends AbstractSearchControllerHierarchyQueryTests {
 
@@ -48,7 +49,13 @@ public class SearchControllerHasAncestorTests extends AbstractSearchControllerHi
   /** No maxLevel: any distance below the target. */
   private static final Integer ANY_LEVEL = null;
 
-  /** The REST search parameter for the concepts below a code, not counting the code. */
+  /** includeSelf asking for the target itself, the same as leaving it out. */
+  private static final Boolean INCLUDE_SELF = true;
+
+  /** includeSelf leaving the target itself out. */
+  private static final Boolean EXCLUDE_SELF = false;
+
+  /** The REST search parameter for a code and the concepts below it, by default. */
   private static final String DESCENDANT_OF_PARAMETER = "descendantOf";
 
   /** The REST search parameter for a code and the concepts below it. */
@@ -60,9 +67,13 @@ public class SearchControllerHasAncestorTests extends AbstractSearchControllerHi
   /** A page size for these tests. */
   private static final int SMALL_PAGE_SIZE = 10;
 
-  /** The query for every concept below the target, by code. */
+  /** The query for the target and every concept below it, by code. */
   private static final String BY_CODE_QUERY =
       getHierarchyQuery(HAS_ANCESTOR, TARGET_CODE, ANY_LEVEL);
+
+  /** The query for every concept below the target, by code, leaving the target out. */
+  private static final String BY_CODE_EXCLUDING_SELF_QUERY =
+      getHierarchyQuery(HAS_ANCESTOR, TARGET_CODE, ANY_LEVEL, EXCLUDE_SELF);
 
   // ---------------------------------------------------------------------------------------------
   // target and maxLevel: a concept's code or name; maxLevel optional, at least 1
@@ -70,40 +81,56 @@ public class SearchControllerHasAncestorTests extends AbstractSearchControllerHi
 
   /**
    * Test HasAncestor by target code returns the same concepts as the REST {@code descendantOf}
-   * parameter, apart from the target: {@code descendantOf} returns the target too.
+   * parameter: the target and everything below it.
    *
    * @throws Exception the exception
    */
   @Test
-  public void testHasAncestorByCodeMatchesDescendantOfWithoutTarget() throws Exception {
+  public void testHasAncestorByCodeMatchesDescendantOf() throws Exception {
     final List<String> codes = fetchCodes(BY_CODE_QUERY);
     final Set<String> descendantOfCodes =
         fetchRestSearchCodes(DESCENDANT_OF_PARAMETER, TARGET_CODE);
-    descendantOfCodes.remove(TARGET_CODE);
 
     assertThat(codes).containsExactlyInAnyOrderElementsOf(descendantOfCodes);
   }
 
   /**
-   * Test HasAncestor leaves out the target itself: a concept isn't its own ancestor.
+   * Test HasAncestor without includeSelf returns the target itself.
    *
    * @throws Exception the exception
    */
   @Test
-  public void testHasAncestorExcludesTarget() throws Exception {
+  public void testHasAncestorIncludesTargetByDefault() throws Exception {
     final List<String> codes = fetchCodes(BY_CODE_QUERY);
 
-    assertThat(codes).isNotEmpty().doesNotContain(TARGET_CODE);
+    assertThat(codes).contains(TARGET_CODE);
   }
 
   /**
-   * Test HasAncestor with maxLevel 1, the smallest allowed, returns exactly the target's children.
+   * Test HasAncestor with maxLevel 1, the smallest allowed, returns the target and its children.
    *
    * @throws Exception the exception
    */
   @Test
-  public void testHasAncestorWithMaxLevelOneReturnsChildren() throws Exception {
+  public void testHasAncestorWithMaxLevelOneReturnsTargetAndChildren() throws Exception {
     final String childrenQuery = getHierarchyQuery(HAS_ANCESTOR, TARGET_CODE, MIN_MAX_LEVEL);
+    final Set<String> targetAndChildCodes = fetchChildCodes(TARGET_CODE);
+    targetAndChildCodes.add(TARGET_CODE);
+
+    final List<String> codes = fetchCodes(childrenQuery);
+
+    assertThat(codes).containsExactlyInAnyOrderElementsOf(targetAndChildCodes);
+  }
+
+  /**
+   * Test HasAncestor with maxLevel 1 and includeSelf false returns exactly the target's children.
+   *
+   * @throws Exception the exception
+   */
+  @Test
+  public void testHasAncestorWithMaxLevelOneExcludingSelfReturnsChildren() throws Exception {
+    final String childrenQuery =
+        getHierarchyQuery(HAS_ANCESTOR, TARGET_CODE, MIN_MAX_LEVEL, EXCLUDE_SELF);
 
     final List<String> codes = fetchCodes(childrenQuery);
 
@@ -146,25 +173,80 @@ public class SearchControllerHasAncestorTests extends AbstractSearchControllerHi
   }
 
   /**
-   * Test an Or of Exact and HasAncestor on the same code returns the same concepts as the REST
-   * {@code ancestor} parameter: the code and everything below it. This is how a client asks for a
-   * subtree now that HasAncestorOrIs is gone.
+   * Test HasAncestor returns the same concepts as the REST {@code ancestor} parameter: the code and
+   * everything below it.
    *
    * @throws Exception the exception
    */
   @Test
-  public void testOrExactAndHasAncestorMatchesRestAncestor() throws Exception {
-    final String subtreeQuery =
-        "{\"type\": \"Or\", \"children\": [{\"type\": \"Exact\", \"term\": \""
-            + TARGET_CODE
-            + "\"}, "
-            + BY_CODE_QUERY
-            + "]}";
-
-    final List<String> codes = fetchCodes(subtreeQuery);
+  public void testHasAncestorMatchesRestAncestor() throws Exception {
+    final List<String> codes = fetchCodes(BY_CODE_QUERY);
     final Set<String> ancestorCodes = fetchRestSearchCodes(ANCESTOR_PARAMETER, TARGET_CODE);
 
     assertThat(codes).containsExactlyInAnyOrderElementsOf(ancestorCodes);
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // includeSelf: optional Boolean, true when left out
+  // ---------------------------------------------------------------------------------------------
+
+  /**
+   * Test HasAncestor with includeSelf false leaves out the target itself.
+   *
+   * @throws Exception the exception
+   */
+  @Test
+  public void testHasAncestorWithIncludeSelfFalseExcludesTarget() throws Exception {
+    final List<String> codes = fetchCodes(BY_CODE_EXCLUDING_SELF_QUERY);
+
+    assertThat(codes).isNotEmpty().doesNotContain(TARGET_CODE);
+  }
+
+  /**
+   * Test HasAncestor with includeSelf false returns everything the default returns except the
+   * target.
+   *
+   * @throws Exception the exception
+   */
+  @Test
+  public void testHasAncestorWithIncludeSelfFalseReturnsDefaultWithoutTarget() throws Exception {
+    final List<String> defaultCodes = new ArrayList<>(fetchCodes(BY_CODE_QUERY));
+    defaultCodes.remove(TARGET_CODE);
+
+    final List<String> codes = fetchCodes(BY_CODE_EXCLUDING_SELF_QUERY);
+
+    assertThat(codes).containsExactlyInAnyOrderElementsOf(defaultCodes);
+  }
+
+  /**
+   * Test HasAncestor with includeSelf true returns the same concepts as leaving it out.
+   *
+   * @throws Exception the exception
+   */
+  @Test
+  public void testHasAncestorWithIncludeSelfTrueReturnsSameAsOmitted() throws Exception {
+    final String includingSelfQuery =
+        getHierarchyQuery(HAS_ANCESTOR, TARGET_CODE, ANY_LEVEL, INCLUDE_SELF);
+
+    final List<String> codes = fetchCodes(includingSelfQuery);
+
+    assertThat(codes).containsExactlyInAnyOrderElementsOf(fetchCodes(BY_CODE_QUERY));
+  }
+
+  /**
+   * Test HasAncestor with includeSelf given as a word instead of true or false is rejected as a bad
+   * request.
+   *
+   * @throws Exception the exception
+   */
+  @Test
+  public void testHasAncestorWithNonBooleanIncludeSelfReturnsBadRequest() throws Exception {
+    final String nonBooleanQuery =
+        """
+        {"type": "HasAncestor", "target": "C12971", "includeSelf": "yes"}
+        """;
+
+    postQuery(nonBooleanQuery).andExpect(status().isBadRequest());
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -335,8 +417,7 @@ public class SearchControllerHasAncestorTests extends AbstractSearchControllerHi
   }
 
   /**
-   * Test HasAncestor with a field it doesn't have is rejected as a bad request, e.g. the REST
-   * search's includeSelf.
+   * Test HasAncestor with a field it doesn't have is rejected as a bad request.
    *
    * @throws Exception the exception
    */
@@ -344,7 +425,7 @@ public class SearchControllerHasAncestorTests extends AbstractSearchControllerHi
   public void testHasAncestorWithUnknownFieldReturnsBadRequest() throws Exception {
     final String unknownFieldQuery =
         """
-        {"type": "HasAncestor", "target": "C12971", "includeSelf": true}
+        {"type": "HasAncestor", "target": "C12971", "includeChildren": true}
         """;
 
     postQuery(unknownFieldQuery).andExpect(status().isBadRequest());

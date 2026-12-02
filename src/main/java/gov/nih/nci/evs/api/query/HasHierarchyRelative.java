@@ -40,6 +40,9 @@ import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
  *
  * <p>An optional {@code maxLevel} limits how many levels away relatives may be, by shortest
  * distance: 1 means direct children (or parents).
+ *
+ * <p>The targets themselves match too, unless {@code includeSelf} is false, as the REST search's
+ * {@code includeSelf} parameter does.
  */
 public abstract class HasHierarchyRelative extends EvsQuery {
 
@@ -89,6 +92,9 @@ public abstract class HasHierarchyRelative extends EvsQuery {
   /** The maximum distance from the targets, or null for any distance. */
   @Min(MIN_MAX_LEVEL)
   private Integer maxLevel;
+
+  /** Whether the targets themselves match, or null for the default, true. */
+  private Boolean includeSelf;
 
   /** Instantiates an empty {@link HasHierarchyRelative}. */
   protected HasHierarchyRelative() {
@@ -149,6 +155,53 @@ public abstract class HasHierarchyRelative extends EvsQuery {
     this.maxLevel = maxLevel;
   }
 
+  /**
+   * Returns whether the targets themselves match.
+   *
+   * @return the include self flag, or null for the default, true
+   */
+  public Boolean getIncludeSelf() {
+    return includeSelf;
+  }
+
+  /**
+   * Sets whether the targets themselves match.
+   *
+   * @param includeSelf the include self flag, or null for the default, true
+   */
+  public void setIncludeSelf(final Boolean includeSelf) {
+    this.includeSelf = includeSelf;
+  }
+
+  /**
+   * Indicates whether the targets themselves match: true unless {@code includeSelf} is false.
+   *
+   * @return whether the targets match
+   */
+  protected boolean getIsIncludingSelf() {
+    return !Boolean.FALSE.equals(includeSelf);
+  }
+
+  /**
+   * Returns the condition matching the relatives, plus the targets themselves unless {@code
+   * includeSelf} is false.
+   *
+   * @param operations the OpenSearch operations
+   * @param terminologies the terminologies being searched
+   * @param relativesQuery the condition matching the targets' relatives
+   * @return the condition
+   */
+  protected QueryBuilder getWithTargetsQuery(
+      final OpenSearchOperations operations,
+      final List<Terminology> terminologies,
+      final QueryBuilder relativesQuery) {
+    if (!getIsIncludingSelf()) {
+      return relativesQuery;
+    }
+
+    return getAnyOfQuery(List.of(relativesQuery, getTargetsQuery(operations, terminologies)));
+  }
+
   /* see superclass */
   @Override
   public void checkTargets(
@@ -183,7 +236,8 @@ public abstract class HasHierarchyRelative extends EvsQuery {
 
   /**
    * Returns the condition matching the targets' relatives in one terminology, not the targets
-   * themselves (unless one target is a relative of another).
+   * themselves (unless one target is a relative of another). {@link #getWithTargetsQuery} adds the
+   * targets.
    *
    * @param operations the OpenSearch operations, for any lookups the subclass needs
    * @param terminology the terminology
