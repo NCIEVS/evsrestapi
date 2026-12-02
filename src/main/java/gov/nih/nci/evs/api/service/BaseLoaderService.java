@@ -1,15 +1,18 @@
 package gov.nih.nci.evs.api.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import gov.nih.nci.evs.api.configuration.CacheConfiguration;
 import gov.nih.nci.evs.api.model.Audit;
 import gov.nih.nci.evs.api.model.Concept;
 import gov.nih.nci.evs.api.model.Mapping;
 import gov.nih.nci.evs.api.model.Terminology;
 import gov.nih.nci.evs.api.model.TerminologyMetadata;
+import gov.nih.nci.evs.api.model.TerminologyStats;
 import gov.nih.nci.evs.api.properties.ApplicationProperties;
 import gov.nih.nci.evs.api.support.es.IndexMetadata;
 import gov.nih.nci.evs.api.support.es.OpensearchLoadConfig;
 import gov.nih.nci.evs.api.util.EVSUtils;
+import gov.nih.nci.evs.api.util.HierarchyUtils;
 import gov.nih.nci.evs.api.util.TerminologyUtils;
 import gov.nih.nci.evs.api.util.ThreadLocalMapper;
 import java.io.IOException;
@@ -22,9 +25,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import org.apache.commons.cli.CommandLine;
 import org.apache.commons.lang3.StringUtils;
-import org.opensearch.action.delete.DeleteRequest;
-import org.opensearch.client.RequestOptions;
-import org.opensearch.client.RestHighLevelClient;
+import org.apache.commons.text.StringSubstitutor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -53,6 +54,9 @@ public abstract class BaseLoaderService implements OpensearchLoadService {
   /** The Opensearch query service *. */
   @Autowired private OpensearchQueryService osQueryService;
 
+  /** The cache configuration. */
+  @Autowired private CacheConfiguration cacheConfig;
+
   /** The sparql query service *. */
   @Autowired private SparqlQueryManagerService sparqlQueryManagerService;
 
@@ -60,15 +64,63 @@ public abstract class BaseLoaderService implements OpensearchLoadService {
   /* The terminology utils */
   @Autowired private TerminologyUtils termUtils;
 
-  /** The client. */
-  @Autowired private RestHighLevelClient client;
-
   /** The dbs. */
   @Value("${nci.evs.bulkload.graphDbs}")
   private String dbs;
 
+  /** The load statistics collector. */
+  private final TerminologyStatsCollector statisticsCollector = new TerminologyStatsCollector();
+
   public TerminologyUtils getTerminologyUtils() {
     return termUtils;
+  }
+
+  /**
+   * Returns the load statistics.
+   *
+   * @return the load statistics
+   */
+  public TerminologyStats getStatistics() {
+    return statisticsCollector.getStatistics();
+  }
+
+  /**
+   * Resets the load statistics.
+   *
+   * @param terminology the terminology
+   */
+  protected void resetStatistics(final Terminology terminology) {
+    statisticsCollector.reset(terminology);
+  }
+
+  /**
+   * Ensures load statistics are initialized for the terminology.
+   *
+   * @param terminology the terminology
+   */
+  protected void ensureStatistics(final Terminology terminology) {
+    statisticsCollector.ensure(terminology);
+  }
+
+  /**
+   * Records concept statistics.
+   *
+   * @param concept the concept
+   */
+  protected void recordConceptStatistics(final Concept concept) {
+    statisticsCollector.recordConcept(concept);
+  }
+
+  /**
+   * Computes hierarchy statistics.
+   *
+   * @param terminology the terminology
+   * @param hierarchy the hierarchy
+   * @throws Exception the exception
+   */
+  protected void computeHierarchyStatistics(
+      final Terminology terminology, final HierarchyUtils hierarchy) throws Exception {
+    statisticsCollector.recordHierarchy(terminology, hierarchy);
   }
 
   /**
@@ -148,11 +200,18 @@ public abstract class BaseLoaderService implements OpensearchLoadService {
     // create the audit index if it doesn't exist
     boolean createdAudit =
         operationsService.createIndex(OpensearchOperationsService.AUDIT_INDEX, false);
-    if (createdAudit) {
+    try {
       operationsService
           .getOpenSearchOperations()
           .indexOps(IndexCoordinates.of(OpensearchOperationsService.AUDIT_INDEX))
           .putMapping(Audit.class);
+    } catch (Exception e) {
+      if (createdAudit) {
+        throw e;
+      }
+      logger.warn(
+          "Unable to update existing audit index mapping; existing dynamic mappings may remain: {}",
+          e.getMessage());
     }
   }
 
@@ -408,7 +467,9 @@ public abstract class BaseLoaderService implements OpensearchLoadService {
     operationsService.bulkIndexAndWait(
         Arrays.asList(iMeta), OpensearchOperationsService.METADATA_INDEX, IndexMetadata.class);
 
-    // This block is for debugging presence of the iMeta
+    // This block is for debugging presence of the iMeta.
+    // Clear cached metadata first so the log reflects the write above.
+    cacheConfig.evictAll();
     List<IndexMetadata> iMetas = osQueryService.getIndexMetadata(true);
     final List<String> completed =
         iMetas.stream().map(t -> t.getTerminologyVersion()).sorted().collect(Collectors.toList());
@@ -431,8 +492,7 @@ public abstract class BaseLoaderService implements OpensearchLoadService {
    * @throws InterruptedException the interrupted exception
    */
   protected void findAndDeleteTerminology(String ID) throws IOException, InterruptedException {
-    DeleteRequest request = new DeleteRequest(OpensearchOperationsService.METADATA_INDEX, ID);
-    client.delete(request, RequestOptions.DEFAULT);
+    operationsService.deleteIndexMetadata(ID);
 
     // This block is for debugging presence of the iMeta still in the index
     // Thread.sleep(2000);
@@ -513,6 +573,19 @@ public abstract class BaseLoaderService implements OpensearchLoadService {
    * @throws Exception the exception
    */
   public String getWelcomeText(final String terminology) throws Exception {
+    return getWelcomeText(terminology, Collections.emptyMap());
+  }
+
+  /**
+   * Returns the welcome text with supplied values interpolated.
+   *
+   * @param terminology the terminology
+   * @param values values available to welcome-text placeholders
+   * @return the welcome text
+   * @throws Exception the exception
+   */
+  public String getWelcomeText(final String terminology, final Map<String, String> values)
+      throws Exception {
     // Read from the configured URI where this data lives
     // If terminology is {term}_{version} -> strip the version
     final String uri =
@@ -521,7 +594,18 @@ public abstract class BaseLoaderService implements OpensearchLoadService {
             + termUtils.getTerminologyName(terminology)
             + ".html";
     logger.info("  get welcome text for " + terminology + " = " + uri);
-    return StringUtils.join(EVSUtils.getValueFromFile(uri), '\n');
+    return interpolateWelcomeText(StringUtils.join(EVSUtils.getValueFromFile(uri), '\n'), values);
+  }
+
+  /**
+   * Interpolates welcome-text placeholders.
+   *
+   * @param welcomeText welcome text template
+   * @param values values available to the template
+   * @return interpolated welcome text
+   */
+  static String interpolateWelcomeText(final String welcomeText, final Map<String, String> values) {
+    return StringSubstitutor.replace(welcomeText, values);
   }
 
   /* see superclass */

@@ -9,11 +9,11 @@ import gov.nih.nci.evs.api.model.SearchCriteria;
 import gov.nih.nci.evs.api.model.Terminology;
 import gov.nih.nci.evs.api.support.es.EVSPageable;
 import gov.nih.nci.evs.api.util.ConceptUtils;
-import gov.nih.nci.evs.api.util.TerminologyUtils;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.lucene.search.join.ScoreMode;
@@ -50,6 +50,15 @@ public class OpenSearchServiceImpl implements OpenSearchService {
   /** The Constant log. */
   private static final Logger logger = LoggerFactory.getLogger(OpenSearchServiceImpl.class);
 
+  /** Search phrases that should boost matching results without being required. */
+  private static final Pattern OPTIONAL_SEARCH_PHRASE_PATTERN =
+      Pattern.compile(
+          "\\b(?:not elsewhere classified|not otherwise specified|nec|nos)\\b",
+          Pattern.CASE_INSENSITIVE);
+
+  /** A ':' not already escaped with a backslash. */
+  private static final Pattern UNESCAPED_COLON_PATTERN = Pattern.compile("(?<!\\\\):");
+
   /** The Opensearch operations service *. */
   @Autowired OpensearchOperationsService esOperationsService;
 
@@ -58,10 +67,6 @@ public class OpenSearchServiceImpl implements OpenSearchService {
 
   /** The Opensearch query service *. */
   @Autowired OpensearchQueryService osQueryService;
-
-  /** The term utils. */
-  /* The terminology utils */
-  @Autowired TerminologyUtils termUtils;
 
   /**
    * search for the given search criteria.
@@ -74,6 +79,19 @@ public class OpenSearchServiceImpl implements OpenSearchService {
   @Override
   public ConceptResultList findConcepts(
       List<Terminology> terminologies, SearchCriteria searchCriteria) throws Exception {
+    if (CollectionUtils.isEmpty(terminologies)) {
+      throw new IllegalArgumentException("At least one terminology is required for concept search");
+    }
+    final List<String> indexNames = new ArrayList<>();
+    for (final Terminology terminology : terminologies) {
+      final String indexName = terminology == null ? null : terminology.getIndexName();
+      if (StringUtils.isBlank(indexName)) {
+        throw new IllegalArgumentException("Each terminology must have a concept index name");
+      }
+      indexNames.add(indexName);
+    }
+    final IndexCoordinates indices = IndexCoordinates.of(indexNames.toArray(String[]::new));
+
     int page = searchCriteria.getFromRecord() / searchCriteria.getPageSize();
     // PageRequest.of(page, searchCriteria.getPageSize());
 
@@ -157,22 +175,14 @@ public class OpenSearchServiceImpl implements OpenSearchService {
     }
 
     // query on operations
-    final SearchHits<Concept> hits =
-        operations.search(
-            searchQuery.build(),
-            Concept.class,
-            IndexCoordinates.of(buildIndicesArray(searchCriteria)));
+    final SearchHits<Concept> hits = operations.search(searchQuery.build(), Concept.class, indices);
 
     // logger.debug("result count: {}", hits.getTotalHits());
 
     final ConceptResultList result = new ConceptResultList();
 
     if (hits.getTotalHits() >= 10000) {
-      result.setTotal(
-          operations.count(
-              searchQuery.build(),
-              Concept.class,
-              IndexCoordinates.of(buildIndicesArray(searchCriteria))));
+      result.setTotal(operations.count(searchQuery.build(), Concept.class, indices));
     } else {
       result.setTotal(hits.getTotalHits());
     }
@@ -406,6 +416,27 @@ public class OpenSearchServiceImpl implements OpenSearchService {
   private BoolQueryBuilder getContainsQuery(
       final SearchCriteria searchCriteria, final String term, boolean fuzzyFlag, boolean andFlag)
       throws Exception {
+    return getContainsQuery(searchCriteria, term, fuzzyFlag, andFlag, true);
+  }
+
+  /**
+   * Returns the contains query.
+   *
+   * @param searchCriteria the search criteria
+   * @param term the term
+   * @param fuzzyFlag the fuzzy flag
+   * @param andFlag the and flag
+   * @param addOptionalSearchPhraseQuery indicates whether the optional phrase query should be added
+   * @return the contains query
+   * @throws Exception the exception
+   */
+  private BoolQueryBuilder getContainsQuery(
+      final SearchCriteria searchCriteria,
+      final String term,
+      boolean fuzzyFlag,
+      boolean andFlag,
+      boolean addOptionalSearchPhraseQuery)
+      throws Exception {
 
     // Generate variants to search with
     final String type = searchCriteria.getType();
@@ -558,7 +589,13 @@ public class OpenSearchServiceImpl implements OpenSearchService {
     // 9. Code queries
     String codeList = codeTerm;
     if (hasCodeList) {
-      codeList = String.join(" OR ", searchCriteria.getCodeList());
+      // Escape the ':' in codes like GO:0008150 or HGNC:5, otherwise it is parsed as a field name
+      // and nothing matches. Only ':' is escaped, so wildcards like C32* still work, and codes
+      // already escaped by the caller (GO\:0008150) are left alone.
+      codeList =
+          searchCriteria.getCodeList().stream()
+              .map(code -> UNESCAPED_COLON_PATTERN.matcher(code).replaceAll("\\\\:"))
+              .collect(Collectors.joining(" OR "));
     }
     final BoolQueryBuilder codeQuery = getCodeQuery(codeList, 50f);
 
@@ -619,7 +656,54 @@ public class OpenSearchServiceImpl implements OpenSearchService {
 
       termQuery.should(nestedDefinitionQuery);
     }
+    if (addOptionalSearchPhraseQuery) {
+      addOptionalSearchPhraseQuery(termQuery, searchCriteria, normTerm, fuzzyFlag, andFlag);
+    }
     return (term.isBlank()) ? termQuery : termQuery.minimumShouldMatch(1);
+  }
+
+  /**
+   * Adds a reduced query when the search term includes optional search phrases.
+   *
+   * @param termQuery the query receiving the optional phrase clause
+   * @param searchCriteria the search criteria
+   * @param normTerm the normalized term
+   * @param fuzzyFlag the fuzzy flag
+   * @param andFlag the and flag
+   * @throws Exception the exception
+   */
+  private void addOptionalSearchPhraseQuery(
+      final BoolQueryBuilder termQuery,
+      final SearchCriteria searchCriteria,
+      final String normTerm,
+      final boolean fuzzyFlag,
+      final boolean andFlag)
+      throws Exception {
+    final String termWithoutOptionalPhrases = removeOptionalSearchPhrases(normTerm);
+    if (StringUtils.isBlank(termWithoutOptionalPhrases)
+        || termWithoutOptionalPhrases.equals(normTerm)) {
+      return;
+    }
+
+    termQuery.should(
+        getContainsQuery(searchCriteria, termWithoutOptionalPhrases, fuzzyFlag, andFlag, false));
+  }
+
+  /**
+   * Removes search phrases that should not be required to match.
+   *
+   * @param term the normalized search term
+   * @return the term without optional search phrases
+   */
+  private String removeOptionalSearchPhrases(final String term) {
+    if (StringUtils.isBlank(term)) {
+      return term;
+    }
+    return OPTIONAL_SEARCH_PHRASE_PATTERN
+        .matcher(term)
+        .replaceAll(" ")
+        .replaceAll("\\s+", " ")
+        .trim();
   }
 
   /**
@@ -1447,30 +1531,5 @@ public class OpenSearchServiceImpl implements OpenSearchService {
 
     // nested query on properties
     return QueryBuilders.nestedQuery("synonyms", fieldBoolQuery, ScoreMode.Total);
-  }
-
-  /**
-   * build array of index names.
-   *
-   * @param searchCriteria the search criteria
-   * @return the array of index names
-   * @throws Exception the exception
-   */
-  private String[] buildIndicesArray(SearchCriteria searchCriteria) throws Exception {
-    List<String> terminologies = searchCriteria.getTerminology();
-
-    if (CollectionUtils.isEmpty(searchCriteria.getTerminology())) {
-      return new String[] {"_all"};
-    }
-
-    String[] indices = new String[terminologies.size()];
-    for (int i = 0; i < terminologies.size(); i++) {
-      indices[i] =
-          termUtils
-              .getIndexedTerminology(terminologies.get(i), osQueryService, true)
-              .getIndexName();
-    }
-    // logger.info("indices array: " + Arrays.asList(indices));
-    return indices;
   }
 }
