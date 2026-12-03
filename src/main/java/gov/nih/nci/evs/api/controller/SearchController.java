@@ -17,7 +17,6 @@ import gov.nih.nci.evs.api.properties.GraphProperties;
 import gov.nih.nci.evs.api.query.EvsQuery;
 import gov.nih.nci.evs.api.query.QueryTooBroadException;
 import gov.nih.nci.evs.api.query.UnknownRoleException;
-import gov.nih.nci.evs.api.query.UnknownTargetException;
 import gov.nih.nci.evs.api.service.MetadataService;
 import gov.nih.nci.evs.api.service.OpenSearchService;
 import gov.nih.nci.evs.api.service.OpensearchQueryService;
@@ -732,7 +731,7 @@ public class SearchController extends BaseController {
     try {
       results =
           openSearchService.findQueryConceptsWithExactTotal(query, terminologies, searchCriteria);
-    } catch (final QueryTooBroadException | UnknownTargetException e) {
+    } catch (final QueryTooBroadException e) {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage(), e);
     }
     highlightConceptMatches(results);

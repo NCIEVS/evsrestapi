@@ -11,8 +11,8 @@ import org.opensearch.index.query.QueryBuilder;
 
 /**
  * Matches concepts below any target concept, in the same terminology version, and the targets
- * themselves unless {@code includeSelf} is false. A target is a concept whose name or code is the
- * given one. For example, Melanoma and everything below it ({@code new HasAncestor("C3224")}).
+ * themselves. A target is a concept whose name or code is the given one. For example, Melanoma and
+ * everything below it ({@code new HasAncestor("C3224")}).
  *
  * <p>An optional {@code maxLevel} limits how far below: 1 means direct children. Depth is the
  * shortest distance, so a concept that is a direct child of X on one path and deeper on another

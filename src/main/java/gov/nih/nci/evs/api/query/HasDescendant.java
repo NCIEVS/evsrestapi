@@ -8,9 +8,8 @@ import org.opensearch.index.query.QueryBuilder;
 
 /**
  * Matches concepts above any target concept, in the same terminology version, and the targets
- * themselves unless {@code includeSelf} is false: the upward counterpart of {@link HasAncestor}. A
- * target is a concept whose name or code is the given one. For example, Breast Carcinoma and
- * everything above it.
+ * themselves: the upward counterpart of {@link HasAncestor}. A target is a concept whose name or
+ * code is the given one. For example, Breast Carcinoma and everything above it.
  *
  * <p>Without a level limit, this is one query: each concept stores its descendants' names and codes
  * in {@code descendants}, so a concept is an ancestor of a target when one of its descendants

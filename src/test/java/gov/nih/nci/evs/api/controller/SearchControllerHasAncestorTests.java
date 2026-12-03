@@ -7,8 +7,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 
 /**
  * Tests the HasAncestor query node, which matches a target concept and the concepts below it,
@@ -17,8 +15,9 @@ import org.springframework.http.ResponseEntity;
  * <p>The tests check what holds as the terminology's data changes: results equal what the REST
  * endpoints return for the same question (the {@code descendantOf} and {@code ancestor} search
  * parameters, a concept's children), a higher {@code maxLevel} never finds fewer, and names find
- * what codes find. The rules on {@code target}, {@code maxLevel}, and {@code includeSelf} belong to
- * {@code HasHierarchyRelative}, which HasDescendant shares, so they're tested once, here.
+ * what codes find. The rules on {@code target} and {@code maxLevel} belong to {@code
+ * HasHierarchyRelative}, which HasDescendant shares, so they're tested once, here. The node always
+ * matches the target itself; to leave a target code out, it's combined with And and Not.
  */
 public class SearchControllerHasAncestorTests extends AbstractSearchControllerHierarchyQueryTests {
 
@@ -49,12 +48,6 @@ public class SearchControllerHasAncestorTests extends AbstractSearchControllerHi
   /** No maxLevel: any distance below the target. */
   private static final Integer ANY_LEVEL = null;
 
-  /** includeSelf asking for the target itself, the same as leaving it out. */
-  private static final Boolean INCLUDE_SELF = true;
-
-  /** includeSelf leaving the target itself out. */
-  private static final Boolean EXCLUDE_SELF = false;
-
   /** The REST search parameter for a code and the concepts below it, by default. */
   private static final String DESCENDANT_OF_PARAMETER = "descendantOf";
 
@@ -72,8 +65,8 @@ public class SearchControllerHasAncestorTests extends AbstractSearchControllerHi
       getHierarchyQuery(HAS_ANCESTOR, TARGET_CODE, ANY_LEVEL);
 
   /** The query for every concept below the target, by code, leaving the target out. */
-  private static final String BY_CODE_EXCLUDING_SELF_QUERY =
-      getHierarchyQuery(HAS_ANCESTOR, TARGET_CODE, ANY_LEVEL, EXCLUDE_SELF);
+  private static final String BY_CODE_WITHOUT_TARGET_QUERY =
+      getWithoutConceptQuery(BY_CODE_QUERY, TARGET_CODE);
 
   // ---------------------------------------------------------------------------------------------
   // target and maxLevel: a concept's code or name; maxLevel optional, at least 1
@@ -95,7 +88,7 @@ public class SearchControllerHasAncestorTests extends AbstractSearchControllerHi
   }
 
   /**
-   * Test HasAncestor without includeSelf returns the target itself.
+   * Test HasAncestor returns the target itself.
    *
    * @throws Exception the exception
    */
@@ -123,14 +116,16 @@ public class SearchControllerHasAncestorTests extends AbstractSearchControllerHi
   }
 
   /**
-   * Test HasAncestor with maxLevel 1 and includeSelf false returns exactly the target's children.
+   * Test HasAncestor with maxLevel 1, leaving the target out with And and Not, returns exactly the
+   * target's children.
    *
    * @throws Exception the exception
    */
   @Test
-  public void testHasAncestorWithMaxLevelOneExcludingSelfReturnsChildren() throws Exception {
+  public void testHasAncestorWithMaxLevelOneWithoutTargetReturnsChildren() throws Exception {
     final String childrenQuery =
-        getHierarchyQuery(HAS_ANCESTOR, TARGET_CODE, MIN_MAX_LEVEL, EXCLUDE_SELF);
+        getWithoutConceptQuery(
+            getHierarchyQuery(HAS_ANCESTOR, TARGET_CODE, MIN_MAX_LEVEL), TARGET_CODE);
 
     final List<String> codes = fetchCodes(childrenQuery);
 
@@ -187,114 +182,66 @@ public class SearchControllerHasAncestorTests extends AbstractSearchControllerHi
   }
 
   // ---------------------------------------------------------------------------------------------
-  // includeSelf: optional Boolean, true when left out
+  // leaving the target out: And with a Not of an Exact on the target code
   // ---------------------------------------------------------------------------------------------
 
   /**
-   * Test HasAncestor with includeSelf false leaves out the target itself.
+   * Test HasAncestor combined with Not of an Exact on the target code leaves the target out.
    *
    * @throws Exception the exception
    */
   @Test
-  public void testHasAncestorWithIncludeSelfFalseExcludesTarget() throws Exception {
-    final List<String> codes = fetchCodes(BY_CODE_EXCLUDING_SELF_QUERY);
+  public void testHasAncestorWithoutTargetExcludesTarget() throws Exception {
+    final List<String> codes = fetchCodes(BY_CODE_WITHOUT_TARGET_QUERY);
 
     assertThat(codes).isNotEmpty().doesNotContain(TARGET_CODE);
   }
 
   /**
-   * Test HasAncestor with includeSelf false returns everything the default returns except the
-   * target.
+   * Test HasAncestor combined with Not of an Exact on the target code returns everything
+   * HasAncestor alone returns except the target.
    *
    * @throws Exception the exception
    */
   @Test
-  public void testHasAncestorWithIncludeSelfFalseReturnsDefaultWithoutTarget() throws Exception {
-    final List<String> defaultCodes = new ArrayList<>(fetchCodes(BY_CODE_QUERY));
-    defaultCodes.remove(TARGET_CODE);
+  public void testHasAncestorWithoutTargetReturnsEverythingElse() throws Exception {
+    final List<String> everythingElseCodes = new ArrayList<>(fetchCodes(BY_CODE_QUERY));
+    everythingElseCodes.remove(TARGET_CODE);
 
-    final List<String> codes = fetchCodes(BY_CODE_EXCLUDING_SELF_QUERY);
+    final List<String> codes = fetchCodes(BY_CODE_WITHOUT_TARGET_QUERY);
 
-    assertThat(codes).containsExactlyInAnyOrderElementsOf(defaultCodes);
-  }
-
-  /**
-   * Test HasAncestor with includeSelf true returns the same concepts as leaving it out.
-   *
-   * @throws Exception the exception
-   */
-  @Test
-  public void testHasAncestorWithIncludeSelfTrueReturnsSameAsOmitted() throws Exception {
-    final String includingSelfQuery =
-        getHierarchyQuery(HAS_ANCESTOR, TARGET_CODE, ANY_LEVEL, INCLUDE_SELF);
-
-    final List<String> codes = fetchCodes(includingSelfQuery);
-
-    assertThat(codes).containsExactlyInAnyOrderElementsOf(fetchCodes(BY_CODE_QUERY));
-  }
-
-  /**
-   * Test HasAncestor with includeSelf given as a word instead of true or false is rejected as a bad
-   * request.
-   *
-   * @throws Exception the exception
-   */
-  @Test
-  public void testHasAncestorWithNonBooleanIncludeSelfReturnsBadRequest() throws Exception {
-    final String nonBooleanQuery =
-        """
-        {"type": "HasAncestor", "target": "C12971", "includeSelf": "yes"}
-        """;
-
-    postQuery(nonBooleanQuery).andExpect(status().isBadRequest());
+    assertThat(codes).containsExactlyInAnyOrderElementsOf(everythingElseCodes);
   }
 
   // ---------------------------------------------------------------------------------------------
-  // target matching no concept: 400 naming the target
+  // target matching no concept: no results
   // ---------------------------------------------------------------------------------------------
 
-  /** Test HasAncestor with a target code no concept has is rejected as a bad request. */
+  /**
+   * Test HasAncestor with a target code no concept has returns no concepts.
+   *
+   * @throws Exception the exception
+   */
   @Test
-  public void testHasAncestorWithUnknownTargetReturnsBadRequest() {
-    final ResponseEntity<String> response = exchangeTargetQuery(UNKNOWN_TARGET_CODE);
+  public void testHasAncestorWithUnknownTargetReturnsNoConcepts() throws Exception {
+    final List<String> codes =
+        fetchCodes(getHierarchyQuery(HAS_ANCESTOR, UNKNOWN_TARGET_CODE, ANY_LEVEL));
 
-    assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-  }
-
-  /** Test HasAncestor with an unknown target gets an error naming it. */
-  @Test
-  public void testHasAncestorWithUnknownTargetErrorNamesTarget() {
-    final String message = getErrorMessage(exchangeTargetQuery(UNKNOWN_TARGET_CODE));
-
-    assertThat(message).contains(UNKNOWN_TARGET_CODE);
+    assertThat(codes).isEmpty();
   }
 
   /**
-   * Test HasAncestor with a target name of more than one word is rejected as a bad request: a
-   * target name matches one word of a concept's name, so it matches no concept.
+   * Test HasAncestor with a target name of more than one word returns no concepts: a target name
+   * matches one word of a concept's name, so it matches no concept.
+   *
+   * @throws Exception the exception
    */
   @Test
-  public void testHasAncestorWithMultiWordTargetNameReturnsBadRequest() {
-    final ResponseEntity<String> response = exchangeTargetQuery(MULTI_WORD_TARGET_NAME);
+  public void testHasAncestorWithMultiWordTargetNameReturnsNoConcepts() throws Exception {
+    final List<String> codes =
+        fetchCodes(getHierarchyQuery(HAS_ANCESTOR, MULTI_WORD_TARGET_NAME, ANY_LEVEL));
 
-    assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-  }
-
-  /**
-   * Test an unknown target inside an And is rejected too: logical nodes check their children's
-   * targets.
-   */
-  @Test
-  public void testHasAncestorWithUnknownTargetInAndReturnsBadRequest() {
-    final String unknownTargetInAndQuery =
-        "{\"type\": \"And\", \"children\": ["
-            + getHierarchyQuery(HAS_ANCESTOR, UNKNOWN_TARGET_CODE, ANY_LEVEL)
-            + "]}";
-
-    final ResponseEntity<String> response =
-        exchangeQuery(unknownTargetInAndQuery, FIRST_RECORD, SMALL_PAGE_SIZE);
-
-    assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    assertThat(codes).isEmpty();
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -425,24 +372,9 @@ public class SearchControllerHasAncestorTests extends AbstractSearchControllerHi
   public void testHasAncestorWithUnknownFieldReturnsBadRequest() throws Exception {
     final String unknownFieldQuery =
         """
-        {"type": "HasAncestor", "target": "C12971", "includeChildren": true}
+        {"type": "HasAncestor", "target": "C12971", "includeSelf": false}
         """;
 
     postQuery(unknownFieldQuery).andExpect(status().isBadRequest());
-  }
-
-  // ---------------------------------------------------------------------------------------------
-  // Helpers
-  // ---------------------------------------------------------------------------------------------
-
-  /**
-   * Posts a HasAncestor query with the target and no maxLevel over real HTTP.
-   *
-   * @param target the target code or name
-   * @return the response
-   */
-  private ResponseEntity<String> exchangeTargetQuery(final String target) {
-    return exchangeQuery(
-        getHierarchyQuery(HAS_ANCESTOR, target, ANY_LEVEL), FIRST_RECORD, SMALL_PAGE_SIZE);
   }
 }

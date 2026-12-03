@@ -41,8 +41,9 @@ import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
  * <p>An optional {@code maxLevel} limits how many levels away relatives may be, by shortest
  * distance: 1 means direct children (or parents).
  *
- * <p>The targets themselves match too, unless {@code includeSelf} is false, as the REST search's
- * {@code includeSelf} parameter does.
+ * <p>The targets themselves match too, as they do by default in the REST search. To leave them out,
+ * combine with {@link Not}: {@code And(HasAncestor C3224, Not(Exact C3224))}. A target that matches
+ * no concept matches nothing.
  */
 public abstract class HasHierarchyRelative extends EvsQuery {
 
@@ -60,9 +61,6 @@ public abstract class HasHierarchyRelative extends EvsQuery {
 
   /** The smallest allowed {@code maxLevel}: direct children or parents. */
   private static final int MIN_MAX_LEVEL = 1;
-
-  /** The target count of a terminology with no target concept. */
-  private static final long NO_TARGETS = 0;
 
   /** A {@code maxLevel} of any distance, for constructors without a limit. */
   static final Integer ANY_LEVEL = null;
@@ -92,9 +90,6 @@ public abstract class HasHierarchyRelative extends EvsQuery {
   /** The maximum distance from the targets, or null for any distance. */
   @Min(MIN_MAX_LEVEL)
   private Integer maxLevel;
-
-  /** Whether the targets themselves match, or null for the default, true. */
-  private Boolean includeSelf;
 
   /** Instantiates an empty {@link HasHierarchyRelative}. */
   protected HasHierarchyRelative() {
@@ -156,35 +151,7 @@ public abstract class HasHierarchyRelative extends EvsQuery {
   }
 
   /**
-   * Returns whether the targets themselves match.
-   *
-   * @return the include self flag, or null for the default, true
-   */
-  public Boolean getIncludeSelf() {
-    return includeSelf;
-  }
-
-  /**
-   * Sets whether the targets themselves match.
-   *
-   * @param includeSelf the include self flag, or null for the default, true
-   */
-  public void setIncludeSelf(final Boolean includeSelf) {
-    this.includeSelf = includeSelf;
-  }
-
-  /**
-   * Indicates whether the targets themselves match: true unless {@code includeSelf} is false.
-   *
-   * @return whether the targets match
-   */
-  protected boolean getIsIncludingSelf() {
-    return !Boolean.FALSE.equals(includeSelf);
-  }
-
-  /**
-   * Returns the condition matching the relatives, plus the targets themselves unless {@code
-   * includeSelf} is false.
+   * Returns the condition matching the relatives and the targets themselves.
    *
    * @param operations the OpenSearch operations
    * @param terminologies the terminologies being searched
@@ -195,43 +162,7 @@ public abstract class HasHierarchyRelative extends EvsQuery {
       final OpenSearchOperations operations,
       final List<Terminology> terminologies,
       final QueryBuilder relativesQuery) {
-    if (!getIsIncludingSelf()) {
-      return relativesQuery;
-    }
-
     return getAnyOfQuery(List.of(relativesQuery, getTargetsQuery(operations, terminologies)));
-  }
-
-  /* see superclass */
-  @Override
-  public void checkTargets(
-      final OpenSearchOperations operations, final List<Terminology> terminologies) {
-    final boolean hasTargets =
-        terminologies.stream().anyMatch(terminology -> fetchHasTargets(operations, terminology));
-    if (!hasTargets) {
-      throw new UnknownTargetException(target, terminologies);
-    }
-  }
-
-  /**
-   * Indicates whether any concept in one terminology has the target name or code. Counts the
-   * matches rather than reading them, since a common name can match thousands of concepts.
-   *
-   * @param operations the OpenSearch operations
-   * @param terminology the terminology to look in
-   * @return whether the terminology has a target concept
-   */
-  private boolean fetchHasTargets(
-      final OpenSearchOperations operations, final Terminology terminology) {
-    final NativeSearchQuery targetsSearch =
-        new NativeSearchQueryBuilder()
-            .withQuery(getTargetsQuery(operations, List.of(terminology)))
-            .build();
-
-    final long targetCount =
-        operations.count(
-            targetsSearch, Concept.class, IndexCoordinates.of(terminology.getIndexName()));
-    return targetCount > NO_TARGETS;
   }
 
   /**

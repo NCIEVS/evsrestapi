@@ -63,13 +63,6 @@ public class Not extends EvsQuery {
 
   /* see superclass */
   @Override
-  public void checkTargets(
-      final OpenSearchOperations operations, final List<Terminology> terminologies) {
-    child.checkTargets(operations, terminologies);
-  }
-
-  /* see superclass */
-  @Override
   public int getDepth() {
     return child.getDepth() + 1;
   }

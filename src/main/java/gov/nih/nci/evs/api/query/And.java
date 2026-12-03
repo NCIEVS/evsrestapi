@@ -62,15 +62,6 @@ public class And extends EvsQuery {
 
   /* see superclass */
   @Override
-  public void checkTargets(
-      final OpenSearchOperations operations, final List<Terminology> terminologies) {
-    for (final EvsQuery child : getChildren()) {
-      child.checkTargets(operations, terminologies);
-    }
-  }
-
-  /* see superclass */
-  @Override
   public int getDepth() {
     int deepestChildDepth = 0;
     for (final EvsQuery child : getChildren()) {

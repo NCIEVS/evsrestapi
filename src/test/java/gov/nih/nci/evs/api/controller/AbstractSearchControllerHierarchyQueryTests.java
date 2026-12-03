@@ -42,7 +42,7 @@ public abstract class AbstractSearchControllerHierarchyQueryTests
   private static final String REST_MINIMAL_INCLUDE = "minimal";
 
   /**
-   * Returns a hierarchy query as JSON, without includeSelf.
+   * Returns a hierarchy query as JSON.
    *
    * @param type the node type, HasAncestor or HasDescendant
    * @param target the target code or name
@@ -51,32 +51,26 @@ public abstract class AbstractSearchControllerHierarchyQueryTests
    */
   protected static String getHierarchyQuery(
       final String type, final String target, final Integer maxLevel) {
-    return getHierarchyQuery(type, target, maxLevel, null);
+    final boolean hasMaxLevel = maxLevel != null;
+    final String maxLevelField = hasMaxLevel ? ", \"maxLevel\": " + maxLevel : "";
+    return "{\"type\": \"" + type + "\", \"target\": \"" + target + "\"" + maxLevelField + "}";
   }
 
   /**
-   * Returns a hierarchy query as JSON.
+   * Returns a query as JSON that leaves one concept out of another query's matches: an And of the
+   * query and a Not of an Exact on the code. The hierarchy nodes match their target too, so this is
+   * how to ask for only the concepts below or above a target code.
    *
-   * @param type the node type, HasAncestor or HasDescendant
-   * @param target the target code or name
-   * @param maxLevel the maximum distance, or null for any distance
-   * @param includeSelf whether the target itself matches, or null to leave the field out
+   * @param queryJson the query as JSON
+   * @param code the code of the concept to leave out
    * @return the query JSON
    */
-  protected static String getHierarchyQuery(
-      final String type, final String target, final Integer maxLevel, final Boolean includeSelf) {
-    final boolean hasMaxLevel = maxLevel != null;
-    final String maxLevelField = hasMaxLevel ? ", \"maxLevel\": " + maxLevel : "";
-    final boolean hasIncludeSelf = includeSelf != null;
-    final String includeSelfField = hasIncludeSelf ? ", \"includeSelf\": " + includeSelf : "";
-    return "{\"type\": \""
-        + type
-        + "\", \"target\": \""
-        + target
-        + "\""
-        + maxLevelField
-        + includeSelfField
-        + "}";
+  protected static String getWithoutConceptQuery(final String queryJson, final String code) {
+    return "{\"type\": \"And\", \"children\": ["
+        + queryJson
+        + ", {\"type\": \"Not\", \"child\": {\"type\": \"Exact\", \"term\": \""
+        + code
+        + "\"}}]}";
   }
 
   /**
