@@ -8,7 +8,7 @@ import java.util.List;
 
 /** A machine-readable representation of an OWL equivalent-class logical definition. */
 @Schema(description = "Machine-readable OWL equivalent-class logical definition")
-@JsonInclude(Include.NON_NULL)
+@JsonInclude(Include.NON_EMPTY)
 public class LogicalDefinition {
 
   private String code;
@@ -49,7 +49,7 @@ public class LogicalDefinition {
   }
 
   /** A named class in the top-level equivalent-class intersection. */
-  @JsonInclude(Include.NON_NULL)
+  @JsonInclude(Include.NON_EMPTY)
   public static class Parent {
     private Integer idx;
     private String code;
@@ -90,7 +90,7 @@ public class LogicalDefinition {
   }
 
   /** Logical-definition content sharing a role range. */
-  @JsonInclude(Include.NON_NULL)
+  @JsonInclude(Include.NON_EMPTY)
   public static class Element {
     private String range;
     private List<Restriction> roles = new ArrayList<>();
@@ -131,7 +131,7 @@ public class LogicalDefinition {
   }
 
   /** An OWL some-values-from restriction. */
-  @JsonInclude(Include.NON_NULL)
+  @JsonInclude(Include.NON_EMPTY)
   public static class Restriction {
     private String sourceCode;
     private String sourceLabel;
@@ -199,7 +199,7 @@ public class LogicalDefinition {
   }
 
   /** An OR expression whose alternatives are individual restrictions. */
-  @JsonInclude(Include.NON_NULL)
+  @JsonInclude(Include.NON_EMPTY)
   public static class RoleUnion {
     private List<Restriction> roles = new ArrayList<>();
 
@@ -213,7 +213,7 @@ public class LogicalDefinition {
   }
 
   /** An OR expression whose alternatives are AND sets of restrictions. */
-  @JsonInclude(Include.NON_NULL)
+  @JsonInclude(Include.NON_EMPTY)
   public static class RoleGroup {
     private List<RoleSet> roleSets = new ArrayList<>();
 
@@ -227,7 +227,7 @@ public class LogicalDefinition {
   }
 
   /** An AND set within a role group. */
-  @JsonInclude(Include.NON_NULL)
+  @JsonInclude(Include.NON_EMPTY)
   public static class RoleSet {
     private List<Restriction> roles = new ArrayList<>();
 
