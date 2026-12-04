@@ -73,11 +73,38 @@ flowchart LR
   HR2 --> HR2A["✓ HasRoleTests (NCIt)<br/>testHasRoleWithoutTargetReturnsEveryConceptWithRole"]
   HR2 --> HR2R["✗ 400 when given as a query · HasRoleTests<br/>testHasRoleWithTargetGivenAsQueryReturnsBadRequest"]
 
+  %% ---------------- HasAncestor (rules shared with HasDescendant through HasHierarchyRelative) ----------------
+  BODY --> HA["HasAncestor extends HasHierarchyRelative<br/>the target and the concepts below it"]
+  HA --> HA0["results (NCIt) · cross-checked with the REST endpoints"]
+  HA0 --> HA0A["✓ HasAncestorTests<br/>testHasAncestorByCodeMatchesDescendantOf: same as REST descendantOf<br/>testHasAncestorMatchesRestAncestor: same as REST ancestor<br/>testHasAncestorIncludesTargetByDefault"]
+  HA --> HA1["target : String, required, a concept's code or one lowercase word of its name"]
+  HA1 --> HA1A["✓ implicit · HasAncestorTests<br/>testHasAncestorByCodeMatchesDescendantOf: sends C4872 by code, gets results<br/>testHasAncestorByNameReturnsEveryConceptFoundByCode: sends 'breast' by name, gets results"]
+  HA1 --> HA1U["✓ no results when the target matches no concept · HasAncestorTests<br/>testHasAncestorWithUnknownTargetReturnsNoConcepts<br/>testHasAncestorWithMultiWordTargetNameReturnsNoConcepts: a name matches one word"]
+  HA1 --> HA1R["✗ 400 · HasAncestorTests<br/>testHasAncestorWithoutTargetReturnsBadRequest<br/>testHasAncestorWithoutTargetErrorNamesField<br/>testHasAncestorWithNullTargetReturnsBadRequest<br/>testHasAncestorWithTargetGivenAsQueryReturnsBadRequest"]
+  HA --> HA2["maxLevel : int, optional, ≥ HasHierarchyRelative.MIN_MAX_LEVEL (1), shortest distance"]
+  HA2 --> HA2A["✓ at the edge · HasAncestorTests<br/>testHasAncestorWithMaxLevelOneReturnsTargetAndChildren: maxLevel 1 = target + REST children<br/>testHasAncestorWithMaxLevelOneWithoutTargetReturnsChildren: with And + Not(Exact target), = REST children"]
+  HA2 --> HA2M["✓ in between · HasAncestorTests<br/>testHasAncestorWithHigherMaxLevelReturnsEveryConceptFoundWithLower: 1 ⊆ 2 ⊆ any"]
+  HA2 --> HA2O["✓ optional · HasAncestorTests<br/>testHasAncestorByCodeMatchesDescendantOf"]
+  HA2 --> HA2R["✗ 400 naming it · HasAncestorTests<br/>testHasAncestorWithMaxLevelBelowMinimumReturnsBadRequest<br/>testHasAncestorWithMaxLevelBelowMinimumErrorNamesField<br/>testHasAncestorWithNonNumericMaxLevelReturnsBadRequest"]
+  HA --> HA4["the target always matches; leave a target code out with And + Not(Exact target)<br/>(code targets only: Exact matches a whole name, a name target one word)"]
+  HA4 --> HA4A["✓ HasAncestorTests<br/>testHasAncestorIncludesTargetByDefault<br/>testHasAncestorWithoutTargetExcludesTarget<br/>testHasAncestorWithoutTargetReturnsEverythingElse"]
+  HA --> HA3["no unknown fields"]
+  HA3 --> HA3R["✗ 400 · HasAncestorTests<br/>testHasAncestorWithoutTypeReturnsBadRequest<br/>testHasAncestorWithUnknownFieldReturnsBadRequest: includeSelf, which isn't a field"]
+
+  %% ---------------- HasDescendant ----------------
+  BODY --> HD["HasDescendant extends HasHierarchyRelative<br/>the target and the concepts above it<br/>target and maxLevel rules: see HasAncestor"]
+  HD --> HD0["results (NCIt) · cross-checked with the REST endpoints"]
+  HD0 --> HD0A["✓ HasDescendantTests<br/>testHasDescendantByCodeReturnsConceptsOnPathsToRoot: same as the target's paths, with the target<br/>testHasDescendantPolyhierarchyReturnsEveryPathAncestor: C133501, 37 paths<br/>testHasDescendantWithMaxLevelOneReturnsTargetAndParents: maxLevel 1 = target + REST parents<br/>testHasDescendantWithHigherMaxLevelReturnsEveryConceptFoundWithLower<br/>testHasDescendantByNameReturnsEveryConceptFoundByCode"]
+  HD --> HD1["target matching no concept, on both of its search paths"]
+  HD1 --> HD1U["✓ no results · HasDescendantTests<br/>testHasDescendantWithUnknownTargetReturnsNoConcepts: no maxLevel, which never looks the target up<br/>testHasDescendantWithUnknownTargetAndMaxLevelReturnsNoConcepts: maxLevel, which does"]
+  HD --> HD2["leaving the target out with And + Not(Exact target), on both of its search paths"]
+  HD2 --> HD2A["✓ HasDescendantTests<br/>testHasDescendantWithoutTargetReturnsPathConceptsWithoutTarget: no maxLevel = the target's paths without it<br/>testHasDescendantWithMaxLevelOneWithoutTargetReturnsParents: maxLevel 1 = REST parents"]
+
   classDef accepts fill:#E1F5EE,stroke:#0F6E56,color:#085041;
   classDef rejects fill:#FAECE7,stroke:#993C1D,color:#712B13;
   classDef gap fill:#FCEBEB,stroke:#A32D2D,color:#791F1F;
   classDef implicit fill:#FAEEDA,stroke:#854F0B,color:#633806;
   classDef candidate fill:#EEEDFE,stroke:#534AB7,color:#3C3489;
-  class LIC2A,FR0A,PS0A,TERM1A,LIC1A,FR1A,FR1M,PS1A,PS1M,PS2A,PS2M,WIN1A,WIN1M,B1A,B2A,B3A,B3M,B4A,B4M,HR2A accepts;
-  class HR1A implicit;
-  class TERM0R,B0R,TERM1R,LIC1R,FR1R,PS1R,PS2R,WIN1R,B1R,B2R,B3R,B4R,B6R,HR1R,HR1U,HR2R rejects;
+  class LIC2A,FR0A,PS0A,TERM1A,LIC1A,FR1A,FR1M,PS1A,PS1M,PS2A,PS2M,WIN1A,WIN1M,B1A,B2A,B3A,B3M,B4A,B4M,HR2A,HA0A,HA1U,HA2A,HA2M,HA2O,HA4A,HD0A,HD1U,HD2A accepts;
+  class HR1A,HA1A implicit;
+  class TERM0R,B0R,TERM1R,LIC1R,FR1R,PS1R,PS2R,WIN1R,B1R,B2R,B3R,B4R,B6R,HR1R,HR1U,HR2R,HA1R,HA2R,HA3R rejects;

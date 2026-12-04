@@ -189,9 +189,9 @@ classDiagram
 | `PropertyQualifier` | The leaf `QualifierCondition`: a qualifier a `HasProperty` property must have, a type name or code, optionally with a value, compared exactly on one qualifier entry of that same property. Built into the property's nested query, not run as a separate search, because a separate search can only say which concepts have the qualifier, not which property it's on. Remodeled qualifiers (a synonym's source, a definition's source, map fields) aren't property qualifiers. |
 | `MatchAnyOf` | The package-private leaf nodes are built from: a field equal to any of a set of values, as one `terms` query (case sensitive, whole value). Rejects more than 65,536 values, OpenSearch's default limit. |
 | `NameOrCodeMatch` | Package-private. A name field or a code field equal to any of a set of names or codes: two `MatchAnyOf`s, either one enough. Used for a relationship's type and target, a property's or qualifier's type, and the hierarchy targets. |
-| `HasHierarchyRelative` | Base type for hierarchy nodes. The targets are the concepts whose name or code is `target`. When the concept's own fields can't answer the query yet, it looks up the target codes first (`fetchTargetCodes`), then, for each terminology version, matches the targets' relatives only in that terminology's index (see [Hierarchy queries](#hierarchy-queries)). Handles `maxLevel` (shortest distance, at least 1). Subclasses implement `fetchRelativesQuery`. |
-| `HasAncestor` | Matches concepts strictly below the targets, optionally within `maxLevel` levels. `ancestors` holds codes only, so it always looks up the target codes first. Terminologies with `ancestors`/`ancestorDepths` then match with one query on those fields; older indexes fall back to the stored hierarchy (`StoredHierarchyFallback`, to be removed after reindexing). Convenience constructors take a code. |
-| `HasDescendant` | The upward counterpart: matches concepts strictly above the targets, optionally within `maxLevel` levels. Without `maxLevel` it's one query on the concept's stored `descendants` names and codes. With `maxLevel` it looks up the target codes and reads their stored paths to root (`StoredPaths`). |
+| `HasHierarchyRelative` | Base type for hierarchy nodes. The targets are the concepts whose name or code is `target`. When the concept's own fields can't answer the query yet, it looks up the target codes first (`fetchTargetCodes`), then, for each terminology version, matches the targets' relatives only in that terminology's index (see [Hierarchy queries](#hierarchy-queries)). Handles `maxLevel` (shortest distance, at least 1). Subclasses implement `fetchRelativesQuery`. A target that matches no concept matches nothing. |
+| `HasAncestor` | Matches concepts below the targets, optionally within `maxLevel` levels, and the targets themselves. `ancestors` holds codes only, so it always looks up the target codes first. Terminologies with `ancestors`/`ancestorDepths` then match with one query on those fields; older indexes fall back to the stored hierarchy (`StoredHierarchyFallback`, to be removed after reindexing). Convenience constructors take a code. |
+| `HasDescendant` | The upward counterpart: matches concepts above the targets, optionally within `maxLevel` levels, and the targets themselves. Without `maxLevel` it's one query on the concept's stored `descendants` names and codes. With `maxLevel` it looks up the target codes and reads their stored paths to root (`StoredPaths`). |
 | `RawBoolQueries` | The raw `bool` combining helpers (`getAllOfQuery`, `getAnyOfQuery`, `getMatchNothingQuery`) used until the logical operator nodes land; each maps onto `And`, `Or`, or `Not`. |
 | `And`, `Or`, `Not` | Logical queries. They hold child `EvsQuery` nodes instead of names, codes, and values. See [Logical queries](#logical-queries). Exploratory on this branch: merged from `eas/logical-operators`, tested only by `LogicalQueryTest` and the subset lessons. |
 
@@ -340,9 +340,22 @@ one query and pass its codes back as an `Or` of one node per code.
 ## Hierarchy queries
 
 The hierarchy nodes take the target concept's name or code, not an inner query.
-They match strictly above or below the targets. To include the targets themselves, combine with
-`Or`: `new Or(List.of(new Exact("C12971"), new HasAncestor("C12971")))` is Breast and everything
-below it.
+They match the targets themselves and everything above or below them, like the REST search by
+default: `{"type": "HasAncestor", "target": "C12971"}` is Breast and everything below it. With
+`maxLevel`, the targets are still included, e.g. `maxLevel` 1 is the targets and their direct
+children (or parents). A target that matches no concept matches nothing.
+
+To leave a code target out, combine with `And` and `Not`:
+
+```json
+{"type": "And", "children": [
+  {"type": "HasAncestor", "target": "C12971"},
+  {"type": "Not", "child": {"type": "Exact", "term": "C12971"}}]}
+```
+
+This only works for a code target. A name target matches every concept with that word in its
+name, while `Exact` matches a whole name or synonym, so `Not(Exact)` leaves most name targets in.
+
 Some cases can't be answered from the concept's own fields yet, so `HasHierarchyRelative.fetchTargetCodes`
 looks the target codes up first, one terminology at a time:
 

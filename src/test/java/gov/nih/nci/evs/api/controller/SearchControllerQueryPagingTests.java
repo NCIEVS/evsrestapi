@@ -19,7 +19,9 @@ public class SearchControllerQueryPagingTests extends AbstractSearchControllerQu
   /** The four children of Breast, a query with a few matches to page through. */
   private static final String BREAST_CHILDREN_QUERY =
       """
-      {"type": "HasAncestor", "target": "C12971", "maxLevel": 1}
+      {"type": "And", "children": [
+        {"type": "HasAncestor", "target": "C12971", "maxLevel": 1},
+        {"type": "Not", "child": {"type": "Exact", "term": "C12971"}}]}
       """;
 
   /** Every descendant of Disease, Disorder or Finding (C7057), a query with many matches. */
