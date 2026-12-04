@@ -1,83 +1,534 @@
+%% Scope: POST SearchController.search(String,EvsQuery,Integer,Integer,String,String).
+%% Snapshot: 87917b24c2d6fcd5777c7b5f3e808988010d9d39 on eas/has-association-skills-demo.
+%% Application context path is configurable; /api/v1 is the tested prefix.
+%% Scope includes endpoint headers/parameters, all 16 node types and all 4 qualifier types.
+%% This is a source coverage map. Existing test assertions were inspected, NOT executed.
+%% Validation evidence only: returned-data/matching/composition tests are not credited.
+%% N = body followed by zero or more (.children[*] | .child) edges.
+%% Q = N.qualifiers followed by zero or more (.conditions[*] | .condition) edges.
+%% Paths use owning type as applicability; And/Or and All/Any are drawn separately for clarity.
+%% offset = effective/defaulted query.fromRecord; size = effective/defaulted query.pageSize; units records.
+%% licensed = resolved metadata.licenseText != null; body term never sets SearchCriteria.term.
+%% Unknown denotes unestablished downstream subset, NOT proof every locally valid input succeeds.
+%% Runtime catalog, licensing/cache/remote state, parser overrides and OpenSearch settings unavailable.
+%% Catalog name/code descriptions do not establish validation membership guards.
+%% Presence null defaults are per JSON binding; constructor overload restrictions are not substituted.
+%% Getter lazy-list defaults do not replace null field defaults before field validation.
+%% Shared rejection prerequisites: valid binding, earlier criteria, recognized terminology, accepted license,
+%% successful role-metadata retrieval and valid HasRole values; depth guard occurs after role checks.
+%% JSON nesting counts objects/arrays; query depth counts EvsQuery nodes; qualifier recursion is separate.
+%% No numeric child-count boundary is derived from OpenSearch clause-count settings.
+%% Shared-layer/owner tests are not treated as endpoint-wiring coverage.
+%% All proposed missing/null pair tests below are parameterized cases with independent assertions.
+%% Bean-validation rejection plans assume active provider/cascade wiring; application runtime was not started.
+%% Association/inverse-role metadata membership is an unresolved contract decision, not a proven defect.
+%% Sources below are relative to src/main/java/gov/nih/nci/evs/api unless a test class is named.
+%% Case evidence X.n refers to row n in X case node; exact input, outcome and mark are in that row.
+%% SAMPLE = SearchControllerQueryParameterTests: testEveryNodeTypeWithEveryFieldReturnsOk (endpoint, parameterized sample); bracketed node types identify exact parameter cases.
+%% Alias QParam = SearchControllerQueryParameterTests
+%% Alias QPage = SearchControllerQueryPagingTests
+%% Alias QLimit = SearchControllerQueryLimitsTests
+%% Alias QRole = SearchControllerHasRoleTests
+%% Alias QBroad = SearchControllerQueryTooBroadTests
+%% Alias Criteria.java = SearchCriteriaWithoutTerminology.java
+
 flowchart LR
-  SC["SearchController.search<br/>POST /concept/{terminology}/search"]
+  E["SearchController.search(String, EvsQuery, Integer, Integer, String, String)<br/>POST /api/v1/concept/{terminology}/search<br/>revision 87917b24c2d6"]
+  E --> T["path.terminology: String; required<br/>loaded name or name_version; dynamic catalog"]
+  T --> TC["✓ ncit; ncit_25.12e → 200<br/>✓ missing → route 405; space → 404<br/>✓ notaterminology → 404; error names value<br/>? catalog/cache failure → outcome conditional"]
+  E --> F["query.fromRecord: Integer; default 0<br/>MIN_FROM_RECORD=0; window also applies"]
+  F --> FC["✓ -1 → 400 (below lower)<br/>✓ 0 → 200 (lower)<br/>✓ 20 → 200 (inside)<br/>○ 299999 with pageSize=1 → 200 (effective upper)<br/>○ 300000 with pageSize=1 → 400 (above effective upper)<br/>✓ omitted → accepted; source default 0<br/>? abc; 2147483648 → conversion rejection; HTTP unverified<br/>○ -1 error identifies fromRecord"]
+  E --> S["query.pageSize: Integer; default 10<br/>MIN_PAGE_SIZE=1; MAX_PAGE_SIZE=1000"]
+  S --> SC["✓ 0 → 400 (below lower); error names pageSize<br/>✓ 1 → 200 (lower)<br/>✓ 50 → 200 (inside)<br/>✓ 1000 → 200 (upper, unlicensed)<br/>✓ 1001 → 400 (above upper)<br/>✓ omitted → accepted; source default 10<br/>? abc; 2147483648 → conversion rejection; HTTP unverified"]
+  E --> W["fromRecord + pageSize: records<br/>MAX_RESULT_WINDOW=300000<br/>effective limit ≤ application cap; index setting unknown"]
+  W --> WC["✓ sum 1010 → 200 (inside)<br/>✓ sum 300000 → 200 (upper, test environment)<br/>✓ sum 300001 → 400; message names 300000<br/>◐ offset 2147483647 → window rejection without overflow<br/>? deployed smaller OpenSearch window → conditional 400"]
+  E --> LS["terminology × pageSize<br/>licensed: MAX_LICENSED_PAGE_SIZE=10<br/>body term does not disable cap"]
+  LS --> LSC["◐ 0 → 400 (below lower, shared global size guard)<br/>○ 1 → 200 (lower)<br/>✓ 5 → 200 (inside)<br/>✓ 10 → 200 (upper)<br/>✓ 11 → 400; error names limit (normal metadata)<br/>? 11 + null metadata.uiLabel → NPE before 400"]
+  E --> K["X-EVSRESTAPI-License-Key: String<br/>default null; metadata/cache dependent"]
+  K --> KC["✓ unlicensed: omitted or UI key → 200<br/>✓ licensed active check: omitted → 403; names header<br/>✓ licensed: configured UI key → 200<br/>○ MDR active check, uncached non-UI abc → 403<br/>? disabled/null check; cache; remote validation → conditional"]
+  E --> I["query.include: String; default minimal<br/>comma split + trim; case-sensitive<br/>known token set ∩ unknown downstream limits"]
+  I --> IC["✓ omitted or minimal → accepted<br/>○ invalid bogus → 400; error names token<br/>○ empty; space; ,minimal; minimal,,full → 400<br/>○  minimal ; minimal,minimal; minimal, → accepted<br/>? comma-only value → no tokens; accepted by parser; intended?<br/>○ summary → passes IncludeParam validation<br/>○ full → passes IncludeParam validation<br/>○ * → passes IncludeParam validation<br/>○ synonyms → passes IncludeParam validation<br/>○ definitions → passes IncludeParam validation<br/>○ properties → passes IncludeParam validation<br/>○ children → passes IncludeParam validation<br/>○ descendants → passes IncludeParam validation<br/>○ ancestors → passes IncludeParam validation<br/>○ parents → passes IncludeParam validation<br/>○ associations → passes IncludeParam validation<br/>○ inverseAssociations → passes IncludeParam validation<br/>○ roles → passes IncludeParam validation<br/>○ inverseRoles → passes IncludeParam validation<br/>○ maps → passes IncludeParam validation<br/>○ highlights → passes IncludeParam validation<br/>○ disjointWith → passes IncludeParam validation<br/>○ paths → passes IncludeParam validation<br/>○ extensions → passes IncludeParam validation<br/>○ history → passes IncludeParam validation<br/>○ subsetLink → passes IncludeParam validation<br/>○ mapsetLink → passes IncludeParam validation"]
+  E --> CT["Content-Type: HTTP header<br/>consumes application/json"]
+  CT --> CTC["✓ application/json → accepted<br/>? missing / text/plain → framework routing outcome unverified"]
+  E --> AC["Accept: HTTP header<br/>produces application/json"]
+  AC --> ACC["✓ omitted → accepted<br/>? application/json; text/plain; wildcard; q values"]
+  E --> B["body: EvsQuery; required, no default<br/>JSON nesting default ≤1000; query depth ≤10<br/>all domains also subject to downstream limits"]
+  B --> BC["✓ missing → 400<br/>○ explicit JSON null → 400<br/>○ malformed JSON → 400<br/>✓ unknown field → 400<br/>✓ query/JSON depth 1 → 200 (lower)<br/>✓ query/JSON depth 3 → 200 (inside, Not chain)<br/>✓ query depth 10 → 200 (upper)<br/>✓ query depth 11 with valid roles → 400; names 10<br/>N/A query depth 0: no non-null query object has depth 0<br/>◐ JSON nesting 1000 passes parser; rejected for query depth<br/>✓ JSON nesting 1001 → 400; error names 1000<br/>? parser string/number length; overrides; coercions"]
+  E --> NT["N.type: String; required; no default<br/>N = any node via child / children[*]"]
+  NT --> NTC["✓ And → 200<br/>✓ Or → 200<br/>✓ Not → 200<br/>✓ HasProperty → 200<br/>✓ HasSynonym → 200<br/>✓ InSubset → 200<br/>✓ Exact → 200<br/>✓ StartsWith → 200<br/>✓ Contains → 200<br/>✓ Fuzzy → 200<br/>✓ HasAncestor → 200<br/>✓ HasDescendant → 200<br/>✓ HasRole → 200<br/>✓ HasInverseRole → 200<br/>✓ HasAssociation → 200<br/>✓ HasInverseAssociation → 200<br/>✓ missing type → 400<br/>○ null type → 400<br/>○ Bogus or hasRole type → 400"]
+  E --> And["And.children: List&lt;EvsQuery&gt;<br/>required; binding default null; non-null items<br/>no local size cap; root depth ≤10"]
+  And --> AndC["✓ one Exact child C12971 → 200<br/>○ missing / null list → bean-validation rejection<br/>○ empty list → structurally valid<br/>○ null element → bean-validation rejection<br/>○ object in place of list → binding rejection<br/>? first excessive generated-clause count → conditional 400"]
+  E --> AndE["And.children[*]: EvsQuery<br/>required when element exists; no element default"]
+  AndE --> AndEC["✓ typed non-null Exact C12971 → accepted<br/>○ null → validation rejection<br/>○ missing type in child → binding rejection"]
+  E --> Or["Or.children: List&lt;EvsQuery&gt;<br/>required; binding default null; non-null items<br/>no local size cap; root depth ≤10"]
+  Or --> OrC["✓ one Exact child C12971 → 200<br/>○ missing / null list → bean-validation rejection<br/>○ empty list → structurally valid<br/>○ null element → bean-validation rejection<br/>○ object in place of list → binding rejection<br/>? first excessive generated-clause count → conditional 400"]
+  E --> OrE["Or.children[*]: EvsQuery<br/>required when element exists; no element default"]
+  OrE --> OrEC["✓ typed non-null Exact C12971 → accepted<br/>○ null → validation rejection<br/>○ missing type in child → binding rejection"]
+  E --> N["Not.child: EvsQuery<br/>required; binding default null"]
+  N --> NC["✓ Exact C12971 → 200<br/>✓ string HasRole → 400<br/>○ missing / null → validation rejection"]
+  E --> TERM["N.term: String (Exact/StartsWith/Contains/Fuzzy)<br/>required; binding default null<br/>non-null strings ∩ unknown parser/backend limits"]
+  TERM --> TERMC["✓ Exact term=breast → 200<br/>✓ StartsWith term=breast → 200<br/>✓ Contains term=breast → 200<br/>✓ Fuzzy term=breast → 200<br/>○ missing / null term → bean-validation rejection<br/>? empty/blank/very long term: no local length guard"]
+  E --> ROLE["N.role: String (HasRole / HasInverseRole)<br/>required; binding default null<br/>HasRole: exact role code/name from metadata"]
+  ROLE --> ROLEC["✓ HasRole R101 → 200<br/>○ HasRole exact name → validation accepts<br/>✓ HasRole missing / null → 400<br/>✓ HasRole unknown / wrong case / association A8 → 400<br/>✓ unknown role error names role and allowed codes/names<br/>✓ unknown role inside And → 400<br/>○ unknown role inside Or / Not → 400<br/>✓ HasInverseRole R101 → 200<br/>○ HasInverseRole missing / null → validation rejection<br/>? HasInverseRole has no metadata membership check; intended?"]
+  E --> AS["HasAssociation.association: String<br/>required; binding default null<br/>no metadata membership guard"]
+  AS --> ASC["✓ A8 → 200<br/>○ missing → @NotNull rejection<br/>○ null → @NotNull rejection<br/>○ object instead of string → binding rejection<br/>○ missing association error names field<br/>N/A 65537-value set from scalar association: always singleton<br/>? blank / unknown code / role code: no membership check; intended?"]
+  E --> AI["HasInverseAssociation.association: String<br/>required; binding default null<br/>no metadata membership guard"]
+  AI --> AIC["✓ A8 → 200<br/>○ missing → @NotNull rejection<br/>○ null → @NotNull rejection<br/>○ object instead of string → binding rejection<br/>○ missing association error names field<br/>N/A 65537-value set from scalar association: always singleton<br/>? blank / unknown code / role code: no membership check; intended?"]
+  E --> TARGET["N.target: String; binding default null<br/>required: hierarchy / InSubset<br/>optional: relationships / HasProperty / HasSynonym"]
+  TARGET --> TARGETC["✓ C12971 accepted: hierarchy, subset, four relationships<br/>✓ DNA repair for HasProperty; breast for HasSynonym → 200<br/>✓ HasRole target as query object → 400<br/>○ required variants missing / null → validation rejection<br/>○ optional variants omitted / null → pass local validation<br/>○ association target as object → binding rejection<br/>○ InSubset with no membership metadata → IllegalArgumentException<br/>? empty/unknown strings: no concept-existence guard"]
+  E --> ML["N.maxLevel: Integer; default null<br/>HasAncestor / HasDescendant<br/>MIN_MAX_LEVEL=1; derived limits also apply"]
+  ML --> MLC["○ 0 → 400 (below lower)<br/>✓ 1 → 200 (lower)<br/>○ 2 → passes @Min (inside)<br/>○ null / omitted → passes @Min<br/>? 2147483647 locally valid; expansion may reject"]
+  E --> EXP["hierarchy target × maxLevel × index data<br/>derived values, not input counts<br/>MatchAnyOf.MAX_VALUES=65536"]
+  EXP --> EXPC["○ derived terms count 65535 → size guard accepts (inside)<br/>○ derived terms count 65536 → size guard accepts (upper)<br/>○ derived terms count 65537 → QueryTooBroadException<br/>◐ QueryTooBroadException → endpoint 400 preserving reason<br/>? indexed ancestor tokens: target-code count × maxLevel ≤65536<br/>○ legacy fallback 65537 codes → IllegalArgumentException<br/>? legacy ancestor fallback &gt;65536 → IllegalArgumentException<br/>? OpenSearch clause threshold: deployment-dependent"]
+  E --> PROP["N.property: String (HasProperty)<br/>required; binding default null<br/>no metadata membership guard"]
+  PROP --> PROPC["✓ P211 → 200<br/>○ missing / null → validation rejection<br/>? blank / unknown property: no membership validation; intended?"]
+  E --> SO["N.source: String (HasSynonym)<br/>optional; binding default null<br/>no local enum / length / metadata check"]
+  SO --> SOC["✓ NCI → 200<br/>○ omitted / null → pass local validation<br/>? empty / unknown string: no local restriction; intended?"]
+  E --> TT["N.termType: String (HasSynonym)<br/>optional; binding default null<br/>no local enum / length / metadata check"]
+  TT --> TTC["✓ PT → 200<br/>○ omitted / null → pass local validation<br/>? empty / unknown string: no local restriction; intended?"]
+  E --> SS["N.subSource: String (HasSynonym)<br/>optional; binding default null<br/>no local enum / length / metadata check"]
+  SS --> SSC["✓ NCI → 200<br/>○ omitted / null → pass local validation<br/>? empty / unknown string: no local restriction; intended?"]
+  E --> Q["N.qualifiers: QualifierCondition (HasProperty)<br/>optional; binding default null; cascades @Valid"]
+  Q --> QC["✓ nested All/Any/No/PropertyQualifier → 200<br/>○ omitted / null → pass local validation<br/>○ wrong concept-node discriminator → binding rejection<br/>? qualifier recursion has no EvsQuery depth guard"]
+  E --> QT["Q.type: String; required; no default<br/>Q = qualifiers via condition / conditions[*]"]
+  QT --> QTC["✓ PropertyQualifier → accepted<br/>✓ AllQualifiers → accepted<br/>✓ AnyQualifiers → accepted<br/>✓ NoQualifiers → accepted<br/>○ missing / null / Bogus type → binding rejection"]
+  E --> QA["AllQualifiers.conditions: List&lt;QualifierCondition&gt;<br/>required; binding default null; non-null items"]
+  QA --> QAC["✓ nonempty typed conditions → accepted<br/>○ missing / null → validation rejection<br/>○ empty list → passes local validation<br/>○ null condition element → validation rejection<br/>? no local length cap; generated-clause limit unknown"]
+  E --> QAE["AllQualifiers.conditions[*]: QualifierCondition<br/>required when present; no element default"]
+  QAE --> QAEC["✓ typed condition → accepted<br/>○ null → validation rejection"]
+  E --> QO["AnyQualifiers.conditions: List&lt;QualifierCondition&gt;<br/>required; binding default null; non-null items"]
+  QO --> QOC["✓ nonempty typed conditions → accepted<br/>○ missing / null → validation rejection<br/>○ empty list → passes local validation<br/>○ null condition element → validation rejection<br/>? no local length cap; generated-clause limit unknown"]
+  E --> QOE["AnyQualifiers.conditions[*]: QualifierCondition<br/>required when present; no element default"]
+  QOE --> QOEC["✓ typed condition → accepted<br/>○ null → validation rejection"]
+  E --> QN["NoQualifiers.condition: QualifierCondition<br/>required; binding default null"]
+  QN --> QNC["✓ AnyQualifiers condition → accepted<br/>○ missing / null → validation rejection"]
+  E --> QP["PropertyQualifier.qualifier: String<br/>required; binding default null"]
+  QP --> QPC["✓ P387 and P389 → accepted<br/>○ missing / null → validation rejection<br/>? blank / unknown qualifier: no metadata check; intended?"]
+  E --> QV["PropertyQualifier.target: String<br/>optional; binding default null"]
+  QV --> QVC["✓ GO:0006281 and NR → accepted<br/>○ omitted / null → pass local validation<br/>? empty / arbitrary strings: no local length restriction"]
+  LEG["✓ explicit validation assertion · ◐ indirect/shared-layer evidence<br/>○ planned test after test search · ? unknown / decision needed<br/>N/A impossible at stated layer · marks do not mean tests were run"]
 
-  %% ---------------- request parameters ----------------
-  SC --> TERM["terminology : String"]
-  TERM --> TERM0["required (path variable)"]
-  TERM0 --> TERM0R["✗ 405 from routing: no POST at /concept/search · blank → 404<br/>QueryParameterTests: testWithoutTerminologyReturnsMethodNotAllowed<br/>QueryParameterTests: testBlankTerminologyReturnsNotFound"]
-  TERM --> TERM1["∈ loaded terminologies<br/>(name, or name_version)"]
-  TERM1 --> TERM1A["✓ QueryParameterTests<br/>testTerminologyByNameReturnsOk<br/>testTerminologyByNameAndVersionReturnsOk"]
-  TERM1 --> TERM1R["✗ 404 naming it · QueryParameterTests<br/>testUnknownTerminologyReturnsNotFound<br/>testUnknownTerminologyErrorNamesTerminology"]
+%% Canonical input inventory
+%% P1 path.terminology : String = loaded terminology names/version strings ∩ Unknown
+%%   presence: required
+%%   null: N/A (HTTP path absence is routing)
+%%   default when omitted: none
+%%   evidence: TerminologyUtils.java:195-267
+%% P2 query.fromRecord : Integer = [0,299999] where offset + size ≤ 300000 ∩ Unknown
+%%   presence: optional
+%%   null: accepted as absence in Java invocation; HTTP text null is not Java null
+%%   default when omitted: 0
+%%   evidence: SearchController.java:796-798; Criteria.java:65,868-903
+%% P3 query.pageSize : Integer = case licensed: [1,10]; otherwise [1,1000]; offset + size ≤ 300000 ∩ Unknown
+%%   presence: optional
+%%   null: accepted as absence in Java invocation
+%%   default when omitted: 10
+%%   evidence: SearchController.java:800-802; Criteria.java:68,877-925
+%% P4 query.include : String = strings whose Java split(",") trimmed remaining parts all belong to ['minimal', 'summary', 'full', '*', 'synonyms', 'definitions', 'properties', 'children', 'descendants', 'ancestors', 'parents', 'associations', 'inverseAssociations', 'roles', 'inverseRoles', 'maps', 'highlights', 'disjointWith', 'paths', 'extensions', 'history', 'subsetLink', 'mapsetLink'] ∩ Unknown
+%%   presence: optional
+%%   null: accepted at owner / Java argument
+%%   default when omitted: minimal
+%%   evidence: IncludeParam.java:81-140
+%% P5 headers.X-EVSRESTAPI-License-Key : String = Unknown (terminology metadata/cache/remote-dependent)
+%%   presence: optional at binding; conditional in license check
+%%   null: accepted without active license check; otherwise conditional rejection
+%%   default when omitted: null
+%%   evidence: TerminologyUtils.java:382-519
+%% P6 headers.Content-Type : String = Unknown (local media constraint application/json)
+%%   presence: Unknown (framework negotiation)
+%%   null: N/A (HTTP absence, not null)
+%%   default when omitted: Unknown
+%%   evidence: SearchController.java:699-702
+%% P7 headers.Accept : String = Unknown (local media constraint application/json)
+%%   presence: optional (omission accepted by endpoint test assertions)
+%%   null: N/A (HTTP absence, not null)
+%%   default when omitted: Unknown
+%%   evidence: SearchController.java:699-702
+%% B1 body : EvsQuery = non-null typed query object; depth ∈ [1,10] ∩ Unknown
+%%   presence: required
+%%   null: rejected
+%%   default when omitted: none
+%%   evidence: SearchController.java:705; EvsQuery.java:134-140
+%% B2 N.type : String = ['And', 'Or', 'Not', 'HasProperty', 'HasSynonym', 'InSubset', 'Exact', 'StartsWith', 'Contains', 'Fuzzy', 'HasAncestor', 'HasDescendant', 'HasRole', 'HasInverseRole', 'HasAssociation', 'HasInverseAssociation'] ∩ Unknown
+%%   presence: required
+%%   null: rejected under default Jackson subtype configuration
+%%   default when omitted: none
+%%   evidence: EvsQuery.java:32-50
+%% B3 N.children : List<EvsQuery> = lists of non-null valid nodes, length ≥0, root depth ≤10 ∩ Unknown
+%%   presence: required when N.type ∈ {And,Or}
+%%   null: rejected by field validation
+%%   default when omitted: null
+%%   evidence: And.java:18; Or.java:21
+%% B4 N.children[*] : EvsQuery = non-null valid query node subject to root depth ≤10 ∩ Unknown
+%%   presence: required when element exists
+%%   null: rejected
+%%   default when omitted: N/A (individual array element cannot be omitted)
+%%   evidence: And.java:18; Or.java:21
+%% B5 N.child : EvsQuery = non-null valid query node subject to root depth ≤10 ∩ Unknown
+%%   presence: required when N.type=Not
+%%   null: rejected
+%%   default when omitted: null
+%%   evidence: Not.java:24
+%% V1 N.term : String = non-null String ∩ Unknown
+%%   presence: required for Exact,StartsWith,Contains,Fuzzy
+%%   null: rejected by declared bean constraint
+%%   default when omitted: null
+%%   evidence: TermSearch.java:29,74-98
+%% V2 N.role : String = case HasRole: keys ∪ values of fetched role map; case HasInverseRole: non-null String; both ∩ Unknown
+%%   presence: required for HasRole,HasInverseRole
+%%   null: rejected by declared bean constraint
+%%   default when omitted: null
+%%   evidence: HasRole.java:45-66; HasInverseRole.java:52-64
+%% V3 N.association : String = non-null String ∩ Unknown
+%%   presence: required for HasAssociation,HasInverseAssociation
+%%   null: rejected by declared bean constraint
+%%   default when omitted: null
+%%   evidence: HasAssociation.java:53; HasInverseAssociation.java:53; HasRelationship.java:55
+%% V4 N.target : String = case hierarchy/InSubset: non-null String; case relationships/HasProperty/HasSynonym: null ∪ String; all ∩ Unknown
+%%   presence: required for HasAncestor,HasDescendant,InSubset; optional for HasRole,HasInverseRole,HasAssociation,HasInverseAssociation,HasProperty,HasSynonym
+%%   null: rejected for required variants; accepted locally for optional variants
+%%   default when omitted: null
+%%   evidence: HasHierarchyRelative.java:84; InSubset.java:33; HasRelationship.java:58; HasProperty.java:54; HasSynonym.java:59
+%% V5 N.maxLevel : Integer = {null} ∪ [1,2147483647] ∩ Unknown
+%%   presence: optional for HasAncestor,HasDescendant
+%%   null: accepted by @Min; derived expansion still applies
+%%   default when omitted: null
+%%   evidence: HasHierarchyRelative.java:84-88; HasAncestor.java:100-114
+%% V6 N.property : String = non-null String ∩ Unknown
+%%   presence: required for HasProperty
+%%   null: rejected by declared bean constraint
+%%   default when omitted: null
+%%   evidence: HasProperty.java:51,166-185
+%% V7 N.source : String = ({null} ∪ String) ∩ Unknown
+%%   presence: optional for HasSynonym
+%%   null: accepted locally
+%%   default when omitted: null
+%%   evidence: HasSynonym.java:62-68,197-229
+%% V8 N.termType : String = ({null} ∪ String) ∩ Unknown
+%%   presence: optional for HasSynonym
+%%   null: accepted locally
+%%   default when omitted: null
+%%   evidence: HasSynonym.java:62-68,197-229
+%% V9 N.subSource : String = ({null} ∪ String) ∩ Unknown
+%%   presence: optional for HasSynonym
+%%   null: accepted locally
+%%   default when omitted: null
+%%   evidence: HasSynonym.java:62-68,197-229
+%% Q1 N.qualifiers : QualifierCondition = {null} ∪ valid recursive qualifier object ∩ Unknown
+%%   presence: optional for HasProperty
+%%   null: accepted locally
+%%   default when omitted: null
+%%   evidence: HasProperty.java:57
+%% Q2 Q.type : String = ['PropertyQualifier', 'AllQualifiers', 'AnyQualifiers', 'NoQualifiers'] ∩ Unknown
+%%   presence: required when qualifier object exists
+%%   null: rejected under default Jackson subtype handling
+%%   default when omitted: none
+%%   evidence: QualifierCondition.java:36-43
+%% Q3 Q.conditions : List<QualifierCondition> = non-null list of non-null valid qualifier objects, length ≥0 ∩ Unknown
+%%   presence: required for AllQualifiers,AnyQualifiers
+%%   null: rejected by field validation
+%%   default when omitted: null
+%%   evidence: AllQualifiers.java:22; AnyQualifiers.java:25
+%% Q4 Q.conditions[*] : QualifierCondition = non-null valid qualifier object ∩ Unknown
+%%   presence: required when element exists
+%%   null: rejected
+%%   default when omitted: N/A (array elements cannot be omitted)
+%%   evidence: AllQualifiers.java:22; AnyQualifiers.java:25
+%% Q5 Q.condition : QualifierCondition = non-null valid qualifier object ∩ Unknown
+%%   presence: required for NoQualifiers
+%%   null: rejected
+%%   default when omitted: null
+%%   evidence: NoQualifiers.java:21
+%% Q6 Q.qualifier : String = non-null String ∩ Unknown
+%%   presence: required for PropertyQualifier
+%%   null: rejected by declared bean constraint
+%%   default when omitted: null
+%%   evidence: PropertyQualifier.java:38,121-127
+%% Q7 Q.target : String = ({null} ∪ String) ∩ Unknown
+%%   presence: optional for PropertyQualifier
+%%   null: accepted locally
+%%   default when omitted: null
+%%   evidence: PropertyQualifier.java:41,129-134
 
-  SC --> LIC["X-EVSRESTAPI-License-Key"]
-  LIC --> LIC1["required for licensed terminologies"]
-  LIC1 --> LIC1A["✓ QueryParameterTests<br/>testLicensedTerminologyWithLicenseKeyReturnsOk"]
-  LIC1 --> LIC1R["✗ 403 naming the header · QueryParameterTests<br/>testLicensedTerminologyWithoutLicenseKeyReturnsForbidden<br/>testLicensedTerminologyWithoutLicenseKeyErrorNamesHeader"]
-  LIC --> LIC2["optional; ignored for unlicensed terminologies"]
-  LIC2 --> LIC2A["✓ QueryParameterTests<br/>testUnlicensedTerminologyWithoutLicenseKeyReturnsOk<br/>testUnlicensedTerminologyWithLicenseKeyReturnsOk"]
+%% Case-by-case validation evidence and proposed tests
+%% T: SearchController.java:704,793,1169; TerminologyUtils.java:195-267
+%% T.1 ✓ | QParam: testTerminologyByNameReturnsOk; testTerminologyByNameAndVersionReturnsOk
+%% T.2 ✓ | QParam: testWithoutTerminologyReturnsMethodNotAllowed; testBlankTerminologyReturnsNotFound
+%% T.3 ✓ | QParam: testUnknownTerminologyReturnsNotFound; testUnknownTerminologyErrorNamesTerminology
+%% T.4 ? | Metadata retrieval unprobed
+%% F: SearchController.java:706-708,796-798; Criteria.java:65,868
+%% F.1 ✓ | QPage: testNegativeFromRecordReturnsBadRequest
+%% F.2 ✓ | QPage: testFromRecordAtMinimumReturnsOk
+%% F.3 ✓ | QPage: testFromRecordAboveMinimumReturnsOk
+%% F.4 ○ | planned: QLimit.testLargestFromRecordWithMinimumPageSizeReturnsOk (endpoint)
+%% F.5 ○ | planned: QLimit.testFromRecordPastEffectiveMaximumReturnsBadRequest (endpoint)
+%% F.6 ✓ | QPage: testWithoutFromRecordReturnsOk; initializer establishes default, not assertion
+%% F.7 ? | Framework conversion source/runtime not checked
+%% F.8 ○ | planned: QLimit.testNegativeFromRecordErrorNamesParameter (endpoint)
+%% S: SearchController.java:709-712,800-802; Criteria.java:68,801-811,877-888
+%% S.1 ✓ | QPage: testPageSizeBelowMinimumReturnsBadRequest; QLimit: testPageSizeOutOfRangeErrorNamesParameter
+%% S.2 ✓ | QPage: testPageSizeAtMinimumReturnsOk
+%% S.3 ✓ | QPage: testPageSizeBetweenMinimumAndMaximumReturnsOk
+%% S.4 ✓ | QPage: testPageSizeAtMaximumReturnsOk
+%% S.5 ✓ | QPage: testPageSizeAboveMaximumReturnsBadRequest
+%% S.6 ✓ | QPage: testWithoutPageSizeReturnsOk; initializer establishes default
+%% S.7 ? | Framework binding not independently verified
+%% W: Criteria.java:892-903; OpenSearchServiceImpl.java:139-173; QueryTooBroad wrapper SearchController.java:734
+%% W.1 ✓ | QLimit: testPageEndingWithinResultWindowReturnsOk
+%% W.2 ✓ | QLimit: testPageEndingAtResultWindowReturnsOk; SearchCriteriaUnitTest: testValidatePageEndingAtResultWindowIsAccepted (owner)
+%% W.3 ✓ | QLimit: testPageEndingPastResultWindowReturnsBadRequest; testPageEndingPastResultWindowErrorNamesLimit
+%% W.4 ◐ | SearchCriteriaUnitTest: testValidateLargestFromRecordThrowsErrorNamingLimit (model only)
+%% W.5 ? | OpenSearchServiceImpl.java:158-173; actual index setting unavailable
+%% LS: Criteria.java:912-925; valid license required first
+%% LS.1 ◐ | QPage: testPageSizeBelowMinimumReturnsBadRequest (unlicensed request; common guard)
+%% LS.2 ○ | planned: QParam.testLicensedTerminologyPageSizeAtMinimumReturnsOk (endpoint)
+%% LS.3 ✓ | QParam: testLicensedTerminologyPageSizeBelowLimitReturnsOk
+%% LS.4 ✓ | QParam: testLicensedTerminologyPageSizeAtLimitReturnsOk
+%% LS.5 ✓ | QParam: testLicensedTerminologyPageSizeOverLimitReturnsBadRequest; testLicensedTerminologyPageSizeOverLimitErrorNamesLimit
+%% LS.6 ? | Independent source review; Criteria.java:919; deployment occurrence unknown
+%% K: SearchController.java:714,1181; TerminologyUtils.java:382-519
+%% K.1 ✓ | QParam: testUnlicensedTerminologyWithoutLicenseKeyReturnsOk; testUnlicensedTerminologyWithLicenseKeyReturnsOk
+%% K.2 ✓ | QParam: testLicensedTerminologyWithoutLicenseKeyReturnsForbidden; testLicensedTerminologyWithoutLicenseKeyErrorNamesHeader
+%% K.3 ✓ | QParam: testLicensedTerminologyWithLicenseKeyReturnsOk
+%% K.4 ○ | planned: QParam.testMdrMalformedLicenseKeyReturnsForbidden (endpoint)
+%% K.5 ? | TerminologyUtils.java:382-461; supplied two-part MDR key with null/DISABLED config can throw NPE/index error; no runtime confirmation
+%% I: IncludeParam.java:81-140; OpenSearchServiceImpl.java:147; each allowed token listed individually
+%% I.1 ✓ | QPage: testWithoutFromRecordReturnsOk (omits include); QParam: testEveryNodeTypeWithEveryFieldReturnsOk (minimal)
+%% I.2 ○ | planned: QParam.testUnknownIncludeReturnsBadRequestNamingToken (endpoint)
+%% I.3 ○ | planned: QParam.testInvalidIncludeSegmentReturnsBadRequest (endpoint)
+%% I.4 ○ | planned: QParam.testValidIncludeSegmentsPassValidation (endpoint)
+%% I.5 ? | Java split discards trailing empties; IncludeParam.java:85; no inferred rejection
+%% I.6 ○ | planned: IncludeParamUnitTest.testAllowedIncludePassesValidation[summary] (owner); owner test, endpoint wiring separate
+%% I.7 ○ | planned: IncludeParamUnitTest.testAllowedIncludePassesValidation[full] (owner); owner test, endpoint wiring separate
+%% I.8 ○ | planned: IncludeParamUnitTest.testAllowedIncludePassesValidation[*] (owner); owner test, endpoint wiring separate
+%% I.9 ○ | planned: IncludeParamUnitTest.testAllowedIncludePassesValidation[synonyms] (owner); owner test, endpoint wiring separate
+%% I.10 ○ | planned: IncludeParamUnitTest.testAllowedIncludePassesValidation[definitions] (owner); owner test, endpoint wiring separate
+%% I.11 ○ | planned: IncludeParamUnitTest.testAllowedIncludePassesValidation[properties] (owner); owner test, endpoint wiring separate
+%% I.12 ○ | planned: IncludeParamUnitTest.testAllowedIncludePassesValidation[children] (owner); owner test, endpoint wiring separate
+%% I.13 ○ | planned: IncludeParamUnitTest.testAllowedIncludePassesValidation[descendants] (owner); owner test, endpoint wiring separate
+%% I.14 ○ | planned: IncludeParamUnitTest.testAllowedIncludePassesValidation[ancestors] (owner); owner test, endpoint wiring separate
+%% I.15 ○ | planned: IncludeParamUnitTest.testAllowedIncludePassesValidation[parents] (owner); owner test, endpoint wiring separate
+%% I.16 ○ | planned: IncludeParamUnitTest.testAllowedIncludePassesValidation[associations] (owner); owner test, endpoint wiring separate
+%% I.17 ○ | planned: IncludeParamUnitTest.testAllowedIncludePassesValidation[inverseAssociations] (owner); owner test, endpoint wiring separate
+%% I.18 ○ | planned: IncludeParamUnitTest.testAllowedIncludePassesValidation[roles] (owner); owner test, endpoint wiring separate
+%% I.19 ○ | planned: IncludeParamUnitTest.testAllowedIncludePassesValidation[inverseRoles] (owner); owner test, endpoint wiring separate
+%% I.20 ○ | planned: IncludeParamUnitTest.testAllowedIncludePassesValidation[maps] (owner); owner test, endpoint wiring separate
+%% I.21 ○ | planned: IncludeParamUnitTest.testAllowedIncludePassesValidation[highlights] (owner); owner test, endpoint wiring separate
+%% I.22 ○ | planned: IncludeParamUnitTest.testAllowedIncludePassesValidation[disjointWith] (owner); owner test, endpoint wiring separate
+%% I.23 ○ | planned: IncludeParamUnitTest.testAllowedIncludePassesValidation[paths] (owner); owner test, endpoint wiring separate
+%% I.24 ○ | planned: IncludeParamUnitTest.testAllowedIncludePassesValidation[extensions] (owner); owner test, endpoint wiring separate
+%% I.25 ○ | planned: IncludeParamUnitTest.testAllowedIncludePassesValidation[history] (owner); owner test, endpoint wiring separate
+%% I.26 ○ | planned: IncludeParamUnitTest.testAllowedIncludePassesValidation[subsetLink] (owner); owner test, endpoint wiring separate
+%% I.27 ○ | planned: IncludeParamUnitTest.testAllowedIncludePassesValidation[mapsetLink] (owner); owner test, endpoint wiring separate
+%% CT: SearchController.java:699-702
+%% CT.1 ✓ | QParam: testEveryNodeTypeWithEveryFieldReturnsOk
+%% CT.2 ? | No endpoint negotiation assertion found; conventional 415 not promoted to fact
+%% AC: SearchController.java:699-702
+%% AC.1 ✓ | QParam: testTerminologyByNameReturnsOk
+%% AC.2 ? | Exact negotiation and tests unverified
+%% B: SearchController.java:705,730-735; EvsQuery.java:61,134-140; JacksonConfiguration.java:18; Jackson core defaults (version 2.21.7)
+%% B.1 ✓ | QParam: testWithoutBodyReturnsBadRequest
+%% B.2 ○ | planned: QParam.testNullBodyReturnsBadRequest (endpoint)
+%% B.3 ○ | planned: QParam.testMalformedBodyReturnsBadRequest (endpoint)
+%% B.4 ✓ | QRole: testHasRoleWithUnknownFieldReturnsBadRequest; QParam: testAndWithMisspelledChildrenPropertyReturnsBadRequest
+%% B.5 ✓ | SAMPLE [HasRole]
+%% B.6 ✓ | QLimit: testQueryWithinMaxDepthReturnsOk
+%% B.7 ✓ | QLimit: testQueryAtMaxDepthReturnsOk; EvsQueryTest: testQueryAtMaxDepthPassesDepthCheck (owner)
+%% B.8 ✓ | QLimit: testQueryPastMaxDepthReturnsBadRequest; testQueryPastMaxDepthErrorNamesLimit; EvsQueryTest: testQueryPastMaxDepthThrowsErrorNamingLimit (owner)
+%% B.9 N | Leaf/empty logical node depth is 1
+%% B.10 ◐ | QLimit: testBodyAtJsonNestingLimitPassesParser; only Not-chain shape
+%% B.11 ✓ | QLimit: testBodyPastJsonNestingLimitReturnsBadRequest; testBodyPastJsonNestingLimitErrorNamesLimit
+%% B.12 ? | Not fully inventoried; binding domain partial
+%% NT: EvsQuery.java:32-50; recursive EvsQuery discriminator
+%% NT.1 ✓ | SAMPLE [And]
+%% NT.2 ✓ | SAMPLE [Or]
+%% NT.3 ✓ | SAMPLE [Not]
+%% NT.4 ✓ | SAMPLE [HasProperty]
+%% NT.5 ✓ | SAMPLE [HasSynonym]
+%% NT.6 ✓ | SAMPLE [InSubset]
+%% NT.7 ✓ | SAMPLE [Exact]
+%% NT.8 ✓ | SAMPLE [StartsWith]
+%% NT.9 ✓ | SAMPLE [Contains]
+%% NT.10 ✓ | SAMPLE [Fuzzy]
+%% NT.11 ✓ | SAMPLE [HasAncestor]
+%% NT.12 ✓ | SAMPLE [HasDescendant]
+%% NT.13 ✓ | SAMPLE [HasRole]
+%% NT.14 ✓ | SAMPLE [HasInverseRole]
+%% NT.15 ✓ | SAMPLE [HasAssociation]
+%% NT.16 ✓ | SAMPLE [HasInverseAssociation]
+%% NT.17 ✓ | QRole: testHasRoleWithoutTypeReturnsBadRequest
+%% NT.18 ○ | planned: QParam.testNullQueryTypeReturnsBadRequest (endpoint)
+%% NT.19 ○ | planned: QParam.testUnknownQueryTypeReturnsBadRequest (endpoint)
+%% And: And.java:18,39-52,65-79; Or.java:21,42-55,68-89; explicit provider assumed as established by existing nested validation tests
+%% And.1 ✓ | SAMPLE [And]
+%% And.2 ○ | planned: QParam.testAndMissingOrNullChildrenReturnsBadRequest (endpoint)
+%% And.3 ○ | planned: QParam.testAndEmptyChildrenPassValidation (endpoint)
+%% And.4 ○ | planned: QParam.testAndNullChildReturnsBadRequest (endpoint)
+%% And.5 ○ | planned: QParam.testAndChildrenAsObjectReturnsBadRequest (endpoint)
+%% And.6 ? | No exact child-count maximum; deployment OpenSearch clauses unknown
+%% AndE: And.java:18; Or.java:21; recursive node rules also apply
+%% AndE.1 ✓ | SAMPLE [And]
+%% AndE.2 ○ | planned: QParam.testAndNullChildReturnsBadRequest (endpoint)
+%% AndE.3 ○ | planned: QParam.testAndChildWithoutTypeReturnsBadRequest (endpoint)
+%% Or: And.java:18,39-52,65-79; Or.java:21,42-55,68-89; explicit provider assumed as established by existing nested validation tests
+%% Or.1 ✓ | SAMPLE [Or]
+%% Or.2 ○ | planned: QParam.testOrMissingOrNullChildrenReturnsBadRequest (endpoint)
+%% Or.3 ○ | planned: QParam.testOrEmptyChildrenPassValidation (endpoint)
+%% Or.4 ○ | planned: QParam.testOrNullChildReturnsBadRequest (endpoint)
+%% Or.5 ○ | planned: QParam.testOrChildrenAsObjectReturnsBadRequest (endpoint)
+%% Or.6 ? | No exact child-count maximum; deployment OpenSearch clauses unknown
+%% OrE: And.java:18; Or.java:21; recursive node rules also apply
+%% OrE.1 ✓ | SAMPLE [Or]
+%% OrE.2 ○ | planned: QParam.testOrNullChildReturnsBadRequest (endpoint)
+%% OrE.3 ○ | planned: QParam.testOrChildWithoutTypeReturnsBadRequest (endpoint)
+%% N: Not.java:24,45-55,66-77
+%% N.1 ✓ | SAMPLE [Not]
+%% N.2 ✓ | QParam: testNotWithChildGivenAsTypeNameReturnsBadRequest
+%% N.3 ○ | planned: QParam.testNotMissingOrNullChildReturnsBadRequest (endpoint)
+%% TERM: TermSearch.java:29,50-59,74-98; individual getTermQuery implementations
+%% TERM.1 ✓ | SAMPLE [Exact]
+%% TERM.2 ✓ | SAMPLE [StartsWith]
+%% TERM.3 ✓ | SAMPLE [Contains]
+%% TERM.4 ✓ | SAMPLE [Fuzzy]
+%% TERM.5 ○ | planned: QParam.testTermSearchMissingOrNullTermReturnsBadRequest (endpoint)
+%% TERM.6 ? | TermSearch.java:29,74-98; lower legacy builder/parser limits not fully derived; intended domain?
+%% ROLE: HasRole.java:43-65; HasInverseRole.java:46-60; SearchController.java:751-759
+%% ROLE.1 ✓ | SAMPLE [HasRole]
+%% ROLE.2 ○ | planned: QParam.testHasRoleByNamePassesValidation (endpoint); result-comparison test not credited
+%% ROLE.3 ✓ | QRole: testHasRoleWithoutRoleReturnsBadRequest; testHasRoleWithNullRoleReturnsBadRequest
+%% ROLE.4 ✓ | QRole: testHasRoleWithUnknownRoleReturnsBadRequest; testHasRoleWithRoleNameInWrongCaseReturnsBadRequest; testHasRoleWithAssociationCodeReturnsBadRequest
+%% ROLE.5 ✓ | QRole: testHasRoleWithUnknownRoleErrorNamesRoleAndListsRoles
+%% ROLE.6 ✓ | QRole: testHasRoleWithUnknownRoleInAndReturnsBadRequest
+%% ROLE.7 ○ | planned: QParam.testUnknownRoleInLogicalNodeReturnsBadRequest (endpoint)
+%% ROLE.8 ✓ | SAMPLE [HasInverseRole]
+%% ROLE.9 ○ | planned: QParam.testHasInverseRoleMissingOrNullRoleReturnsBadRequest (endpoint)
+%% ROLE.10 ? | HasInverseRole inherits no-op EvsQuery.checkRoles; no rejection invented
+%% AS: HasAssociation.java:53-63; HasRelationship.java:161-179; EvsQuery.checkRoles no-op
+%% AS.1 ✓ | SAMPLE [HasAssociation]
+%% AS.2 ○ | planned: QParam.testHasAssociationWithoutAssociationReturnsBadRequest (endpoint)
+%% AS.3 ○ | planned: QParam.testHasAssociationWithNullAssociationReturnsBadRequest (endpoint)
+%% AS.4 ○ | planned: QParam.testHasAssociationAssociationAsObjectReturnsBadRequest (endpoint)
+%% AS.5 ○ | planned: QLimit.testHasAssociationMissingAssociationErrorNamesField (endpoint)
+%% AS.6 N | HasRelationship.java:188-192; size guard belongs to derived sets
+%% AS.7 ? | Bean constraint only rejects null; backend domain remains Unknown; do not assume 400
+%% AI: HasInverseAssociation.java:53-63; HasRelationship.java:161-179; EvsQuery.checkRoles no-op
+%% AI.1 ✓ | SAMPLE [HasInverseAssociation]
+%% AI.2 ○ | planned: QParam.testHasInverseAssociationWithoutAssociationReturnsBadRequest (endpoint)
+%% AI.3 ○ | planned: QParam.testHasInverseAssociationWithNullAssociationReturnsBadRequest (endpoint)
+%% AI.4 ○ | planned: QParam.testHasInverseAssociationAssociationAsObjectReturnsBadRequest (endpoint)
+%% AI.5 ○ | planned: QLimit.testHasInverseAssociationMissingAssociationErrorNamesField (endpoint)
+%% AI.6 N | HasRelationship.java:188-192; size guard belongs to derived sets
+%% AI.7 ? | Bean constraint only rejects null; backend domain remains Unknown; do not assume 400
+%% TARGET: HasRelationship.java:66,145-154; HasHierarchyRelative.java:84; InSubset.java:33; HasProperty.java:54; HasSynonym.java:59,191-193 (normalization)
+%% TARGET.1 ✓ | SAMPLE [HasAncestor, HasDescendant, InSubset, HasRole, HasInverseRole, HasAssociation, HasInverseAssociation]
+%% TARGET.2 ✓ | SAMPLE [HasProperty, HasSynonym]
+%% TARGET.3 ✓ | QRole: testHasRoleWithTargetGivenAsQueryReturnsBadRequest
+%% TARGET.4 ○ | planned: QParam.testRequiredTargetMissingOrNullReturnsBadRequest (endpoint)
+%% TARGET.5 ○ | planned: QParam.testOptionalTargetMissingOrNullPassesValidation (endpoint)
+%% TARGET.6 ○ | planned: QParam.testHasAssociationTargetAsObjectReturnsBadRequest (endpoint)
+%% TARGET.7 ○ | planned: InSubsetTest.testMissingSubsetMembershipMetadataThrowsIllegalArgumentException (owner) (owner; HTTP outcome unknown)
+%% TARGET.8 ? | Exact text is not validated against concept catalog; downstream limits/config vary
+%% ML: HasHierarchyRelative.java:59,84-88,145-146; HTTP setter bypasses constructor guard but bean @Min applies
+%% ML.1 ○ | planned: QParam.testHierarchyMaxLevelBelowMinimumReturnsBadRequest (endpoint)
+%% ML.2 ✓ | SAMPLE [HasAncestor, HasDescendant]
+%% ML.3 ○ | planned: QParam.testHierarchyMaxLevelAboveMinimumPassesValidation (endpoint)
+%% ML.4 ○ | planned: QParam.testHierarchyWithoutMaxLevelPassesValidation (endpoint)
+%% ML.5 ? | No application maxLevel upper bound; effect data and index dependent
+%% EXP: MatchAnyOf.java:32,47-63; HasAncestor.java:100-114; StoredPaths.java:174-181; StoredHierarchyFallback.java:270-278
+%% EXP.1 ○ | planned: MatchAnyOfTest.testDerivedTermCountBelowLimitPassesValidation (owner)
+%% EXP.2 ○ | planned: MatchAnyOfTest.testDerivedTermCountAtLimitPassesValidation (owner)
+%% EXP.3 ○ | planned: MatchAnyOfTest.testDerivedTermCountAboveLimitThrowsQueryTooBroad (owner)
+%% EXP.4 ◐ | QBroad: testQueryTooBroadReturnsBadRequest; testQueryTooBroadErrorKeepsReason; mocked service, not actual 65537 expansion
+%% EXP.5 ? | HasAncestor.getDepthTokens: guard conditional on hierarchyFields and nonempty target set; exact runtime count unknown
+%% EXP.6 ○ | planned: StoredHierarchyFallbackTest.testFallbackExpansionAboveLimitThrowsIllegalArgumentException (owner) (owner)
+%% EXP.7 ? | StoredHierarchyFallback.java:270-278; no controller conversion of this exception; HTTP outcome unverified
+%% EXP.8 ? | Input children count is not generated clause count; no invented 1024-child boundary
+%% PROP: HasProperty.java:51,115-124,166-185
+%% PROP.1 ✓ | SAMPLE [HasProperty]
+%% PROP.2 ○ | planned: QParam.testHasPropertyMissingOrNullPropertyReturnsBadRequest (endpoint)
+%% PROP.3 ? | HasProperty.java:51,166-185; downstream domain Unknown
+%% SO: HasSynonym.java:62-68,136-181,197-229
+%% SO.1 ✓ | SAMPLE [HasSynonym]
+%% SO.2 ○ | planned: QParam.testHasSynonymOptionalSourcePassesValidation (endpoint)
+%% SO.3 ? | No finite allowed set enforced; downstream limits unknown
+%% TT: HasSynonym.java:62-68,136-181,197-229
+%% TT.1 ✓ | SAMPLE [HasSynonym]
+%% TT.2 ○ | planned: QParam.testHasSynonymOptionalTermTypePassesValidation (endpoint)
+%% TT.3 ? | No finite allowed set enforced; downstream limits unknown
+%% SS: HasSynonym.java:62-68,136-181,197-229
+%% SS.1 ✓ | SAMPLE [HasSynonym]
+%% SS.2 ○ | planned: QParam.testHasSynonymOptionalSubSourcePassesValidation (endpoint)
+%% SS.3 ? | No finite allowed set enforced; downstream limits unknown
+%% Q: HasProperty.java:57,151-160,181-185; QualifierCondition.java:36-43
+%% Q.1 ✓ | SAMPLE [HasProperty]
+%% Q.2 ○ | planned: QParam.testHasPropertyWithoutQualifiersPassesValidation (endpoint)
+%% Q.3 ○ | planned: QParam.testConceptNodeAsQualifierReturnsBadRequest (endpoint)
+%% Q.4 ? | JSON nesting and backend clause limits still apply; intended separate depth bound?
+%% QT: QualifierCondition.java:36-43
+%% QT.1 ✓ | SAMPLE [HasProperty; PropertyQualifier]
+%% QT.2 ✓ | SAMPLE [HasProperty; AllQualifiers]
+%% QT.3 ✓ | SAMPLE [HasProperty; AnyQualifiers]
+%% QT.4 ✓ | SAMPLE [HasProperty; NoQualifiers]
+%% QT.5 ○ | planned: QParam.testInvalidQualifierTypeReturnsBadRequest (endpoint)
+%% QA: AllQualifiers.java:22-25,43-59; field @NotNull before lazy getter
+%% QA.1 ✓ | SAMPLE [HasProperty; AllQualifiers]
+%% QA.2 ○ | planned: QParam.testAllQualifiersMissingOrNullConditionsReturnsBadRequest (endpoint)
+%% QA.3 ○ | planned: QParam.testAllQualifiersEmptyConditionsPassValidation (endpoint)
+%% QA.4 ○ | planned: QParam.testAllQualifiersNullConditionReturnsBadRequest (endpoint)
+%% QA.5 ? | No @Size; backend limits conditional
+%% QAE: AllQualifiers.java container-element @NotNull @Valid
+%% QAE.1 ✓ | SAMPLE [HasProperty; AllQualifiers]
+%% QAE.2 ○ | planned: QParam.testAllQualifiersNullConditionReturnsBadRequest (endpoint)
+%% QO: AnyQualifiers.java:22-25,43-59; field @NotNull before lazy getter
+%% QO.1 ✓ | SAMPLE [HasProperty; AnyQualifiers]
+%% QO.2 ○ | planned: QParam.testAnyQualifiersMissingOrNullConditionsReturnsBadRequest (endpoint)
+%% QO.3 ○ | planned: QParam.testAnyQualifiersEmptyConditionsPassValidation (endpoint)
+%% QO.4 ○ | planned: QParam.testAnyQualifiersNullConditionReturnsBadRequest (endpoint)
+%% QO.5 ? | No @Size; backend limits conditional
+%% QOE: AnyQualifiers.java container-element @NotNull @Valid
+%% QOE.1 ✓ | SAMPLE [HasProperty; AnyQualifiers]
+%% QOE.2 ○ | planned: QParam.testAnyQualifiersNullConditionReturnsBadRequest (endpoint)
+%% QN: NoQualifiers.java:21,42-51
+%% QN.1 ✓ | SAMPLE [HasProperty; NoQualifiers]
+%% QN.2 ○ | planned: QParam.testNoQualifiersMissingOrNullConditionReturnsBadRequest (endpoint)
+%% QP: PropertyQualifier.java:38,86-98,111-116
+%% QP.1 ✓ | SAMPLE [HasProperty; PropertyQualifier]
+%% QP.2 ○ | planned: QParam.testPropertyQualifierMissingOrNullQualifierReturnsBadRequest (endpoint)
+%% QP.3 ? | PropertyQualifier.java:38,121-127; downstream Unknown
+%% QV: PropertyQualifier.java:41,105-132
+%% QV.1 ✓ | SAMPLE [HasProperty; PropertyQualifier]
+%% QV.2 ○ | planned: QParam.testPropertyQualifierWithoutTargetPassesValidation (endpoint)
+%% QV.3 ? | PropertyQualifier.java:41,129-134; downstream Unknown
 
-  SC --> FR["fromRecord : int"]
-  FR --> FR1["≥ MIN_FROM_RECORD (0)"]
-  FR1 --> FR1A["✓ at the edges · QueryPagingTests<br/>testFromRecordAtMinimumReturnsOk"]
-  FR1 --> FR1M["✓ in between · QueryPagingTests<br/>testFromRecordAboveMinimumReturnsOk"]
-  FR1 --> FR1R["✗ 400 · QueryPagingTests<br/>testNegativeFromRecordReturnsBadRequest"]
-  FR --> FR0["optional"]
-  FR0 --> FR0A["✓ QueryPagingTests<br/>testWithoutFromRecordReturnsOk"]
-
-  SC --> PS["pageSize : int"]
-  PS --> PS1["MIN_PAGE_SIZE (1) .. MAX_PAGE_SIZE (1000)"]
-  PS1 --> PS1A["✓ at the edges · QueryPagingTests<br/>testPageSizeAtMinimumReturnsOk<br/>testPageSizeAtMaximumReturnsOk"]
-  PS1 --> PS1M["✓ in between · QueryPagingTests<br/>testPageSizeBetweenMinimumAndMaximumReturnsOk"]
-  PS1 --> PS1R["✗ 400 naming it<br/>QueryPagingTests: testPageSizeBelowMinimumReturnsBadRequest<br/>QueryPagingTests: testPageSizeAboveMaximumReturnsBadRequest<br/>QueryLimitsTests: testPageSizeOutOfRangeErrorNamesParameter"]
-  PS --> PS0["optional"]
-  PS0 --> PS0A["✓ QueryPagingTests<br/>testWithoutPageSizeReturnsOk"]
-  PS --> PS2["≤ MAX_LICENSED_PAGE_SIZE (10) on licensed terminologies<br/>(query search has no term, so always applies)"]
-  PS2 --> PS2A["✓ at the edges · QueryParameterTests<br/>testLicensedTerminologyPageSizeAtLimitReturnsOk"]
-  PS2 --> PS2M["✓ in between · QueryParameterTests<br/>testLicensedTerminologyPageSizeBelowLimitReturnsOk"]
-  PS2 --> PS2R["✗ 400 naming it · QueryParameterTests<br/>testLicensedTerminologyPageSizeOverLimitReturnsBadRequest<br/>testLicensedTerminologyPageSizeOverLimitErrorNamesLimit"]
-
-  SC --> WIN["fromRecord + pageSize<br/>SearchCriteria.validate"]
-  WIN --> WIN1["≤ SearchCriteriaWithoutTerminology.MAX_RESULT_WINDOW (300,000)"]
-  WIN1 --> WIN1A["✓ at the edges<br/>SearchCriteriaUnitTest: testValidatePageEndingAtResultWindowIsAccepted<br/>QueryLimitsTests: testPageEndingAtResultWindowReturnsOk"]
-  WIN1 --> WIN1M["✓ in between · QueryLimitsTests<br/>testPageEndingWithinResultWindowReturnsOk"]
-  WIN1 --> WIN1R["✗ 400 naming it<br/>SearchCriteriaUnitTest: testValidatePageEndingPastResultWindowThrowsErrorNamingLimit<br/>SearchCriteriaUnitTest: testValidateLargestFromRecordThrowsErrorNamingLimit<br/>QueryLimitsTests: testPageEndingPastResultWindowReturnsBadRequest<br/>QueryLimitsTests: testPageEndingPastResultWindowErrorNamesLimit"]
-
-  %% ---------------- body ----------------
-  SC --> BODY["body : EvsQuery"]
-  BODY --> B0["required"]
-  B0 --> B0R["✗ 400 · QueryParameterTests<br/>testWithoutBodyReturnsBadRequest"]
-  BODY --> B1["type ∈ node names, required"]
-  B1 --> B1A["✓ QueryParameterTests (NCIt)<br/>testEveryNodeTypeWithEveryFieldReturnsOk ×16<br/>testEveryNodeTypeHasSampleBody"]
-  B1 --> B1R["✗ 400 · HasRoleTests: testHasRoleWithoutTypeReturnsBadRequest<br/>QueryParameterTests: testNotWithChildGivenAsTypeNameReturnsBadRequest"]
-  BODY --> B2["no unknown fields"]
-  B2 --> B2A["✓ every field a node declares · QueryParameterTests<br/>testEveryNodeTypeWithEveryFieldReturnsOk ×16"]
-  B2 --> B2R["✗ 400 · HasRoleTests: testHasRoleWithUnknownFieldReturnsBadRequest<br/>QueryParameterTests: testAndWithMisspelledChildrenPropertyReturnsBadRequest<br/>QueryParameterTests: testInSubsetWithConstructorParameterNameReturnsBadRequest"]
-  BODY --> B3["JSON nesting ≤ 1,000 (Jackson)"]
-  B3 --> B3A["✓ at the edges · QueryLimitsTests<br/>testBodyAtJsonNestingLimitPassesParser<br/>(then fails the stricter depth limit, not nesting)"]
-  B3 --> B3M["✓ in between, covered by QueryLimitsTests: testQueryWithinMaxDepthReturnsOk<br/>sends a body nested 3 deep and gets a 200; nothing nested 11–1,000 can pass,<br/>because the depth limit (10) runs first"]
-  B3 --> B3R["✗ 400 naming it · QueryLimitsTests<br/>testBodyPastJsonNestingLimitReturnsBadRequest<br/>testBodyPastJsonNestingLimitErrorNamesLimit"]
-  BODY --> B4["depth ≤ EvsQuery.MAX_QUERY_DEPTH (10)"]
-  B4 --> B4A["✓ at the edges<br/>EvsQueryTest: testQueryAtMaxDepthPassesDepthCheck<br/>QueryLimitsTests: testQueryAtMaxDepthReturnsOk"]
-  B4 --> B4M["✓ in between · QueryLimitsTests<br/>testQueryWithinMaxDepthReturnsOk"]
-  B4 --> B4R["✗ 400 naming it<br/>EvsQueryTest: testQueryPastMaxDepthThrowsErrorNamingLimit<br/>EvsQueryTest: testQueryPastMaxDepthFailsBeforeSearching<br/>QueryLimitsTests: testQueryPastMaxDepthReturnsBadRequest<br/>QueryLimitsTests: testQueryPastMaxDepthErrorNamesLimit"]
-  BODY --> B6["a failed field is named with its path in the body"]
-  B6 --> B6R["✗ QueryLimitsTests<br/>testMissingRoleErrorNamesField<br/>testMissingRoleInChildErrorNamesFieldPath"]
-
-  %% ---------------- HasRole ----------------
-  BODY --> HR["HasRole extends HasRelationship"]
-  HR --> HR1["role : String, required, a role of the terminology (code or name)"]
-  HR1 --> HR1A["✓ implicit · HasRoleTests<br/>testHasRoleByCodeReturnsConceptsWithRoleToTarget: sends role R101 by code, gets results<br/>testHasRoleByNameReturnsEveryConceptFoundByCode: sends the role by name, gets results<br/>so both forms are accepted, but only as a side effect of checking results"]
-  HR1 --> HR1U["✗ 400 naming the role and listing the terminology's roles, code (name)<br/>SearchController.checkQueryRoles → HasRole.checkRoles; And, Or, Not check their children<br/>HasRoleTests: testHasRoleWithUnknownRoleReturnsBadRequest<br/>HasRoleTests: testHasRoleWithUnknownRoleErrorNamesRoleAndListsRoles<br/>HasRoleTests: testHasRoleWithRoleNameInWrongCaseReturnsBadRequest<br/>HasRoleTests: testHasRoleWithAssociationCodeReturnsBadRequest<br/>HasRoleTests: testHasRoleWithUnknownRoleInAndReturnsBadRequest"]
-  HR1 --> HR1R["✗ 400 · HasRoleTests<br/>testHasRoleWithoutRoleReturnsBadRequest<br/>testHasRoleWithNullRoleReturnsBadRequest"]
-  HR --> HR2["target : String, optional"]
-  HR2 --> HR2A["✓ HasRoleTests (NCIt)<br/>testHasRoleWithoutTargetReturnsEveryConceptWithRole"]
-  HR2 --> HR2R["✗ 400 when given as a query · HasRoleTests<br/>testHasRoleWithTargetGivenAsQueryReturnsBadRequest"]
-
-  classDef accepts fill:#E1F5EE,stroke:#0F6E56,color:#085041;
-  classDef rejects fill:#FAECE7,stroke:#993C1D,color:#712B13;
-  classDef gap fill:#FCEBEB,stroke:#A32D2D,color:#791F1F;
-  classDef implicit fill:#FAEEDA,stroke:#854F0B,color:#633806;
-  classDef candidate fill:#EEEDFE,stroke:#534AB7,color:#3C3489;
-  class LIC2A,FR0A,PS0A,TERM1A,LIC1A,FR1A,FR1M,PS1A,PS1M,PS2A,PS2M,WIN1A,WIN1M,B1A,B2A,B3A,B3M,B4A,B4M,HR2A accepts;
-  class HR1A implicit;
-  class TERM0R,B0R,TERM1R,LIC1R,FR1R,PS1R,PS2R,WIN1R,B1R,B2R,B3R,B4R,B6R,HR1R,HR1U,HR2R rejects;
+%% Restriction/review handoff (source review, not runtime confirmation)
+%% R1 (P2,P3): Criteria.java:801-925 owns size bounds, long(offset)+size window and licensed cap.
+%% R2 (P1,P5): TerminologyUtils.java:195-267,382-519 owns dynamic catalog and conditional license rules.
+%% R3 (P4): IncludeParam.java:81-140 owns split/trim token validation; reached after role checks.
+%% R4 (B1-B5): Jackson owns parsing/subtypes; EvsQuery.java:134-140 owns concept-query depth.
+%% R5 (V2): HasRole.java:61-66 owns exact role-map membership; inverse-role check absent.
+%% R6 (V1,V3-V9,Q6,Q7): declared nonnull checks and scalar singleton construction; no scalar 65536-char bound.
+%% R7 (V4,V5): HasAncestor/StoredPaths/StoredHierarchyFallback own data-dependent expansion limits.
+%% R8 (Q1-Q7): qualifier graph cascades validation; EvsQuery depth does not traverse qualifiers.
+%% Independent rejection review completed separately for request inputs, query structure, relationship fields,
+%% qualifier graph, hierarchy inputs, and other scalar fields; coordinator reconciled source evidence.
+%% Request review: licensed size 11 with null metadata.uiLabel can throw NPE constructing the intended 400
+%% (Criteria.java:919); requires license pass/disabled and valid earlier checks. Deployment occurrence unknown.
+%% MDR supplied two-part key with null/DISABLED licenseCheck can fail configuration parsing
+%% (TerminologyUtils.java:445-452); precise HTTP dispatch unverified.
+%% Structure review: depth 11 plus unknown HasRole can reject for role before depth
+%% (SearchController.java:728; HasRole.java:61-66). Even non-role queries first fetch role metadata.
+%% Relationship review: inverse-role membership omission confirmed in source; intended domain remains a decision.
+%% Qualifier review: no stronger incorrect rejection identified; with validation bypassed, required null fields
+%% can instead dereference null. No evidence that lazy getters bypass field validation.
+%% Hierarchy review: fallback >65536 uses IllegalArgumentException, not explicit query-too-broad translation
+%% (StoredHierarchyFallback.java:270-278). InSubset empty subsetMember likewise throws IllegalArgumentException
+%% (InSubset.java:96-111); null member element may throw NPE at Set.copyOf. HTTP outcomes unverified.
+%% Reachability: annotation failures are reachable with active provider; exact MVC/mapper activation unknown.
+%% Owner scalar set-size boundary is unreachable from singleton scalar values; use direct owner tests.
+%% Expansion boundaries are conditional on indexed metadata/data; actual production reachability unknown.
+%% Unresolved: deployed parser/index limits, metadata, licenses/remote errors, framework coercions/provider;
+%% blank/unknown association or inverse-role strings, comma-only includes, and qualifier depth policy.
+%% Scalar review: no incorrect rejection identified; declared null constraints depend on active validation.
+%% Term search escape/normalization/regexp/query-string transformations retain unknown backend text limits.
+%% HasSynonym.target normalizes; property/other synonym fields preserve input strings.
+%% No reviewer finding no candidate is proof that paths are bug-free. No builds/tests were run.
