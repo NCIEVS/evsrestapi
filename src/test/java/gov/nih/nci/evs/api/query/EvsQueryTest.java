@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -15,7 +16,13 @@ import gov.nih.nci.evs.api.model.IncludeParam;
 import gov.nih.nci.evs.api.model.Terminology;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.opensearch.data.client.orhlc.NativeSearchQuery;
 import org.opensearch.data.core.OpenSearchOperations;
+import org.opensearch.search.sort.FieldSortBuilder;
+import org.opensearch.search.sort.ScoreSortBuilder;
+import org.opensearch.search.sort.SortBuilder;
+import org.opensearch.search.sort.SortOrder;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.elasticsearch.core.SearchHits;
@@ -60,6 +67,36 @@ public class EvsQueryTest {
         () ->
             conceptsWithSkinCode.fetchConcepts(
                 operations, List.of(terminology), FIRST_PAGE, MINIMAL_FIELDS));
+  }
+
+  /** Concepts with the same score are ordered by index and then code. */
+  @Test
+  public void testFetchConceptsSortsByScoreIndexAndCode() {
+    final Terminology terminology =
+        QueryTestTerminologies.getTerminology(TERMINOLOGY, VERSION, INDEX_NAME);
+    final OpenSearchOperations operations = mock(OpenSearchOperations.class);
+    final SearchHits<Concept> noHits = mock(SearchHits.class);
+    when(noHits.getSearchHits()).thenReturn(List.of());
+    when(operations.search(any(Query.class), eq(Concept.class), any(IndexCoordinates.class)))
+        .thenReturn(noHits);
+
+    new Exact("C12470").fetchConcepts(operations, List.of(terminology), FIRST_PAGE, MINIMAL_FIELDS);
+
+    final ArgumentCaptor<Query> queryCaptor = ArgumentCaptor.forClass(Query.class);
+    verify(operations)
+        .search(queryCaptor.capture(), eq(Concept.class), any(IndexCoordinates.class));
+    final NativeSearchQuery query = (NativeSearchQuery) queryCaptor.getValue();
+    final List<SortBuilder<?>> sorts = query.getOpenSearchSorts();
+
+    assertEquals(3, sorts.size());
+    assertTrue(sorts.get(0) instanceof ScoreSortBuilder);
+    assertEquals(SortOrder.DESC, sorts.get(0).order());
+    assertTrue(sorts.get(1) instanceof FieldSortBuilder);
+    assertEquals("_index", ((FieldSortBuilder) sorts.get(1)).fieldName());
+    assertEquals(SortOrder.ASC, sorts.get(1).order());
+    assertTrue(sorts.get(2) instanceof FieldSortBuilder);
+    assertEquals("code", ((FieldSortBuilder) sorts.get(2)).fieldName());
+    assertEquals(SortOrder.ASC, sorts.get(2).order());
   }
 
   /** A terminology without its terminology name fails when the node is run, naming the field. */
