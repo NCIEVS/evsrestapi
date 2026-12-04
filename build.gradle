@@ -1,9 +1,6 @@
  buildscript {
   ext {
     springBootVersion = '4.1.1'
-    // Remove this line to see what version is favored by springBootVersion
-    // and the version brought in by spring-data-elasticsearch
-    set('elasticsearch.version', '7.12.1')
   }
   repositories {
     maven { url "https://repo.spring.io/release" }
@@ -36,14 +33,6 @@ repositories {
 }
 
 apply from: 'evsrestapi-core/dependency-versions.gradle'
-
-// Avoid specifying version unless needed
-// Override vulnerable versions managed by the Spring Boot BOM without changing Spring Boot.
-ext['commons-lang3.version'] = '3.18.0'
-ext['httpclient5.version'] = '5.6.3'
-ext['httpcore5.version'] = '5.4.3'
-ext['log4j2.version'] = '2.25.5'
-ext['opentelemetry.version'] = '1.62.0'
 
 // Extra Properties
 ext {
@@ -89,7 +78,7 @@ dependencies {
   implementation "org.springframework.boot:spring-boot-starter-webmvc"
   implementation "org.springframework.boot:spring-boot-restclient"
 
-  // EVS models and indexed documents use Jackson 2.
+  // Temporary compatibility for application types and dependencies that still use Jackson 2.
   implementation "org.springframework.boot:spring-boot-jackson2"
 
   // SpringDoc 3 is required for Spring Boot 4.
@@ -102,19 +91,20 @@ dependencies {
   implementation "org.springframework.boot:spring-boot-properties-migrator"
   implementation "org.springframework:spring-aop"
 
-  // Converter APIs used by the OpenAPI interceptors; aligned with HAPI FHIR 9.0.0's core.
+  // Align directly used HL7 converters with this HAPI build's core version.
+  implementation "org.fhir:ucum:1.0.9"
   implementation "ca.uhn.hapi.fhir:org.hl7.fhir.convertors:6.10.3"
 
   // Spring Data 2026.0: OpenSearch 3.1.x with Spring Boot 4.1.x.
   implementation "org.opensearch.client:spring-data-opensearch"
 
-  // Explicit OpenSearch common dependency; aligned by Gradle with the client dependencies.
-  implementation "org.opensearch:opensearch-common"
-
-  // other explicit vulnerability overrides
+  // Use Boot-managed versions where available; retain unmanaged security overrides.
   implementation "org.apache.commons:commons-lang3"
   implementation "org.apache.thrift:libthrift:0.24.0"
-  implementation "org.thymeleaf:thymeleaf:3.1.5.RELEASE"
+  implementation "org.thymeleaf:thymeleaf"
+  implementation "org.thymeleaf:thymeleaf-spring6"
+  // Guava is used directly; its version is supplied by the shared core baseline.
+  implementation "com.google.guava:guava"
 
   //Java Mail Sender dependency
   implementation "org.springframework.boot:spring-boot-starter-mail"
@@ -124,13 +114,10 @@ dependencies {
   implementation "org.apache.commons:commons-text"
   //implementation "org.apache.opennlp:opennlp-tools:2.2.0"
 
-  // Upgrade ecache to use jakarta - https://groups.google.com/g/ehcache-users/c/sKfxWuTpY-U
-  // See also: https://stackoverflow.com/questions/75813659/gradle-could-not-find-org-ehcacheehcache-after-upgrading-to-spring-boot-3-0-x
-  // Note: ehcache 3.10.8 uses Jakarta by default, no classifier needed
   implementation "org.ehcache:ehcache"
 
   // JAXB dependencies required for ehcache with Java 9+
-  // ehcache 3.10.8 still uses javax.xml.bind internally for XML parsing
+  // The default Ehcache artifact still needs javax JAXB; Boot manages Jakarta JAXB instead.
   implementation 'javax.xml.bind:jaxb-api'
   implementation 'com.sun.xml.bind:jaxb-impl'
 
@@ -142,7 +129,7 @@ dependencies {
   // Used directly by the loaders; no longer supplied transitively by HAPI/Jena.
   implementation 'commons-cli:commons-cli:1.11.0'
   implementation 'cglib:cglib:3.3.0'
-  implementation 'com.google.protobuf:protobuf-java:3.25.5'
+  implementation 'com.google.protobuf:protobuf-java'
 
   // fhir dependencies
   implementation "ca.uhn.hapi.fhir:hapi-fhir-base:${hapiFhirVersion}"

@@ -50,7 +50,6 @@ public class EvsOpenSearchRestTemplate extends OpenSearchRestTemplate {
     this.sleeper = sleeper;
   }
 
-  // spring-data-opensearch 3.x copies templates with the converter and mapping customizer.
   private EvsOpenSearchRestTemplate(
       RestHighLevelClient client,
       ElasticsearchConverter converter,

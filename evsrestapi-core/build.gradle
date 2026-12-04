@@ -23,7 +23,6 @@ dependencies {
   api 'org.springframework.boot:spring-boot-restclient'
   api 'org.springframework.boot:spring-boot-jackson2'
   api 'org.opensearch.client:spring-data-opensearch'
-  api 'org.opensearch:opensearch-common'
   api 'io.swagger.core.v3:swagger-annotations-jakarta'
   api 'org.apache.commons:commons-lang3'
   api 'org.apache.commons:commons-text'

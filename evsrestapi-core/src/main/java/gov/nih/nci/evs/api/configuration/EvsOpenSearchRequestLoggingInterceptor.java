@@ -13,8 +13,7 @@ import org.slf4j.LoggerFactory;
 final class EvsOpenSearchRequestLoggingInterceptor implements HttpRequestInterceptor {
 
   /** Share the template logger so existing OpenSearch logging configuration still applies. */
-  private static final Logger logger =
-      LoggerFactory.getLogger("gov.nih.nci.evs.api.configuration.EvsOpenSearchRestTemplate");
+  private static final Logger logger = LoggerFactory.getLogger(EvsOpenSearchRestTemplate.class);
 
   /* see superclass */
   @Override

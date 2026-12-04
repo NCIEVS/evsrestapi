@@ -73,6 +73,8 @@ public class OpensearchConfiguration {
                         // Delete-by-query can return a task-resource header for each scroll batch.
                         .setHttp1Config(
                             Http1Config.custom().setMaxHeaderCount(maxResponseHeaderCount).build())
+                        // OpenSearch 1.x rejects the newer cluster_manager_timeout parameter.
+                        .addRequestInterceptorFirst(new OpenSearchLegacyCompatibilityInterceptor())
                         .addRequestInterceptorLast(new EvsOpenSearchRequestLoggingInterceptor())));
 
     // Alternate:

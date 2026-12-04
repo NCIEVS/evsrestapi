@@ -19,7 +19,7 @@ These are the versions configured in this checkout, not a statement about deploy
 | Jackson | 2.21.8 and 3.1.8 | Shared dependency versions; EVS models use Jackson 2, HAPI uses Jackson 3 |
 | SpringDoc | 3.0.1 | `build.gradle` |
 | Spring Data OpenSearch | 3.1.4 (Spring Data 2026.0 line) | Shared dependency versions; compatible with Boot 4.1 |
-| Local OpenSearch server | 2.18.0 | [OpenSearch setup](OPENSEARCH.md); distinct from the Java client version |
+| Local OpenSearch server | 1.3.20 | [OpenSearch setup](OPENSEARCH.md); temporary compatibility interceptor, distinct from the Java client version |
 | Local Jena/Fuseki | 5.3.0 on Java 25 | Operations `docker/fuseki/Dockerfile`; separate service runtime |
 
 The build files are authoritative. Shared Spring/Jackson and library versions are maintained in
