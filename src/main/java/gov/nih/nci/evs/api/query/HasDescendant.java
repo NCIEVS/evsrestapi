@@ -7,9 +7,9 @@ import org.opensearch.data.core.OpenSearchOperations;
 import org.opensearch.index.query.QueryBuilder;
 
 /**
- * Matches concepts strictly above any target concept, in the same terminology version: the upward
- * counterpart of {@link HasAncestor}. A target is a concept whose name or code is the given one.
- * For example, everything above Breast Carcinoma.
+ * Matches concepts above any target concept, in the same terminology version, and the targets
+ * themselves: the upward counterpart of {@link HasAncestor}. A target is a concept whose name or
+ * code is the given one. For example, Breast Carcinoma and everything above it.
  *
  * <p>Without a level limit, this is one query: each concept stores its descendants' names and codes
  * in {@code descendants}, so a concept is an ancestor of a target when one of its descendants
@@ -58,6 +58,19 @@ public class HasDescendant extends HasHierarchyRelative {
   /* see superclass */
   @Override
   public QueryBuilder fetchOpenSearchQuery(
+      final OpenSearchOperations operations, final List<Terminology> terminologies) {
+    return getWithTargetsQuery(
+        operations, terminologies, fetchAboveTargetsQuery(operations, terminologies));
+  }
+
+  /**
+   * Returns the condition matching the concepts above the targets, not the targets themselves.
+   *
+   * @param operations the OpenSearch operations
+   * @param terminologies the terminologies being searched
+   * @return the condition
+   */
+  private QueryBuilder fetchAboveTargetsQuery(
       final OpenSearchOperations operations, final List<Terminology> terminologies) {
     final boolean hasLevelLimit = getMaxLevel() != null;
     if (hasLevelLimit) {

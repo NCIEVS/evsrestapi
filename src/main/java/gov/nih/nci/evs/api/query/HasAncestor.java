@@ -10,9 +10,9 @@ import org.opensearch.data.core.OpenSearchOperations;
 import org.opensearch.index.query.QueryBuilder;
 
 /**
- * Matches concepts strictly below any target concept, in the same terminology version. A target is
- * a concept whose name or code is the given one. For example, everything below Melanoma ({@code new
- * HasAncestor("C3224")}).
+ * Matches concepts below any target concept, in the same terminology version, and the targets
+ * themselves. A target is a concept whose name or code is the given one. For example, Melanoma and
+ * everything below it ({@code new HasAncestor("C3224")}).
  *
  * <p>An optional {@code maxLevel} limits how far below: 1 means direct children. Depth is the
  * shortest distance, so a concept that is a direct child of X on one path and deeper on another
@@ -73,7 +73,8 @@ public class HasAncestor extends HasHierarchyRelative {
   @Override
   public QueryBuilder fetchOpenSearchQuery(
       final OpenSearchOperations operations, final List<Terminology> terminologies) {
-    return fetchRelativesOfTargetCodesQuery(operations, terminologies);
+    return getWithTargetsQuery(
+        operations, terminologies, fetchRelativesOfTargetCodesQuery(operations, terminologies));
   }
 
   /* see superclass */

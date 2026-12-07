@@ -40,6 +40,10 @@ import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
  *
  * <p>An optional {@code maxLevel} limits how many levels away relatives may be, by shortest
  * distance: 1 means direct children (or parents).
+ *
+ * <p>The targets themselves match too, as they do by default in the REST search. To leave them out,
+ * combine with {@link Not}: {@code And(HasAncestor C3224, Not(Exact C3224))}. A target that matches
+ * no concept matches nothing.
  */
 public abstract class HasHierarchyRelative extends EvsQuery {
 
@@ -147,8 +151,24 @@ public abstract class HasHierarchyRelative extends EvsQuery {
   }
 
   /**
+   * Returns the condition matching the relatives and the targets themselves.
+   *
+   * @param operations the OpenSearch operations
+   * @param terminologies the terminologies being searched
+   * @param relativesQuery the condition matching the targets' relatives
+   * @return the condition
+   */
+  protected QueryBuilder getWithTargetsQuery(
+      final OpenSearchOperations operations,
+      final List<Terminology> terminologies,
+      final QueryBuilder relativesQuery) {
+    return getAnyOfQuery(List.of(relativesQuery, getTargetsQuery(operations, terminologies)));
+  }
+
+  /**
    * Returns the condition matching the targets' relatives in one terminology, not the targets
-   * themselves (unless one target is a relative of another).
+   * themselves (unless one target is a relative of another). {@link #getWithTargetsQuery} adds the
+   * targets.
    *
    * @param operations the OpenSearch operations, for any lookups the subclass needs
    * @param terminology the terminology
