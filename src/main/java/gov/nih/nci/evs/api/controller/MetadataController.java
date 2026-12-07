@@ -65,7 +65,8 @@ public class MetadataController extends BaseController {
   @GetMapping(value = "/metadata/property-links", produces = "application/json")
   public Map<String, String> getPropertyLinks() throws Exception {
     String json =
-        EVSUtils.getValueFromFile(applicationProperties.getConfigBaseUri() + "/property-links.json");
+        EVSUtils.getValueFromFile(
+            applicationProperties.getConfigBaseUri() + "/property-links.json");
     return ThreadLocalMapper.get().readValue(json, new TypeReference<Map<String, String>>() {});
   }
 
