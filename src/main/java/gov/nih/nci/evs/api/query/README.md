@@ -178,8 +178,8 @@ classDiagram
 
 | Class | Role |
 |---|---|
-| `EvsQuery` | Base type for every node. Its contract is `fetchOpenSearchQuery(operations, terminologies)`. Nodes don't hold the terminologies being searched: they're passed in when the tree runs (see [Why `operations` and `terminologies` are parameters](#why-operations-and-terminologies-are-parameters)). It also (experimental, see [Sorting](#sorting-experimental)) contributes sorts and builds a whole search request. Code that accepts a query should accept `EvsQuery`, so leaves and composites can be used interchangeably. |
-| `TermSearch` | Base type for the term searches. Holds `term` and searches a concept's name, code (including the original code property), and synonyms for it, the way the legacy `GET /concept/search` does for one `type`: it escapes the term (`OpenSearchServiceImpl.escape`), asks the subclass for the legacy query (`getTermQuery`), and boosts active concepts above inactive ones. Matches come back by score, OpenSearch's default order. In JSON: `{"type": "Contains", "term": "melanoma"}`. |
+| `EvsQuery` | Base type for every node. Its contract is `fetchOpenSearchQuery(operations, terminologies)`. Nodes don't hold the terminologies being searched: they're passed in when the tree runs (see [Why `operations` and `terminologies` are parameters](#why-operations-and-terminologies-are-parameters)). `fetchConcepts` runs the query and applies stable result ordering (see [Sorting](#sorting)). Code that accepts a query should accept `EvsQuery`, so leaves and composites can be used interchangeably. |
+| `TermSearch` | Base type for the term searches. Holds `term` and searches a concept's name, code (including the original code property), and synonyms for it, the way the legacy `GET /concept/search` does for one `type`: it escapes the term (`OpenSearchServiceImpl.escape`), asks the subclass for the legacy query (`getTermQuery`), and boosts active concepts above inactive ones. `fetchConcepts` orders results by score, then index and code (see [Sorting](#sorting)). In JSON: `{"type": "Contains", "term": "melanoma"}`. |
 | `Exact`, `StartsWith`, `Contains`, `Fuzzy` | The term searches, one per legacy search `type` (`match`, `startsWith`, `contains`, `fuzzy`). See [Term searches](#term-searches). |
 | `HasRelationship` | Matches concepts by a relationship's type and target, each a name or code compared exactly to the entry's name and code (see [Relationships](#relationships)). In JSON the type is `role` (`HasRole`, `HasInverseRole`) or `association` (`HasAssociation`, `HasInverseAssociation`), since `type` names the node. |
 | `InSubset` | Matches members of a subset, given by its code or name. A subset is a concept, and membership is an association to it (NCIt's Concept_In_Subset, A8, read from the terminology's `subsetMember` metadata), so it builds an `Or` of one `HasAssociation` per membership association type. Any-of, all-of, and but-not combine `InSubset`s with `Or`, `And`, and `Not`. Exploratory: drops the current search's CDISC grouper special case. |
@@ -199,7 +199,7 @@ classDiagram
 
 A term search is a whole concept-level search, not a comparison on one field. Each mirrors the
 legacy `GET /concept/search` with the matching `type`, using the same `OpenSearchServiceImpl`
-query, so results and their order agree with the legacy endpoint:
+query, so matches correspond to the legacy endpoint; stable tie ordering may differ:
 
 | Node | Legacy `type` | Finds concepts whose name, code, or synonym… | Built by |
 |---|---|---|---|
@@ -248,10 +248,10 @@ wrapped in a `nestedQuery`, which is a natural job for a future `In` composite. 
 
 ## Sorting
 
-Nodes don't sort. `fetchConcepts` returns matches in OpenSearch's default order, highest score
-first, so term searches rank by relevance as the legacy search does, and nodes that only filter
-give every match the same score. Nothing breaks ties, so concepts with equal scores come back in
-OpenSearch's internal order.
+Nodes don't sort; `fetchConcepts` applies stable ordering to the results: `_score` descending,
+`_index` ascending, then `code` ascending. Term searches rank by relevance as the legacy search
+does, and nodes that only filter give every match the same score. The index and code sorts break
+ties deterministically.
 
 To order results another way, build the search yourself around the node's query and add sorts with
 the OpenSearch library:
@@ -268,13 +268,14 @@ final SearchHits<Concept> hits =
         search, Concept.class, TerminologyUtils.getIndexCoordinates(terminologies));
 ```
 
-The one search that sorts is [Typeahead](#typeahead-not-a-node), which isn't a node.
+`fetchConcepts` and [Typeahead](#typeahead-not-a-node) apply sorts at the search level; nodes
+themselves don't sort.
 
 ## Typeahead (not a node)
 
 `gov.nih.nci.evs.api.service.Typeahead` is the search behind `GET /concept/typeahead`. It isn't an
 `EvsQuery` and can't be nested in a tree: it returns suggestions, ranked best first, not every
-match, and it's the only search that sorts. `getOpenSearchQuery()` returns its query,
+match, and it applies its own sorts. `getOpenSearchQuery()` returns its query,
 `getSearch(page, include)` returns the whole request with its sorts (and highlights) attached, and
 `fetchConcepts(operations, terminologies, page, include)` runs it.
 
