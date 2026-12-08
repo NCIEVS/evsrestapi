@@ -2,7 +2,6 @@ package gov.nih.nci.evs.api.fhir.R5;
 
 import static gov.nih.nci.evs.api.service.OpenSearchServiceImpl.escape;
 
-import ca.uhn.fhir.jpa.model.util.JpaConstants;
 import ca.uhn.fhir.model.api.annotation.Description;
 import ca.uhn.fhir.rest.annotation.History;
 import ca.uhn.fhir.rest.annotation.IdParam;
@@ -18,6 +17,7 @@ import ca.uhn.fhir.rest.param.TokenParam;
 import ca.uhn.fhir.rest.param.UriParam;
 import ca.uhn.fhir.rest.server.IResourceProvider;
 import ca.uhn.fhir.rest.server.servlet.ServletRequestDetails;
+import gov.nih.nci.evs.api.fhir.FhirOperations;
 import gov.nih.nci.evs.api.model.Concept;
 import gov.nih.nci.evs.api.model.IncludeParam;
 import gov.nih.nci.evs.api.model.Mapping;
@@ -206,7 +206,7 @@ public class ConceptMapProviderR5 implements IResourceProvider {
    * @throws Exception throws exception if error occurs.
    *     <p>no support for dependency parameter
    */
-  @Operation(name = JpaConstants.OPERATION_TRANSLATE, idempotent = true)
+  @Operation(name = FhirOperations.OPERATION_TRANSLATE, idempotent = true)
   public Parameters translateInstance(
       final HttpServletRequest request,
       final HttpServletResponse response,
@@ -228,7 +228,7 @@ public class ConceptMapProviderR5 implements IResourceProvider {
     // Check if request is POST, throw error as we don't support POST calls
     if (request.getMethod().equals("POST")) {
       throw FhirUtilityR5.exception(
-          "POST method not supported for " + JpaConstants.OPERATION_TRANSLATE,
+          "POST method not supported for " + FhirOperations.OPERATION_TRANSLATE,
           IssueType.NOTSUPPORTED,
           405);
     }
@@ -383,7 +383,7 @@ public class ConceptMapProviderR5 implements IResourceProvider {
    * @throws Exception throws exception if error occurs.
    *     <p>no support for dependency parameter
    */
-  @Operation(name = JpaConstants.OPERATION_TRANSLATE, idempotent = true)
+  @Operation(name = FhirOperations.OPERATION_TRANSLATE, idempotent = true)
   public Parameters translateImplicit(
       final HttpServletRequest request,
       final HttpServletResponse response,
@@ -407,7 +407,7 @@ public class ConceptMapProviderR5 implements IResourceProvider {
     // Check if request is post, throw error as we don't support POST calls
     if (request.getMethod().equals("POST")) {
       throw FhirUtilityR5.exception(
-          "POST method not supported for " + JpaConstants.OPERATION_TRANSLATE,
+          "POST method not supported for " + FhirOperations.OPERATION_TRANSLATE,
           IssueType.NOTSUPPORTED,
           405);
     }
