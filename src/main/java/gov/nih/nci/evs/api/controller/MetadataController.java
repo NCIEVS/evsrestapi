@@ -62,7 +62,7 @@ public class MetadataController extends BaseController {
   /** Returns external link templates keyed by property type. */
   @Operation(summary = "Get property link templates with a ${code} placeholder")
   @RecordMetric
-  @GetMapping(value = "/metadata/property-links", produces = "application/json")
+  @GetMapping(value = "/metadata/propertyLinks", produces = "application/json")
   public Map<String, String> getPropertyLinks() throws Exception {
     String json =
         EVSUtils.getValueFromFile(
