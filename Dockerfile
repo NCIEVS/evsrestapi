@@ -1,16 +1,18 @@
-# Build the deployable WAR in an isolated Linux Gradle environment.
-FROM gradle:8.14.2-jdk17 AS gradle-build
+ARG BUILDPLATFORM
+
+# Build the deployable WAR with Java 25 (matches the build.gradle toolchain and the
+# Gradle 9.3.0 wrapper). The WAR is platform-independent, so build natively on the host.
+FROM --platform=$BUILDPLATFORM gradle:9.3.0-jdk25 AS gradle-build
 
 WORKDIR /workspace
 
 COPY --chown=gradle:gradle build.gradle settings.gradle gradle.properties ./
-# RUN gradle --no-daemon dependencies
 
 COPY --chown=gradle:gradle src/main ./src/main
 RUN gradle --no-daemon bootWar -x test -x javadoc
 
 # Run only the packaged application as an unprivileged user.
-FROM eclipse-temurin:17-jre-jammy
+FROM eclipse-temurin:25-jre-noble
 
 WORKDIR /app
 
@@ -22,10 +24,12 @@ RUN apt-get update \
 RUN groupadd --system evsapi \
     && useradd --system --gid evsapi --home-dir /app --shell /usr/sbin/nologin evsapi
 
-COPY --from=gradle-build --chown=evsapi:evsapi /workspace/build/libs/ /app/
+COPY --from=gradle-build --chown=evsapi:evsapi \
+    /workspace/build/libs/evsrestapi-*.war /app/evsrestapi.war
 
 USER evsapi
 
 EXPOSE 8082
 
-CMD ["sh", "-c", "java -jar /app/evsrestapi*.war"]
+# Exec form so java is PID 1 and receives SIGTERM from `docker stop`.
+ENTRYPOINT ["java", "-jar", "/app/evsrestapi.war"]
