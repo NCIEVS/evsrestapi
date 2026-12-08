@@ -17,29 +17,11 @@ repositories {
   maven { url = "https://repo.spring.io/milestone" }
 }
 
-// Match HAPI FHIR 9.0.0's Spring/Jackson patch baseline until Boot manages these or newer versions.
-ext['spring-framework.version'] = '7.0.10'
-ext['jackson-bom.version'] = '3.1.8'
-ext['jackson-2-bom.version'] = '2.21.8'
-// Keep the security patch newer than Boot's managed Tomcat version.
-ext['tomcat.version'] = '11.0.25'
+apply from: 'evsrestapi-core/dependency-versions.gradle'
 
 // Extra Properties
 ext {
   hapiFhirVersion = '9.0.0'
-  // Parameters
-  if (!project.hasProperty("inputPath")) {
-    inputPath = "na"
-  }
-  if (!project.hasProperty("listFile")) {
-    listFile = "na"
-  }
-  if (!project.hasProperty("terminology")) {
-    terminology = "na"
-  }
-  if (!project.hasProperty("copyMode")) {
-    copyMode = "codesab"
-  }
 }
 
 /* Version info */
@@ -77,6 +59,10 @@ tasks.named('eclipseWtp') {
 
 dependencies {
 
+  implementation project(':evsrestapi-core')
+  // Versions of the modules listed in evsrestapi-core/dependency-versions.gradle come only from
+  // there, so a security bump reaches core, the server and the operations loader together.
+
   implementation "org.springframework.boot:spring-boot-starter-webmvc"
   implementation "org.springframework.boot:spring-boot-restclient"
 
@@ -103,16 +89,16 @@ dependencies {
   implementation "ca.uhn.hapi.fhir:org.hl7.fhir.convertors:6.10.3"
 
   // Spring Data 2026.0: OpenSearch 3.1.x with Spring Boot 4.1.x.
-  implementation "org.opensearch.client:spring-data-opensearch:3.1.4"
+  implementation "org.opensearch.client:spring-data-opensearch"
 
   // Use Boot-managed versions where available; retain unmanaged security overrides.
   implementation "org.apache.commons:commons-lang3"
   implementation "org.apache.thrift:libthrift:0.24.0"
   implementation "org.thymeleaf:thymeleaf"
   implementation "org.thymeleaf:thymeleaf-spring6"
-  // Guava is used directly and is not managed by Spring Boot.
-  implementation "com.google.guava:guava:33.7.2-jre"
-  // HAPI FHIR 7.6.1 brings in 20211018.2; 20260921.1 fixes CVE-2025-66021 and its incomplete first fix.
+  // Guava is used directly; its version is supplied by the shared core baseline.
+  implementation "com.google.guava:guava"
+  // Retain the server baseline HTML sanitizer security override.
   implementation "com.googlecode.owasp-java-html-sanitizer:owasp-java-html-sanitizer:20260921.1"
 
   //Java Mail Sender dependency
@@ -120,19 +106,19 @@ dependencies {
 
   // AspectJ version is managed by Spring Boot.
   implementation "org.aspectj:aspectjweaver"
-  implementation "org.apache.commons:commons-text:1.10.0"
+  implementation "org.apache.commons:commons-text"
   //implementation "org.apache.opennlp:opennlp-tools:2.2.0"
 
   implementation "org.ehcache:ehcache"
 
   // JAXB dependencies required for ehcache with Java 9+
   // The default Ehcache artifact still needs javax JAXB; Boot manages Jakarta JAXB instead.
-  implementation 'javax.xml.bind:jaxb-api:2.3.1'
-  implementation 'com.sun.xml.bind:jaxb-impl:2.3.3'
+  implementation 'javax.xml.bind:jaxb-api'
+  implementation 'com.sun.xml.bind:jaxb-impl'
 
   // Apache POI for reading .xls and .xlsx files
-  implementation 'org.apache.poi:poi:5.4.0'
-  implementation 'org.apache.poi:poi-ooxml:5.4.0'
+  implementation 'org.apache.poi:poi'
+  implementation 'org.apache.poi:poi-ooxml'
 
   //implementation 'commons-io:commons-io:2.14.0'
   // Used directly by the loaders; no longer supplied transitively by HAPI/Jena.
@@ -145,8 +131,8 @@ dependencies {
   implementation "ca.uhn.hapi.fhir:hapi-fhir-structures-r4:${hapiFhirVersion}"
   implementation "ca.uhn.hapi.fhir:hapi-fhir-structures-r5:${hapiFhirVersion}"
   implementation "ca.uhn.hapi.fhir:hapi-fhir-server:${hapiFhirVersion}"
-  // SearchController catches Jena QueryException; previously supplied transitively by HAPI JPA.
-  implementation "org.apache.jena:jena-arq:5.5.0"
+  // SearchController catches Jena QueryException; core also uses Jena to validate SPARQL.
+  implementation "org.apache.jena:jena-arq"
   implementation "ca.uhn.hapi.fhir:hapi-fhir-server-openapi:${hapiFhirVersion}"
 
   // disk-backed map implementation for hierarchy path builds
@@ -180,11 +166,7 @@ dependencies {
 
 }
 
-test {
-  useJUnitPlatform{
-    // Perf tests are excluded from the normal run; invoke explicitly via `./gradlew perfTest`
-    excludeTags 'perf'
-  }
+tasks.withType(Test).configureEach {
   // Args to pass when running the tests to ensure the cglib can be accessed and avoid InaccessibleObjectException
   jvmArgs("-Xmx8G", "--add-opens", "java.base/java.lang=ALL-UNNAMED")
   // Set the active profile to use our application-test.yml file from test resources
@@ -196,6 +178,10 @@ test {
   testLogging.showStandardStreams = true
 }
 
+test {
+  useJUnitPlatform { excludeTags 'perf' }
+}
+
 // Tests that use bundled fixtures, mocks, temporary files, or an in-process HTTP server only.
 // Keep this selection shared so unitTest and integrationTest partition the normal test suite.
 def selfContainedTestPatterns = [
@@ -203,20 +189,16 @@ def selfContainedTestPatterns = [
   'gov.nih.nci.evs.api.model.*',
   'gov.nih.nci.evs.api.code.*',
   'gov.nih.nci.evs.api.util.*UnitTest',
-  'gov.nih.nci.evs.api.configuration.EvsOpenSearchRestTemplateTest',
-  'gov.nih.nci.evs.api.configuration.EvsOpenSearchRequestLoggingInterceptorTest',
-  'gov.nih.nci.evs.api.configuration.OpenSearchLegacyCompatibilityInterceptorTest',
   'gov.nih.nci.evs.api.controller.SparqlPrefixesSerializationTest',
+  'gov.nih.nci.evs.api.controller.SparqlServiceValidationTest',
   'gov.nih.nci.evs.api.controller.TermSuggestionFormControllerEmailTests',
   'gov.nih.nci.evs.api.controller.VersionControllerTests',
   'gov.nih.nci.evs.api.fhir.HapiCompatibilityTests',
   'gov.nih.nci.evs.api.fhir.FhirSwaggerUiTests',
-  'gov.nih.nci.evs.api.service.BaseLoaderServiceTest',
   'gov.nih.nci.evs.api.service.CaptchaServiceTest',
   'gov.nih.nci.evs.api.service.HierarchyUtilsTest',
   'gov.nih.nci.evs.api.service.OpenSearchServiceImplTest',
   'gov.nih.nci.evs.api.service.OpensearchOperationsServiceImplTest',
-  'gov.nih.nci.evs.api.service.OpensearchQueryCacheServiceTest'
 ]
 
 ['unitTest', 'integrationTest'].each { taskName ->
@@ -259,9 +241,6 @@ tasks.register('perfTest', Test) {
   useJUnitPlatform{
     includeTags 'perf'
   }
-  jvmArgs("-Xmx8G", "--add-opens", "java.base/java.lang=ALL-UNNAMED")
-  systemProperty("spring.profiles.active", "test")
-  testLogging.showStandardStreams = true
   outputs.upToDateWhen { false }
 }
 
@@ -315,24 +294,13 @@ spotbugsTest {
     }
 }
 
-// # for this, the cuis with listed sources will have hierarchies computed
-// ./gradlew rrfSample -Pterminology=NCIMTH,MDR,ICD10CM,ICD9CM,LNC,SNOMEDCT_US,RADLEX,PDQ,ICD10,HL7V3.0 -PlistFile=src/main/resources/cuis-202508.txt -PinputPath=../data/NCIM/META [-PcopyMode=codesab|cui]
-tasks.register('rrfSample', JavaExec) {
-  classpath = sourceSets.main.runtimeClasspath
-  mainClass = "gov.nih.nci.evs.api.service.SamplingApplication"
-  systemProperties System.getProperties()
-  // arguments to pass to the application
-  args("rrfSample", inputPath, listFile, terminology, copyMode)
-  jvmArgs "-Xmx8G"
-}
-
-
 tasks.register('zipFile', Zip) {
   // Resolve at configuration time; Task.project is deprecated at execution time.
   def projectVersion = project.version
   def zipFileRootDirectory = "${project.name}-${projectVersion}"
 
   from('src/main/bin') {
+    include 'evsrestapi', 'evsrestapi.service', 'postman.sh', 'setenv-*.sh_orig', '*.postman_collection.json'
     filePermissions {
       unix('rwxr-xr-x')
     }
@@ -361,26 +329,11 @@ tasks.register('zipFile', Zip) {
   }
 }
 
-// The NCIt cumulative history files in src/main/resources are read by filesystem path
-// (local runs / loader scripts), never from the classpath; keep them out of the build output
-// so they are not packaged into the WAR/JAR.
-tasks.named('processResources') {
-  exclude '**/cumulative_history_*.txt'
-}
-
-// NOTE: this causes LoaderServiceImpl to launch when run via -jar
-bootJar {
-  manifest {
-    attributes 'Start-Class': 'gov.nih.nci.evs.api.service.LoaderServiceImpl'
-  }
-  // Handle duplicate copying more than one file to the same destination
-  // https://docs.gradle.org/8.2.1/dsl/org.gradle.api.tasks.Copy.html#org.gradle.api.tasks.Copy:duplicatesStrategy
-  duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-}
-
-zipFile.dependsOn = [bootWar, bootJar]
-build.dependsOn = [spotlessCheck, spotbugsMain, spotbugsTest, test, bootWar, bootJar, zipFile]
-publishToMavenLocal.dependsOn = [bootWar, bootJar, zipFile]
+// The executable application is the server; data management lives in operations.
+bootJar { enabled = false }
+zipFile.dependsOn = [bootWar]
+build.dependsOn = [spotlessCheck, spotbugsMain, spotbugsTest, test, bootWar, zipFile]
+publishToMavenLocal.dependsOn = [bootWar, zipFile]
 
 dependencyLocking {
   lockAllConfigurations()

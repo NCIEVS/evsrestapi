@@ -23,3 +23,16 @@ jobs:
 
       - name: Run self-contained tests
         run: make unit-test
+      - name: Shared library checks
+        run: ./gradlew :evsrestapi-core:check
+      - name: Test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: |
+            build/reports/tests/
+            build/test-results/
+            evsrestapi-core/build/reports/tests/
+            evsrestapi-core/build/test-results/
+          if-no-files-found: ignore

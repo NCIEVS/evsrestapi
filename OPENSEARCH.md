@@ -22,19 +22,19 @@ OpenSearch 2.x and 3.x; our temporary 1.x workaround does not change that suppor
 [compatibility matrix](https://github.com/opensearch-project/spring-data-opensearch/#opensearch-3x--2x-client-libraries).
 
 **Temporary 1.3 workaround:** the newer Java client sends `cluster_manager_timeout`, which
-1.3.20 rejects. Following Termhub, `OpensearchLegacyCompatibilityInterceptor` is always registered
+1.3.20 rejects. Following Termhub, `OpenSearchLegacyCompatibilityInterceptor` is always registered
 and rewrites that query parameter to `master_timeout`; there is no configuration toggle.
 This lets Java 25/Boot 4 deploy before the OpenSearch server upgrade. It changes no request
 bodies or other parameters and applies to both API and loader clients using this configuration.
 
 ### Compatibility checks
 
-`OpenSearchLegacyCompatibilityInterceptorTest` exercises parameter boundaries and real loopback
-HTTP requests through the configured client without requiring OpenSearch. For additional verification,
+The shared core's `OpenSearchLegacyCompatibilityInterceptorTest` exercises parameter boundaries and
+real loopback HTTP requests through the configured client without requiring OpenSearch. For additional verification,
 start a disposable OpenSearch 1.3.20 server bound to loopback and pass its published port:
 
 ```bash
-LEGACY_OPENSEARCH_TEST_PORT=9202 ./gradlew test --tests '*OpenSearchLegacyCompatibilityIntegrationTest'
+LEGACY_OPENSEARCH_TEST_PORT=9202 ./gradlew :evsrestapi-core:test --tests '*OpenSearchLegacyCompatibilityIntegrationTest'
 ```
 
 This opt-in test verifies the server is 1.3.20, creates a uniquely named test index, exercises mappings,
@@ -79,6 +79,13 @@ separate if needed for recovery; never start two containers against the same dat
 A **3.x** upgrade is different: do not mount the 1.x directory directly into a 3.x container.
 The staged path goes through 2.19.x, and indexes created before 2.x must be reindexed before
 upgrading to 3.x. A fresh cluster and reload is another option.
+
+## Java client response headers
+
+During delete-by-query, OpenSearch can return one `TASK_RESOURCE_USAGE` header per
+scroll batch, more than the HTTP client's default limit of 100, so the server and the
+loader accept up to 4096. Change it with `nci.evs.opensearch.max-response-header-count`
+(environment variable `NCI_EVS_OPENSEARCH_MAX_RESPONSE_HEADER_COUNT`).
 
 ## Configure refresh interval globally
 
