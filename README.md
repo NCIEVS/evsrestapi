@@ -92,6 +92,11 @@ For selected terminology checks, use `./gradlew :integrationTest --tests '*Sampl
 
 The shared `selfContainedTestPatterns` selection in `build.gradle` defines the split. Add new self-contained test classes there unless they already match a listed package or naming pattern. Tests outside that selection run through `integrationTest` and remain included in `make test`. Reports are written to `build/reports/tests/unitTest`, `build/reports/tests/integrationTest`, or `build/reports/tests/test`, respectively.
 
+Mapping and FHIR ConceptMap tests expect the final `UnitTestData/mappings2` fixture set:
+`ICD10_to_MedDRA_Mapping` is July2021 and `MA_to_NCIt_Mapping` is absent. Operations
+`devreset.sh` loads these fixtures last. Reindexing mappings with the normal operations
+metadata can replace the fixture versions and requires preparing the test fixtures again.
+
 ### Run application in Eclipse
 * Click "Run" -> "Run Configurations"
 * Create a new "Java Application" configuration and name it "evsrestapi - local"

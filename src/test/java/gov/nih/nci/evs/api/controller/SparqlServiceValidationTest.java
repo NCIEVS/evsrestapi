@@ -31,8 +31,10 @@ class SparqlServiceValidationTest {
             + " })",
         "SELECT * WHERE { ?s ?p ?o OPTIONAL { SERVICE <http://example.org/> { ?s ?p ?o } } }",
         "SELECT * WHERE { ?s ?p ?o MINUS { SERVICE <http://example.org/> { ?s ?p ?o } } }",
-        "SELECT (SUM(IF(EXISTS { SERVICE <http://example.org/> { ?s ?p ?o } }, 1, 0)) AS ?count) WHERE { ?s ?p ?o }",
-        "SELECT ?found WHERE { ?s ?p ?o } GROUP BY (EXISTS { SERVICE <http://example.org/> { ?s ?p ?o } } AS ?found)"
+        "SELECT (SUM(IF(EXISTS { SERVICE <http://example.org/> { ?s ?p ?o } }, 1, 0)) AS ?count)"
+            + " WHERE { ?s ?p ?o }",
+        "SELECT ?found WHERE { ?s ?p ?o } GROUP BY (EXISTS { SERVICE <http://example.org/> { ?s ?p"
+            + " ?o } } AS ?found)"
       })
   void detectsServiceInGraphPatternsAndExpressions(final String query) {
     assertTrue(SearchController.containsService(query), query);
