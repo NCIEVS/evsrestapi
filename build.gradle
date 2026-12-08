@@ -190,6 +190,7 @@ def selfContainedTestPatterns = [
   'gov.nih.nci.evs.api.code.*',
   'gov.nih.nci.evs.api.util.*UnitTest',
   'gov.nih.nci.evs.api.controller.SparqlPrefixesSerializationTest',
+  'gov.nih.nci.evs.api.controller.SparqlServiceValidationTest',
   'gov.nih.nci.evs.api.controller.TermSuggestionFormControllerEmailTests',
   'gov.nih.nci.evs.api.controller.VersionControllerTests',
   'gov.nih.nci.evs.api.fhir.HapiCompatibilityTests',

@@ -39,10 +39,11 @@ import java.util.List;
 import java.util.Map;
 import org.apache.jena.query.QueryException;
 import org.apache.jena.query.QueryFactory;
-import org.apache.jena.sparql.syntax.ElementService;
-import org.apache.jena.sparql.syntax.ElementSubQuery;
-import org.apache.jena.sparql.syntax.ElementVisitorBase;
-import org.apache.jena.sparql.syntax.ElementWalker;
+import org.apache.jena.sparql.algebra.Algebra;
+import org.apache.jena.sparql.algebra.OpVisitorBase;
+import org.apache.jena.sparql.algebra.op.OpOrder;
+import org.apache.jena.sparql.algebra.op.OpService;
+import org.apache.jena.sparql.algebra.walker.Walker;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -1139,17 +1140,21 @@ public class SearchController extends BaseController {
   /** Returns true when the parsed query contains a SERVICE clause at any depth. */
   static boolean containsService(final String query) {
     final boolean[] found = {false};
-    ElementWalker.walk(
-        QueryFactory.create(query).getQueryPattern(),
-        new ElementVisitorBase() {
+    // The algebra walker also visits graph patterns inside expressions, such as EXISTS.
+    Walker.walk(
+        Algebra.compile(QueryFactory.create(query)),
+        new OpVisitorBase() {
           @Override
-          public void visit(final ElementService service) {
+          public void visit(final OpService service) {
             found[0] = true;
           }
 
           @Override
-          public void visit(final ElementSubQuery subQuery) {
-            ElementWalker.walk(subQuery.getQuery().getQueryPattern(), this);
+          public void visit(final OpOrder order) {
+            // Jena's walker visits the ordered graph but skips the sort expressions.
+            order
+                .getConditions()
+                .forEach(condition -> Walker.walk(condition.getExpression(), this, null));
           }
         });
     return found[0];
