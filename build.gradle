@@ -85,10 +85,10 @@ dependencies {
 
   // SpringDoc 3 is required for Spring Boot 4.
   // custom location => springdoc.swagger-ui.path=/swagger-ui/index.html
-  implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.0.1") {
-    // Bean Validation is not used; keep only the jakarta.validation API springdoc reads.
-    exclude group: "org.hibernate.validator", module: "hibernate-validator"
-  }
+  implementation "org.springdoc:springdoc-openapi-starter-webmvc-ui:3.0.1"
+
+  // Bean Validation for @Valid request bodies and @Min/@Max parameters (POST concept search).
+  implementation "org.springframework.boot:spring-boot-starter-validation"
 
   // developmentOnly keeps devtools out of the packaged WAR/JAR.
   developmentOnly "org.springframework.boot:spring-boot-devtools"
