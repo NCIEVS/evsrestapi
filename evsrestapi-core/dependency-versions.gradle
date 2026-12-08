@@ -12,6 +12,7 @@ ext.evsCoreVersions = [
   'com.sun.xml.bind:jaxb-impl': '2.3.3',
   'io.swagger.core.v3:swagger-annotations-jakarta': '2.2.47',
   'javax.xml.bind:jaxb-api': '2.3.1',
+  'org.apache.jena:jena-arq': '5.5.0',
   'org.apache.commons:commons-text': '1.10.0',
   'org.apache.httpcomponents:httpclient': '4.5.14',
   'org.apache.poi:poi': '5.4.0',

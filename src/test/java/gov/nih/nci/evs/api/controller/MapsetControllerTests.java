@@ -10,7 +10,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.core.type.TypeReference;
-import com.github.dnault.xmlpatch.internal.Log;
 import gov.nih.nci.evs.api.model.Concept;
 import gov.nih.nci.evs.api.model.Mapping;
 import gov.nih.nci.evs.api.model.MappingResultList;
@@ -20,7 +19,6 @@ import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -39,7 +37,6 @@ import org.springframework.test.web.servlet.MvcResult;
 @ExtendWith(SpringExtension.class)
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 @AutoConfigureMockMvc
-@Tag("integration")
 public class MapsetControllerTests {
 
   /** The Constant log. */
@@ -828,7 +825,7 @@ public class MapsetControllerTests {
     MvcResult result =
         mvc.perform(get(baseUrl + path + params)).andExpect(status().isOk()).andReturn();
     String content = result.getResponse().getContentAsString();
-    Log.info("  content = " + content);
+    log.info("  content = " + content);
     MappingResultList mapList = ThreadLocalMapper.get().readValue(content, MappingResultList.class);
 
     // Assert

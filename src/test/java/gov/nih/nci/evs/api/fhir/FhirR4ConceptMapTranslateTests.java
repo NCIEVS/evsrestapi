@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import ca.uhn.fhir.context.FhirContext;
-import ca.uhn.fhir.jpa.model.util.JpaConstants;
 import ca.uhn.fhir.parser.IParser;
 import gov.nih.nci.evs.api.properties.TestProperties;
 import java.net.URI;
@@ -16,7 +15,6 @@ import org.hl7.fhir.r4.model.OperationOutcome.OperationOutcomeIssueComponent;
 import org.hl7.fhir.r4.model.Parameters;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.slf4j.Logger;
@@ -41,7 +39,6 @@ import org.springframework.web.util.UriComponentsBuilder;
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 @AutoConfigureMockMvc
 @AutoConfigureTestRestTemplate
-@Tag("integration")
 public class FhirR4ConceptMapTranslateTests {
 
   /** The logger. */
@@ -91,7 +88,7 @@ public class FhirR4ConceptMapTranslateTests {
     final String id = "go_to_ncit_mapping_february2020";
     final String system = "http://purl.obolibrary.org/obo/go.owl?fhir_cm=GO_to_NCIt_Mapping";
     final String endpoint =
-        localHost + port + fhirCMPath + "/" + id + "/" + JpaConstants.OPERATION_TRANSLATE;
+        localHost + port + fhirCMPath + "/" + id + "/" + FhirOperations.OPERATION_TRANSLATE;
     final String parameters = "?code=" + code + "&system=" + system;
 
     // Act
@@ -116,7 +113,7 @@ public class FhirR4ConceptMapTranslateTests {
     final String id = "go_to_ncit_mapping_february2020";
     final String system = "http://purl.obolibrary.org/obo/go.owl?fhir_cm=GO_to_NCIt_Mapping";
     final String endpoint =
-        localHost + port + fhirCMPath + "/" + id + "/" + JpaConstants.OPERATION_TRANSLATE;
+        localHost + port + fhirCMPath + "/" + id + "/" + FhirOperations.OPERATION_TRANSLATE;
     final String parameters = "?code=" + code + "&system=" + system + "&codableConcept=notfound";
 
     final String messageNotSupported = "Input parameter 'codableConcept' is not supported.";
@@ -147,7 +144,7 @@ public class FhirR4ConceptMapTranslateTests {
     final String system = "http://purl.obolibrary.org/obo/go.owl?fhir_cm=GO_to_NCIt_Mapping";
     final String reverse = "true";
     final String endpoint =
-        localHost + port + fhirCMPath + "/" + id + "/" + JpaConstants.OPERATION_TRANSLATE;
+        localHost + port + fhirCMPath + "/" + id + "/" + FhirOperations.OPERATION_TRANSLATE;
     final String parameters = "?code=" + code + "&system=" + system + "&reverse=" + reverse;
 
     // Act
@@ -172,7 +169,8 @@ public class FhirR4ConceptMapTranslateTests {
     final String code = "GO:0016887";
     final String targetCode = "C19939";
     final String system = "http://purl.obolibrary.org/obo/go.owl?fhir_cm=GO_to_NCIt_Mapping";
-    final String endpoint = localHost + port + fhirCMPath + "/" + JpaConstants.OPERATION_TRANSLATE;
+    final String endpoint =
+        localHost + port + fhirCMPath + "/" + FhirOperations.OPERATION_TRANSLATE;
     final String parameters = "?code=" + code + "&system=" + system;
 
     // Act
@@ -208,7 +206,8 @@ public class FhirR4ConceptMapTranslateTests {
     String content;
     final String code = "GO:0016887";
     final String system = "http://purl.obolibrary.org/obo/go.owl?fhir_cm=GO_to_NCIt_Mapping";
-    final String endpoint = localHost + port + fhirCMPath + "/" + JpaConstants.OPERATION_TRANSLATE;
+    final String endpoint =
+        localHost + port + fhirCMPath + "/" + FhirOperations.OPERATION_TRANSLATE;
     final String parameters = "?code=" + code + "&system=" + system + "&codableConcept=notfound";
 
     final String messageNotSupported = "Input parameter 'codableConcept' is not supported.";
@@ -237,7 +236,8 @@ public class FhirR4ConceptMapTranslateTests {
     final String sourceCode = "GO:0016887";
     final String system = "http://purl.obolibrary.org/obo/go.owl?fhir_cm=GO_to_NCIt_Mapping";
     final String reverse = "true";
-    final String endpoint = localHost + port + fhirCMPath + "/" + JpaConstants.OPERATION_TRANSLATE;
+    final String endpoint =
+        localHost + port + fhirCMPath + "/" + FhirOperations.OPERATION_TRANSLATE;
     final String parameters = "?code=" + code + "&system=" + system + "&reverse=" + reverse;
 
     // Act
@@ -270,9 +270,10 @@ public class FhirR4ConceptMapTranslateTests {
   public void testConceptMapPostRejectsImpicit() throws Exception {
     // Arrange
     ResponseEntity<String> content;
-    final String message = "POST method not supported for " + JpaConstants.OPERATION_TRANSLATE;
+    final String message = "POST method not supported for " + FhirOperations.OPERATION_TRANSLATE;
 
-    final String endpoint = localHost + port + fhirCMPath + "/" + JpaConstants.OPERATION_TRANSLATE;
+    final String endpoint =
+        localHost + port + fhirCMPath + "/" + FhirOperations.OPERATION_TRANSLATE;
     final String parameters = "?code=" + null + "&system=" + null;
 
     // Act
@@ -294,10 +295,10 @@ public class FhirR4ConceptMapTranslateTests {
   public void testConceptMapPostRejectsInstance() throws Exception {
     // Arrange
     ResponseEntity<String> content;
-    final String message = "POST method not supported for " + JpaConstants.OPERATION_TRANSLATE;
+    final String message = "POST method not supported for " + FhirOperations.OPERATION_TRANSLATE;
     final String activeID = "umlssemnet_2023aa";
     final String endpoint =
-        localHost + port + fhirCMPath + "/" + activeID + "/" + JpaConstants.OPERATION_TRANSLATE;
+        localHost + port + fhirCMPath + "/" + activeID + "/" + FhirOperations.OPERATION_TRANSLATE;
     final String parameters = "?code=" + null + "&system=" + null;
 
     // Act
@@ -322,7 +323,7 @@ public class FhirR4ConceptMapTranslateTests {
     final String id = "go_to_ncit_mapping_february2020";
     final String system = "http://purl.obolibrary.org/obo/go.owl?fhir_cm=GO_to_NCIt_Mapping";
     final String endpoint =
-        localHost + port + fhirCMPath + "/" + id + "/" + JpaConstants.OPERATION_TRANSLATE;
+        localHost + port + fhirCMPath + "/" + id + "/" + FhirOperations.OPERATION_TRANSLATE;
 
     // Create the Coding object
     final Coding sourceCoding = new Coding(system, code, null);
@@ -353,7 +354,8 @@ public class FhirR4ConceptMapTranslateTests {
     final String code = "GO:0016887";
     final String targetCode = "C19939";
     final String system = "http://purl.obolibrary.org/obo/go.owl?fhir_cm=GO_to_NCIt_Mapping";
-    final String endpoint = localHost + port + fhirCMPath + "/" + JpaConstants.OPERATION_TRANSLATE;
+    final String endpoint =
+        localHost + port + fhirCMPath + "/" + FhirOperations.OPERATION_TRANSLATE;
 
     // Create the Coding object
     final Coding sourceCoding = new Coding(system, code, null);
@@ -391,7 +393,8 @@ public class FhirR4ConceptMapTranslateTests {
     String content;
     final String code = "GO:0016887";
     final String system = "http://purl.obolibrary.org/obo/go.owl?fhir_cm=GO_to_NCIt_Mapping";
-    final String endpoint = localHost + port + fhirCMPath + "/" + JpaConstants.OPERATION_TRANSLATE;
+    final String endpoint =
+        localHost + port + fhirCMPath + "/" + FhirOperations.OPERATION_TRANSLATE;
     final Coding coding = new Coding(system, code, null);
 
     final String messageNotSupported = "Use one of 'code' or 'coding' parameters.";
@@ -429,7 +432,7 @@ public class FhirR4ConceptMapTranslateTests {
 
     final UriComponentsBuilder builder =
         UriComponentsBuilder.fromUriString(
-            localHost + port + fhirCMPath + "/" + JpaConstants.OPERATION_TRANSLATE);
+            localHost + port + fhirCMPath + "/" + FhirOperations.OPERATION_TRANSLATE);
     builder.queryParam("code", code);
     final URI getUri = builder.build().toUri();
 

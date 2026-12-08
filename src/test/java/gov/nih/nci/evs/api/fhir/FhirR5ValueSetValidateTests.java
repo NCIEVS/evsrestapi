@@ -7,7 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import ca.uhn.fhir.context.FhirContext;
-import ca.uhn.fhir.jpa.model.util.JpaConstants;
 import ca.uhn.fhir.parser.IParser;
 import gov.nih.nci.evs.api.properties.TestProperties;
 import java.net.URI;
@@ -19,7 +18,6 @@ import org.hl7.fhir.r5.model.Parameters;
 import org.hl7.fhir.r5.model.StringType;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,7 +40,6 @@ import org.springframework.web.util.UriComponentsBuilder;
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 @AutoConfigureMockMvc
 @AutoConfigureTestRestTemplate
-@Tag("integration")
 public class FhirR5ValueSetValidateTests {
 
   /** The port. */
@@ -89,7 +86,7 @@ public class FhirR5ValueSetValidateTests {
     final String url = "http://www.nlm.nih.gov/research/umls/umlssemnet.owl?fhir_vs";
     final String displayString = "Age Group";
     final String endpoint =
-        localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_VALIDATE_CODE;
+        localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_VALIDATE_CODE;
     final String parameters = "?url=" + url + "&code=" + activeCode;
 
     // Act
@@ -109,7 +106,7 @@ public class FhirR5ValueSetValidateTests {
     final String url = "http://www.nlm.nih.gov/research/umls/umlssemnet.owl?fhir_vs";
     final String displayString = "Age Group";
     final String endpoint =
-        localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_VALIDATE_CODE;
+        localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_VALIDATE_CODE;
 
     // Create the Coding object
     final Coding coding = new Coding(url, activeCode, null);
@@ -138,7 +135,13 @@ public class FhirR5ValueSetValidateTests {
     final String activeId = "umlssemnet_2023aa";
     final String displayString = "Age Group";
     final String endpoint =
-        localHost + port + fhirVSPath + "/" + activeId + "/" + JpaConstants.OPERATION_VALIDATE_CODE;
+        localHost
+            + port
+            + fhirVSPath
+            + "/"
+            + activeId
+            + "/"
+            + FhirOperations.OPERATION_VALIDATE_CODE;
 
     // Create the Coding object
     final Coding coding = new Coding(url, activeCode, null);
@@ -171,7 +174,7 @@ public class FhirR5ValueSetValidateTests {
     final String activeCode = "T100";
     final String url = "http://www.nlm.nih.gov/research/umls/umlssemnet.owl?fhir_vs";
     final String endpoint =
-        localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_VALIDATE_CODE;
+        localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_VALIDATE_CODE;
     final String parameters =
         "?url=" + url + "&code=" + activeCode + "&displayLanguage=not_supported";
 
@@ -200,7 +203,7 @@ public class FhirR5ValueSetValidateTests {
     final String activeCode = "T100";
     // String url = "http://www.nlm.nih.gov/research/umls/umlssemnet.owl?fhir_vs";
     final String endpoint =
-        localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_VALIDATE_CODE;
+        localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_VALIDATE_CODE;
     final String parameters = "?code=" + activeCode + "&displayLanguage=not_supported";
 
     final String errorCode = "invariant";
@@ -231,7 +234,13 @@ public class FhirR5ValueSetValidateTests {
     String url = "http://www.nlm.nih.gov/research/umls/umlssemnet.owl?fhir_vs";
     final String displayString = "Age Group";
     final String endpoint =
-        localHost + port + fhirVSPath + "/" + activeID + "/" + JpaConstants.OPERATION_VALIDATE_CODE;
+        localHost
+            + port
+            + fhirVSPath
+            + "/"
+            + activeID
+            + "/"
+            + FhirOperations.OPERATION_VALIDATE_CODE;
     String parameters = "?url=" + url + "&code=" + activeCode + "&display=" + displayString;
 
     // Act
@@ -288,7 +297,13 @@ public class FhirR5ValueSetValidateTests {
     final String url = "http://www.nlm.nih.gov/research/umls/umlssemnet.owl?fhir_vs";
     final String displayString = "INCORRECT";
     final String endpoint =
-        localHost + port + fhirVSPath + "/" + activeID + "/" + JpaConstants.OPERATION_VALIDATE_CODE;
+        localHost
+            + port
+            + fhirVSPath
+            + "/"
+            + activeID
+            + "/"
+            + FhirOperations.OPERATION_VALIDATE_CODE;
     final String parameters = "?url=" + url + "&code=" + activeCode + "&display=" + displayString;
     final String message =
         "The code '"
@@ -321,7 +336,7 @@ public class FhirR5ValueSetValidateTests {
     final String url = "http://www.nlm.nih.gov/research/umls/umlssemnet.owl?fhir_vs";
     final String displayString = "Age Group";
     final String endpoint =
-        localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_VALIDATE_CODE;
+        localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_VALIDATE_CODE;
     final String parameters = "?url=" + url + "&code=" + activeCode + "&display=" + displayString;
 
     // Act
@@ -347,7 +362,7 @@ public class FhirR5ValueSetValidateTests {
     final String url = "http://www.nlm.nih.gov/research/umls/umlssemnet.owl?fhir_vs";
     final String messageNotFound = "The code '" + codeNotFound + "' was not found.";
     final String endpoint =
-        localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_VALIDATE_CODE;
+        localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_VALIDATE_CODE;
     final String parameters = "?url=" + url + "&code=" + codeNotFound;
 
     // Act
@@ -374,7 +389,7 @@ public class FhirR5ValueSetValidateTests {
     final String displayString = "Age Group";
     final String messageNotFound = "The code '" + codeNotFound + "' was not found.";
     final String endpoint =
-        localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_VALIDATE_CODE;
+        localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_VALIDATE_CODE;
     final String parameters = "?url=" + url + "&code=" + codeNotFound + "&display=" + displayString;
 
     // Act
@@ -402,7 +417,13 @@ public class FhirR5ValueSetValidateTests {
     final String displayString = "Age Group";
     final String messageNotFound = "The code '" + codeNotFound + "' was not found.";
     final String endpoint =
-        localHost + port + fhirVSPath + "/" + activeID + "/" + JpaConstants.OPERATION_VALIDATE_CODE;
+        localHost
+            + port
+            + fhirVSPath
+            + "/"
+            + activeID
+            + "/"
+            + FhirOperations.OPERATION_VALIDATE_CODE;
     final String parameters = "?url=" + url + "&code=" + codeNotFound + "&display=" + displayString;
 
     // Act
@@ -428,7 +449,7 @@ public class FhirR5ValueSetValidateTests {
     final String retiredUrl = "http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl?fhir_vs";
     final String retiredName = "ABCB1 1 Allele";
     final String endpoint =
-        localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_VALIDATE_CODE;
+        localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_VALIDATE_CODE;
     final String parameters = "?url=" + retiredUrl + "&code=" + retiredCode;
 
     // Act
@@ -453,7 +474,7 @@ public class FhirR5ValueSetValidateTests {
     final String retiredUrl = "http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl?fhir_vs";
     final String retiredName = "ABCB1 1 Allele";
     final String endpoint =
-        localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_VALIDATE_CODE;
+        localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_VALIDATE_CODE;
     final String parameters =
         "?url=" + retiredUrl + "&code=" + retiredCode + "&display=" + retiredName;
 
@@ -486,7 +507,7 @@ public class FhirR5ValueSetValidateTests {
             + "/"
             + retiredId
             + "/"
-            + JpaConstants.OPERATION_VALIDATE_CODE;
+            + FhirOperations.OPERATION_VALIDATE_CODE;
     final String parameters =
         "?url=" + retiredUrl + "&code=" + retiredCode + "&display=" + retiredName;
 
@@ -508,9 +529,9 @@ public class FhirR5ValueSetValidateTests {
   public void testValueSetPostRejects() throws Exception {
     // Arrange
     ResponseEntity<String> content;
-    final String message = "POST method not supported for " + JpaConstants.OPERATION_EXPAND;
+    final String message = "POST method not supported for " + FhirOperations.OPERATION_EXPAND;
 
-    final String endpoint = localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_EXPAND;
+    final String endpoint = localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_EXPAND;
     final String parameters = "?code=" + null + "&system=" + null;
 
     // Act
@@ -540,7 +561,7 @@ public class FhirR5ValueSetValidateTests {
 
     final UriComponentsBuilder builder =
         UriComponentsBuilder.fromUriString(
-            localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_VALIDATE_CODE);
+            localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_VALIDATE_CODE);
     builder.queryParam("code", activeCode);
     builder.queryParam("url", url);
     builder.queryParam("coding", coding.getSystem() + "|" + coding.getCode());
@@ -572,7 +593,7 @@ public class FhirR5ValueSetValidateTests {
 
     final UriComponentsBuilder builder =
         UriComponentsBuilder.fromUriString(
-            localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_VALIDATE_CODE);
+            localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_VALIDATE_CODE);
     builder.queryParam("code", activeCode);
     final URI getUri = builder.build().toUri();
 

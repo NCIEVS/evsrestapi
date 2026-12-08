@@ -7,12 +7,13 @@ This is the test Java package root. Tests use JUnit 5, Spring Boot test support,
 
 ## Test Selection
 
-- `make test-unit` runs PR-safe tests without prepared graph/OpenSearch data.
-- Tag tests requiring loaded backends or real external services with `@Tag("integration")`.
-  The tag is inherited by subclasses; terminology sample tests inherit it from `SampleTest`.
+- `make unit-test` (alias `make test-unit`) runs self-contained tests without prepared backends.
+- `selfContainedTestPatterns` in `build.gradle` selects self-contained classes; other normal tests
+  run through `integrationTest`. Add new self-contained classes there rather than tagging classes.
 - Mock side effects such as audit writes in otherwise isolated controller tests.
 - `make test` retains the full non-performance suite and requires configured backends and data.
-- `make test-integration` runs only tagged integration tests; `perfTest` remains separate.
+- `make integration-test` (alias `make test-integration`) runs the remaining normal tests;
+  `perfTest` and its `perf` tag remain separate.
 
 ## Shared Test Helpers
 

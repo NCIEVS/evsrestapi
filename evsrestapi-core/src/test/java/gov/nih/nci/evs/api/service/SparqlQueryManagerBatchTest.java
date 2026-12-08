@@ -65,6 +65,36 @@ class SparqlQueryManagerBatchTest {
   }
 
   @Test
+  void ncitLogicalDefinitionsAreIncludedInTheIndexedBatch() throws Exception {
+    terminology.setTerminology("ncit");
+    when(rest.runSPARQL(eq("logical.definition.batch"), anyString()))
+        .thenReturn(
+            """
+            {"results":{"bindings":[{
+              "conceptCode":{"value":"C123"},
+              "kind":{"value":"parent"},
+              "parentCode":{"value":"C456"},
+              "parentLabel":{"value":"Defining parent"}
+            }]}}
+            """);
+    Concept result = service.getConcepts(List.of(concept), terminology, hierarchy).getFirst();
+    assertEquals("C123", result.getLogicalDefinition().getCode());
+    assertEquals("C456", result.getLogicalDefinition().getParents().getFirst().getCode());
+  }
+
+  @Test
+  void logicalDefinitionFailuresAreReportedInsteadOfReturningPartialData() {
+    terminology.setTerminology("ncit");
+    when(rest.runSPARQL(eq("logical.definition.batch"), anyString()))
+        .thenThrow(new IllegalStateException("Logical definitions unavailable"));
+    ExecutionException error =
+        assertThrows(
+            ExecutionException.class,
+            () -> service.getConcepts(List.of(concept), terminology, hierarchy));
+    assertEquals("Logical definitions unavailable", error.getCause().getCause().getMessage());
+  }
+
+  @Test
   void workerFailuresAreReportedInsteadOfReturningPartialData() {
     when(rest.runSPARQL(eq("axioms.batch"), anyString()))
         .thenThrow(new IllegalStateException("Graph unavailable"));

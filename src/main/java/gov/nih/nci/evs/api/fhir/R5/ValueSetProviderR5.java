@@ -1,6 +1,5 @@
 package gov.nih.nci.evs.api.fhir.R5;
 
-import ca.uhn.fhir.jpa.model.util.JpaConstants;
 import ca.uhn.fhir.model.api.annotation.Description;
 import ca.uhn.fhir.rest.annotation.History;
 import ca.uhn.fhir.rest.annotation.IdParam;
@@ -14,6 +13,7 @@ import ca.uhn.fhir.rest.server.IResourceProvider;
 import ca.uhn.fhir.rest.server.exceptions.InternalErrorException;
 import ca.uhn.fhir.rest.server.exceptions.InvalidRequestException;
 import ca.uhn.fhir.rest.server.servlet.ServletRequestDetails;
+import gov.nih.nci.evs.api.fhir.FhirOperations;
 import gov.nih.nci.evs.api.model.Association;
 import gov.nih.nci.evs.api.model.Concept;
 import gov.nih.nci.evs.api.model.ConceptResultList;
@@ -297,7 +297,7 @@ public class ValueSetProviderR5 implements IResourceProvider {
    * @return the value set
    * @throws Exception the exception
    */
-  @Operation(name = JpaConstants.OPERATION_EXPAND, idempotent = true)
+  @Operation(name = FhirOperations.OPERATION_EXPAND, idempotent = true)
   @RequestMapping(method = {RequestMethod.GET, RequestMethod.POST})
   public ValueSet expandImplicit(
       final HttpServletRequest request,
@@ -362,7 +362,7 @@ public class ValueSetProviderR5 implements IResourceProvider {
     // calls
     if (request.getMethod().equals("POST")) {
       throw FhirUtilityR5.exception(
-          "POST method not supported for " + JpaConstants.OPERATION_EXPAND,
+          "POST method not supported for " + FhirOperations.OPERATION_EXPAND,
           IssueType.NOTSUPPORTED,
           405);
     }
@@ -637,7 +637,7 @@ public class ValueSetProviderR5 implements IResourceProvider {
    * @return the value set
    * @throws Exception the exception
    */
-  @Operation(name = JpaConstants.OPERATION_EXPAND, idempotent = true)
+  @Operation(name = FhirOperations.OPERATION_EXPAND, idempotent = true)
   public ValueSet expandInstance(
       final HttpServletRequest request,
       final ServletRequestDetails details,
@@ -671,7 +671,7 @@ public class ValueSetProviderR5 implements IResourceProvider {
     // calls
     if (request.getMethod().equals("POST")) {
       throw FhirUtilityR5.exception(
-          "POST method not supported for " + JpaConstants.OPERATION_EXPAND,
+          "POST method not supported for " + FhirOperations.OPERATION_EXPAND,
           IssueType.NOTSUPPORTED,
           405);
     }
@@ -960,7 +960,7 @@ public class ValueSetProviderR5 implements IResourceProvider {
    * @return the parameters
    * @throws Exception the exception
    */
-  @Operation(name = JpaConstants.OPERATION_VALIDATE_CODE, idempotent = true)
+  @Operation(name = FhirOperations.OPERATION_VALIDATE_CODE, idempotent = true)
   public Parameters validateCodeImplicit(
       final HttpServletRequest request,
       final ServletRequestDetails details,
@@ -983,7 +983,7 @@ public class ValueSetProviderR5 implements IResourceProvider {
     // calls except for coding parameter
     if (request.getMethod().equals("POST")) {
       throw FhirUtilityR5.exception(
-          "POST method not supported for " + JpaConstants.OPERATION_VALIDATE_CODE,
+          "POST method not supported for " + FhirOperations.OPERATION_VALIDATE_CODE,
           IssueType.NOTSUPPORTED,
           405);
     }
@@ -1091,7 +1091,7 @@ public class ValueSetProviderR5 implements IResourceProvider {
    * @return the parameters
    * @throws Exception the exception
    */
-  @Operation(name = JpaConstants.OPERATION_VALIDATE_CODE, idempotent = true)
+  @Operation(name = FhirOperations.OPERATION_VALIDATE_CODE, idempotent = true)
   public Parameters validateCodeInstance(
       final HttpServletRequest request,
       final ServletRequestDetails details,
@@ -1115,7 +1115,7 @@ public class ValueSetProviderR5 implements IResourceProvider {
     // calls
     if (request.getMethod().equals("POST")) {
       throw FhirUtilityR5.exception(
-          "POST method not supported for " + JpaConstants.OPERATION_VALIDATE_CODE,
+          "POST method not supported for " + FhirOperations.OPERATION_VALIDATE_CODE,
           IssueType.NOTSUPPORTED,
           405);
     }
@@ -2212,7 +2212,7 @@ public class ValueSetProviderR5 implements IResourceProvider {
               + filter.getOp().toCode()
               + ". Supported operations: concept filters (is-a, descendent-of, descendent-leaf,"
               + " child-of, generalizes, in, not-in, is-not-a) and property filters (=, exists) "
-              + JpaConstants.OPERATION_EXPAND,
+              + FhirOperations.OPERATION_EXPAND,
           IssueType.NOTSUPPORTED,
           405);
     }

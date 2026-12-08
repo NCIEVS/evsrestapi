@@ -6,4 +6,5 @@ Bundle-Name: Swagger UI
 Bundle-Version: 5.32.13
 Bundle-ManifestVersion: 2
 Build-Jdk-Spec: 1.8
-Created-By: webjars.org
+Created-By: Apache Maven Bundle Plugin 5.1.4
+Tool: Bnd-5.1.1.202006162103

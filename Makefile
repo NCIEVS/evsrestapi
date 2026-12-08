@@ -20,7 +20,7 @@ DOCKER_IMG              := $(shell docker images -q "$(DOCKER_IMAGE)")
 
 GRADLEW                 ?= ./gradlew
 
-.PHONY: build library docker dockerpush scandocker rundocker scan test test-unit test-integration
+.PHONY: build library docker dockerpush scandocker rundocker scan test unit-test integration-test test-unit test-integration
 
 # consider also "docker save..." and "docker load..." to avoid registry.
 clean:
@@ -80,11 +80,16 @@ test:
 	$(GRADLEW) spotlessCheck test
 
 # PR checks run without graph/OpenSearch services or loaded terminology data.
-test-unit:
+unit-test:
 	$(GRADLEW) spotlessCheck unitTest
 
-test-integration:
+integration-test:
 	$(GRADLEW) spotlessCheck :integrationTest
+
+# Preserve the existing migration-branch command names.
+test-unit: unit-test
+
+test-integration: integration-test
 
 releasetag:
 	git tag -a "${VERSION}-RC-`/bin/date +%Y-%m-%d`" -m "Release ${VERSION}-RC-`/bin/date +%Y-%m-%d`"

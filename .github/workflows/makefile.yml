@@ -21,8 +21,8 @@ jobs:
           distribution: 'temurin'
           java-version: '25'
 
-      - name: Run unit tests for PR
-        run: make test-unit
+      - name: Run self-contained tests
+        run: make unit-test
       - name: Shared library checks
         run: ./gradlew :evsrestapi-core:check
       - name: Test reports

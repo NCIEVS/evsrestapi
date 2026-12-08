@@ -9,8 +9,12 @@ import gov.nih.nci.evs.api.properties.TestProperties;
 import gov.nih.nci.evs.api.support.ApplicationVersion;
 import gov.nih.nci.evs.api.util.ThreadLocalMapper;
 import java.io.File;
+import java.io.InputStream;
+import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.util.Enumeration;
+import java.util.Properties;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.LineIterator;
 import org.junit.jupiter.api.Test;
@@ -116,18 +120,23 @@ public class VersionControllerTests {
     // Get swagger-ui version
     String swaggerUiVersion = null;
 
-    // Load .jar file from classpath
-    final String classpath = System.getProperty("java.class.path");
-    final String[] classPathValues = classpath.split(File.pathSeparator);
-    for (final String cp : classPathValues) {
-      if (cp.contains("org.webjars") && cp.contains("swagger-ui")) {
-        if (swaggerUiVersion != null) {
-          fail("Unexpected multiple swagger ui versions = " + swaggerUiVersion + ", " + cp);
+    // Inspect dependency metadata through the test classloader, independent of cache layout.
+    final Enumeration<URL> resources =
+        getClass()
+            .getClassLoader()
+            .getResources("META-INF/maven/org.webjars/swagger-ui/pom.properties");
+    while (resources.hasMoreElements()) {
+      final URL resource = resources.nextElement();
+      // The project also bundles metadata; verify the version of the actual dependency JAR.
+      if ("jar".equals(resource.getProtocol())) {
+        final Properties metadata = new Properties();
+        try (final InputStream input = resource.openStream()) {
+          metadata.load(input);
         }
-        swaggerUiVersion =
-            classpath
-                .replaceFirst(".*org.webjars.*swagger-ui.([\\d\\.]+).*", "$1")
-                .replaceFirst("\\.$", "");
+        if (swaggerUiVersion != null) {
+          fail("Unexpected multiple swagger ui versions = " + swaggerUiVersion + ", " + resource);
+        }
+        swaggerUiVersion = metadata.getProperty("version");
       }
     }
 

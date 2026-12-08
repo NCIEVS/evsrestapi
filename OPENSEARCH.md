@@ -64,7 +64,7 @@ from the forward-upgrade guidance below.
    `OpensearchConfiguration`, the interceptor class, and its legacy-only tests. Update the
    documented server target and Docker example to 2.18.0. Keep the current Java client libraries;
    no client-library downgrade was made for the workaround, so none needs to be reversed.
-3. Rebuild and run the suite against 2.18.0 with `make test`, including
+3. Rebuild and run the suite against 2.18.0 with `TEST_EMAIL_DISABLED=true make test`, including
    API/FHIR search and loader index-management checks, before deploying the rebuilt application.
 
 Upgrading **1.3.20 to 2.18.0 does not inherently require reloading all indexes**. Compatible

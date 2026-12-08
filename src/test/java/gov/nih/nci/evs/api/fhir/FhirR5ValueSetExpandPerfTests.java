@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import ca.uhn.fhir.context.FhirContext;
-import ca.uhn.fhir.jpa.model.util.JpaConstants;
 import ca.uhn.fhir.parser.IParser;
 import java.util.Date;
 import java.util.List;
@@ -99,7 +98,7 @@ public class FhirR5ValueSetExpandPerfTests {
   public void testExpandLargeSubsetPerformance() throws Exception {
     // Arrange
     final String url = "http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl?fhir_vs=C54452";
-    final String endpoint = localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_EXPAND;
+    final String endpoint = localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_EXPAND;
     final String parameters = "?url=" + url;
 
     // Act
@@ -145,7 +144,7 @@ public class FhirR5ValueSetExpandPerfTests {
     // Arrange
     final ValueSet inputValueSet = createIsAWithPropertyExistsFilterValueSet();
     final String requestBody = parser.encodeResourceToString(inputValueSet);
-    final String endpoint = localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_EXPAND;
+    final String endpoint = localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_EXPAND;
 
     final HttpHeaders headers = new HttpHeaders();
     headers.setContentType(MediaType.APPLICATION_JSON);
@@ -196,7 +195,7 @@ public class FhirR5ValueSetExpandPerfTests {
   @Test
   public void testExpandExplicitConceptListPerformance() throws Exception {
     // Arrange: reuse the C54452 subset's ~1,200 codes as an explicit include.concept list
-    final String endpoint = localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_EXPAND;
+    final String endpoint = localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_EXPAND;
     final String subsetUrl = "http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl?fhir_vs=C54452";
     final String subsetContent =
         this.restTemplate.getForObject(endpoint + "?url=" + subsetUrl, String.class);

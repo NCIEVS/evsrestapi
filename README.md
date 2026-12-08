@@ -63,23 +63,12 @@ to obtain and load test data. The local Jena/Fuseki image and its setup are in e
 ([docs/jena-fuseki.md](https://github.com/NCIEVS/evsrestapi-operations/blob/develop/docs/jena-fuseki.md));
 OpenSearch setup is in [OPENSEARCH.md](OPENSEARCH.md).
 
-## Running tests
-
-`make test-unit` runs the PR checks without graph/OpenSearch services or loaded
-terminology data. The CI job also runs `:evsrestapi-core:check` separately.
-
-`make test` retains the full non-performance suite and requires loaded local
-graph/OpenSearch services. `make test-integration` runs only tests tagged
-`integration`. For selected terminology checks, use:
-
-```bash
-./gradlew integrationTest --tests '*SampleTest'
-```
-
-Tests that send real email remain subject to their existing environment-variable
-conditions. Run integration tests only against the intended test services and data.
-
 ## Steps for Building and Running EVSRESTAPI locally
+
+Form email tests mock captcha and use local form fixtures. They mock SMTP delivery when mail
+credentials are missing or placeholders, or `TEST_EMAIL_DISABLED=true`; the test log identifies
+the selected mode. With configured credentials and delivery enabled, they send real email.
+To force mocked delivery for a test run, use `TEST_EMAIL_DISABLED=true make test` in Bash.
 
 * Launch Jena/fuseki and Opensearch (as described above)
   * If loaded properly, the loaded artifacts should be persistent and you can take down and restart the docker processes and the data will still be there.
@@ -89,6 +78,19 @@ conditions. Run integration tests only against the intended test services and da
 * Build the application (MUST DO BEFORE RUNNING if using "external tools configuration")
   * make clean build
   * Executable war file present in build/libs
+
+### Test suites
+
+* `make test` runs the full normal suite locally, including integration tests. It requires the prepared graph and OpenSearch test data. Performance tests remain separate.
+* `make unit-test` runs self-contained tests with bundled fixtures, mocks, temporary files, and in-process HTTP servers. No external graph service, OpenSearch instance, or UnitTestData download is required. Form email delivery is always mocked in this task.
+* `make integration-test` runs the remaining normal tests against the prepared external services and data. Use `TEST_EMAIL_DISABLED=true make integration-test` to force mocked form email delivery.
+* GitHub Actions currently runs `make unit-test` while the full integration environment is not provisioned on runners.
+
+`make test-unit` and `make test-integration` remain aliases for `make unit-test` and
+`make integration-test`. CI also runs `:evsrestapi-core:check` for the shared library.
+For selected terminology checks, use `./gradlew :integrationTest --tests '*SampleTest'`.
+
+The shared `selfContainedTestPatterns` selection in `build.gradle` defines the split. Add new self-contained test classes there unless they already match a listed package or naming pattern. Tests outside that selection run through `integrationTest` and remain included in `make test`. Reports are written to `build/reports/tests/unitTest`, `build/reports/tests/integrationTest`, or `build/reports/tests/test`, respectively.
 
 ### Run application in Eclipse
 * Click "Run" -> "Run Configurations"

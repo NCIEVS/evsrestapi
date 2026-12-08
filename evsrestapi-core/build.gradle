@@ -12,7 +12,7 @@ java { toolchain { languageVersion = JavaLanguageVersion.of(25) } }
 // Spring cache expressions and parameter binding refer to Java parameter names.
 tasks.withType(JavaCompile).configureEach { options.compilerArgs.add('-parameters') }
 dependencyManagement {
-  imports { mavenBom "org.springframework.boot:spring-boot-dependencies:${rootProject.springBootVersion}" }
+  imports { mavenBom org.springframework.boot.gradle.plugin.SpringBootPlugin.BOM_COORDINATES }
 }
 apply from: 'dependency-versions.gradle'
 
@@ -26,6 +26,7 @@ dependencies {
   api 'io.swagger.core.v3:swagger-annotations-jakarta'
   api 'org.apache.commons:commons-lang3'
   api 'org.apache.commons:commons-text'
+  api 'org.apache.jena:jena-arq'
   api 'com.google.guava:guava'
   api 'org.apache.httpcomponents:httpclient'
   api 'org.apache.httpcomponents.core5:httpcore5'
@@ -36,7 +37,7 @@ dependencies {
   api 'com.h2database:h2'
   api 'org.apache.poi:poi'
   api 'org.apache.poi:poi-ooxml'
-  compileOnly 'com.github.spotbugs:spotbugs-annotations:4.8.6'
+  compileOnly 'com.github.spotbugs:spotbugs-annotations:4.10.4'
   testImplementation 'org.springframework.boot:spring-boot-starter-test'
   testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }

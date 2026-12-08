@@ -7,7 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import ca.uhn.fhir.context.FhirContext;
-import ca.uhn.fhir.jpa.model.util.JpaConstants;
 import ca.uhn.fhir.parser.IParser;
 import gov.nih.nci.evs.api.properties.TestProperties;
 import java.net.URI;
@@ -25,7 +24,6 @@ import org.hl7.fhir.r5.model.Parameters.ParametersParameterComponent;
 import org.hl7.fhir.r5.model.StringType;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -48,7 +46,6 @@ import org.springframework.web.util.UriComponentsBuilder;
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 @AutoConfigureMockMvc
 @AutoConfigureTestRestTemplate
-@Tag("integration")
 public class FhirR5CodeSystemLookupTests {
 
   /** The port. */
@@ -96,7 +93,7 @@ public class FhirR5CodeSystemLookupTests {
     final String displayString = "Age Group";
     final String name = "UMLS Semantic Network 2023AA";
     final String version = "2023AA";
-    final String endpoint = localHost + port + fhirCSPath + "/" + JpaConstants.OPERATION_LOOKUP;
+    final String endpoint = localHost + port + fhirCSPath + "/" + FhirOperations.OPERATION_LOOKUP;
     final String parameters = "?system=" + url + "&code=" + activeCode;
 
     // Act
@@ -123,7 +120,7 @@ public class FhirR5CodeSystemLookupTests {
     final String displayString = "Age Group";
     final String name = "UMLS Semantic Network 2023AA";
     final String version = "2023AA";
-    final String endpoint = localHost + port + fhirCSPath + "/" + JpaConstants.OPERATION_LOOKUP;
+    final String endpoint = localHost + port + fhirCSPath + "/" + FhirOperations.OPERATION_LOOKUP;
 
     // Create the Coding object
     final Coding coding = new Coding(url, activeCode, null);
@@ -155,7 +152,7 @@ public class FhirR5CodeSystemLookupTests {
     final String name = "UMLS Semantic Network 2023AA";
     final String version = "2023AA";
     final String endpoint =
-        localHost + port + fhirCSPath + "/" + activeId + "/" + JpaConstants.OPERATION_LOOKUP;
+        localHost + port + fhirCSPath + "/" + activeId + "/" + FhirOperations.OPERATION_LOOKUP;
 
     // Create the Coding object
     final Coding coding = new Coding(url, activeCode, null);
@@ -193,7 +190,7 @@ public class FhirR5CodeSystemLookupTests {
     final String name = "UMLS Semantic Network 2023AA";
     final String version = "2023AA";
     final String endpoint =
-        localHost + port + fhirCSPath + "/" + activeId + "/" + JpaConstants.OPERATION_LOOKUP;
+        localHost + port + fhirCSPath + "/" + activeId + "/" + FhirOperations.OPERATION_LOOKUP;
     String parameters = "?system=" + url + "&code=" + activeCode + "&display" + displayString;
 
     // Act - Test 1 system/url matches that of id
@@ -255,7 +252,7 @@ public class FhirR5CodeSystemLookupTests {
     final String codeNotFound = "T10";
     final String url = "http://www.nlm.nih.gov/research/umls/umlssemnet.owl";
     final String messageNotFound = "Failed to lookup code";
-    final String endpoint = localHost + port + fhirCSPath + "/" + JpaConstants.OPERATION_LOOKUP;
+    final String endpoint = localHost + port + fhirCSPath + "/" + FhirOperations.OPERATION_LOOKUP;
     final String parameters = "?system=" + url + "&code=" + codeNotFound;
     final String errorCode = "exception";
 
@@ -284,7 +281,7 @@ public class FhirR5CodeSystemLookupTests {
     final String displayString = "Age Group";
     final String messageNotFound = "Failed to lookup code";
     final String endpoint =
-        localHost + port + fhirCSPath + "/" + activeId + "/" + JpaConstants.OPERATION_LOOKUP;
+        localHost + port + fhirCSPath + "/" + activeId + "/" + FhirOperations.OPERATION_LOOKUP;
     final String parameters =
         "?system=" + url + "&code=" + codeNotFound + "$display" + displayString;
     final String errorCode = "exception";
@@ -310,7 +307,7 @@ public class FhirR5CodeSystemLookupTests {
     String content;
     final String retiredCode = "C45683";
     final String retiredUrl = "http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl";
-    final String endpoint = localHost + port + fhirCSPath + "/" + JpaConstants.OPERATION_LOOKUP;
+    final String endpoint = localHost + port + fhirCSPath + "/" + FhirOperations.OPERATION_LOOKUP;
     final String parameters = "?system=" + retiredUrl + "&code=" + retiredCode;
 
     final Set<String> sourceVersions = new HashSet<>(Set.of("25.12e", "26.01a"));
@@ -354,7 +351,7 @@ public class FhirR5CodeSystemLookupTests {
     final String sourceName = "NCI Thesaurus 25.12e";
     final String sourceVersion = "25.12e";
     final String endpoint =
-        localHost + port + fhirCSPath + "/" + retiredId + "/" + JpaConstants.OPERATION_LOOKUP;
+        localHost + port + fhirCSPath + "/" + retiredId + "/" + FhirOperations.OPERATION_LOOKUP;
     final String parameters =
         "?system=" + retiredUrl + "&code=" + retiredCode + "&display=" + retiredName;
 
@@ -392,7 +389,7 @@ public class FhirR5CodeSystemLookupTests {
     final String code = "C3224";
     final String url = "http://ncicb.nci.nih.gov/xml/owl/EVS/TheBadTest.owl";
     final String messageNotFound = "Unable to find matching code system";
-    final String endpoint = localHost + port + fhirCSPath + "/" + JpaConstants.OPERATION_LOOKUP;
+    final String endpoint = localHost + port + fhirCSPath + "/" + FhirOperations.OPERATION_LOOKUP;
     final String parameters = "?code=" + code + "&system=" + url;
     final String errorCode = "not-found";
 
@@ -415,8 +412,8 @@ public class FhirR5CodeSystemLookupTests {
   public void testCodeSystemPostRejectsImplicit() throws Exception {
     // Arrange
     ResponseEntity<String> content;
-    final String message = "POST method not supported for " + JpaConstants.OPERATION_LOOKUP;
-    final String endpoint = localHost + port + fhirCSPath + "/" + JpaConstants.OPERATION_LOOKUP;
+    final String message = "POST method not supported for " + FhirOperations.OPERATION_LOOKUP;
+    final String endpoint = localHost + port + fhirCSPath + "/" + FhirOperations.OPERATION_LOOKUP;
     final String parameters = "?code=" + null + "&system=" + null;
 
     // Act
@@ -438,10 +435,10 @@ public class FhirR5CodeSystemLookupTests {
   public void testCodeSystemPostRejectsInstance() throws Exception {
     // Arrange
     ResponseEntity<String> content;
-    final String message = "POST method not supported for " + JpaConstants.OPERATION_LOOKUP;
+    final String message = "POST method not supported for " + FhirOperations.OPERATION_LOOKUP;
     final String activeId = "umlssemnet_2023aa";
     final String endpoint =
-        localHost + port + fhirCSPath + "/" + activeId + "/" + JpaConstants.OPERATION_LOOKUP;
+        localHost + port + fhirCSPath + "/" + activeId + "/" + FhirOperations.OPERATION_LOOKUP;
     final String parameters = "?code=" + null + "&system=" + null;
 
     // Act
@@ -471,7 +468,7 @@ public class FhirR5CodeSystemLookupTests {
 
     final UriComponentsBuilder builder =
         UriComponentsBuilder.fromUriString(
-            localHost + port + fhirCSPath + "/" + JpaConstants.OPERATION_LOOKUP);
+            localHost + port + fhirCSPath + "/" + FhirOperations.OPERATION_LOOKUP);
     builder.queryParam("code", activeCode);
     builder.queryParam("system", url);
     builder.queryParam("coding", coding.getSystem() + "|" + coding.getCode());
@@ -503,7 +500,7 @@ public class FhirR5CodeSystemLookupTests {
 
     final UriComponentsBuilder builder =
         UriComponentsBuilder.fromUriString(
-            localHost + port + fhirCSPath + "/" + JpaConstants.OPERATION_LOOKUP);
+            localHost + port + fhirCSPath + "/" + FhirOperations.OPERATION_LOOKUP);
     builder.queryParam("code", activeCode);
     final URI getUri = builder.build().toUri();
 
@@ -527,7 +524,7 @@ public class FhirR5CodeSystemLookupTests {
     // Arrange
     final String activeCode = "C3224";
     final String url = "http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl";
-    final String endpoint = localHost + port + fhirCSPath + "/" + JpaConstants.OPERATION_LOOKUP;
+    final String endpoint = localHost + port + fhirCSPath + "/" + FhirOperations.OPERATION_LOOKUP;
     final String parameters = "?system=" + url + "&code=" + activeCode;
 
     // Act
@@ -580,7 +577,7 @@ public class FhirR5CodeSystemLookupTests {
     // Arrange
     final String activeCode = "C3224";
     final String url = "http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl";
-    final String endpoint = localHost + port + fhirCSPath + "/" + JpaConstants.OPERATION_LOOKUP;
+    final String endpoint = localHost + port + fhirCSPath + "/" + FhirOperations.OPERATION_LOOKUP;
     final String parameters =
         "?system=" + url + "&code=" + activeCode + "&property=parent&property=Semantic_Type";
 
@@ -643,7 +640,7 @@ public class FhirR5CodeSystemLookupTests {
     // Test 1: Request only parent property
     final String activeCode = "T100";
     final String url = "http://www.nlm.nih.gov/research/umls/umlssemnet.owl";
-    final String endpoint = localHost + port + fhirCSPath + "/" + JpaConstants.OPERATION_LOOKUP;
+    final String endpoint = localHost + port + fhirCSPath + "/" + FhirOperations.OPERATION_LOOKUP;
 
     String parameters = "?system=" + url + "&code=" + activeCode + "&property=parent";
     String content = this.restTemplate.getForObject(endpoint + parameters, String.class);
@@ -745,7 +742,7 @@ public class FhirR5CodeSystemLookupTests {
     // Arrange
     final String activeCode = "C3224";
     final String url = "http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl";
-    final String endpoint = localHost + port + fhirCSPath + "/" + JpaConstants.OPERATION_LOOKUP;
+    final String endpoint = localHost + port + fhirCSPath + "/" + FhirOperations.OPERATION_LOOKUP;
     final String parameters = "?system=" + url + "&code=" + activeCode + "&displayLanguage=en";
 
     // Act

@@ -1,6 +1,5 @@
 package gov.nih.nci.evs.api.fhir.R4;
 
-import ca.uhn.fhir.jpa.model.util.JpaConstants;
 import ca.uhn.fhir.model.api.annotation.Description;
 import ca.uhn.fhir.rest.annotation.History;
 import ca.uhn.fhir.rest.annotation.IdParam;
@@ -17,6 +16,7 @@ import ca.uhn.fhir.rest.param.UriParam;
 import ca.uhn.fhir.rest.server.IResourceProvider;
 import ca.uhn.fhir.rest.server.servlet.ServletRequestDetails;
 import gov.nih.nci.evs.api.controller.ConceptController;
+import gov.nih.nci.evs.api.fhir.FhirOperations;
 import gov.nih.nci.evs.api.model.Concept;
 import gov.nih.nci.evs.api.model.Definition;
 import gov.nih.nci.evs.api.model.IncludeParam;
@@ -92,7 +92,7 @@ public class CodeSystemProviderR4 implements IResourceProvider {
    * @return the parameters
    * @throws Exception the exception
    */
-  @Operation(name = JpaConstants.OPERATION_LOOKUP, idempotent = true)
+  @Operation(name = FhirOperations.OPERATION_LOOKUP, idempotent = true)
   public Parameters lookupImplicit(
       final HttpServletRequest request,
       final HttpServletResponse response,
@@ -108,7 +108,7 @@ public class CodeSystemProviderR4 implements IResourceProvider {
     // check if request is a post, throw exception as we don't support post calls
     if (request.getMethod().equals("POST")) {
       throw FhirUtilityR4.exception(
-          "POST method not supported for " + JpaConstants.OPERATION_LOOKUP,
+          "POST method not supported for " + FhirOperations.OPERATION_LOOKUP,
           IssueType.NOTSUPPORTED,
           405);
     }
@@ -248,7 +248,7 @@ public class CodeSystemProviderR4 implements IResourceProvider {
    * @return the parameters
    * @throws Exception the exception
    */
-  @Operation(name = JpaConstants.OPERATION_LOOKUP, idempotent = true)
+  @Operation(name = FhirOperations.OPERATION_LOOKUP, idempotent = true)
   public Parameters lookupInstance(
       final HttpServletRequest request,
       final HttpServletResponse response,
@@ -265,7 +265,7 @@ public class CodeSystemProviderR4 implements IResourceProvider {
     // check if request is a post, throw exception as we don't support post calls
     if (request.getMethod().equals("POST")) {
       throw FhirUtilityR4.exception(
-          "POST method not supported for " + JpaConstants.OPERATION_LOOKUP,
+          "POST method not supported for " + FhirOperations.OPERATION_LOOKUP,
           IssueType.NOTSUPPORTED,
           405);
     }
@@ -416,7 +416,7 @@ public class CodeSystemProviderR4 implements IResourceProvider {
    * @return the parameters
    * @throws Exception the exception
    */
-  @Operation(name = JpaConstants.OPERATION_VALIDATE_CODE, idempotent = true)
+  @Operation(name = FhirOperations.OPERATION_VALIDATE_CODE, idempotent = true)
   public Parameters validateCodeImplicit(
       final HttpServletRequest request,
       final HttpServletResponse response,
@@ -434,7 +434,7 @@ public class CodeSystemProviderR4 implements IResourceProvider {
     // check if request is a post, throw exception as we don't support post calls
     if (request.getMethod().equals("POST")) {
       throw FhirUtilityR4.exception(
-          "POST method not supported for " + JpaConstants.OPERATION_VALIDATE_CODE,
+          "POST method not supported for " + FhirOperations.OPERATION_VALIDATE_CODE,
           IssueType.NOTSUPPORTED,
           405);
     }
@@ -531,7 +531,7 @@ public class CodeSystemProviderR4 implements IResourceProvider {
    * @return the parameters
    * @throws Exception the exception
    */
-  @Operation(name = JpaConstants.OPERATION_VALIDATE_CODE, idempotent = true)
+  @Operation(name = FhirOperations.OPERATION_VALIDATE_CODE, idempotent = true)
   public Parameters validateCodeInstance(
       final HttpServletRequest request,
       final HttpServletResponse response,
@@ -550,7 +550,7 @@ public class CodeSystemProviderR4 implements IResourceProvider {
     // check if request is a post, throw exception as we don't support post calls
     if (request.getMethod().equals("POST")) {
       throw FhirUtilityR4.exception(
-          "POST method not supported for " + JpaConstants.OPERATION_VALIDATE_CODE,
+          "POST method not supported for " + FhirOperations.OPERATION_VALIDATE_CODE,
           IssueType.NOTSUPPORTED,
           405);
     }
@@ -676,7 +676,7 @@ public class CodeSystemProviderR4 implements IResourceProvider {
     // check if request is a post, throw exception as we don't support post calls
     if (request.getMethod().equals("POST")) {
       throw FhirUtilityR4.exception(
-          "POST method not supported for " + JpaConstants.OPERATION_SUBSUMES,
+          "POST method not supported for " + FhirOperations.OPERATION_SUBSUMES,
           IssueType.NOTSUPPORTED,
           405);
     }
@@ -765,7 +765,7 @@ public class CodeSystemProviderR4 implements IResourceProvider {
    * @return the parameters
    * @throws Exception the exception
    */
-  @Operation(name = JpaConstants.OPERATION_SUBSUMES, idempotent = true)
+  @Operation(name = FhirOperations.OPERATION_SUBSUMES, idempotent = true)
   public Parameters subsumesInstance(
       final HttpServletRequest request,
       final HttpServletResponse response,
@@ -781,7 +781,7 @@ public class CodeSystemProviderR4 implements IResourceProvider {
     // check if request is a post, throw exception as we don't support post calls
     if (request.getMethod().equals("POST")) {
       throw FhirUtilityR4.exception(
-          "POST method not supported for " + JpaConstants.OPERATION_SUBSUMES,
+          "POST method not supported for " + FhirOperations.OPERATION_SUBSUMES,
           IssueType.NOTSUPPORTED,
           405);
     }
