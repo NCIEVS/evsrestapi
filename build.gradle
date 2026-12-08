@@ -112,6 +112,8 @@ dependencies {
   implementation "org.thymeleaf:thymeleaf-spring6"
   // Guava is used directly and is not managed by Spring Boot.
   implementation "com.google.guava:guava:33.7.2-jre"
+  // HAPI FHIR 7.6.1 brings in 20211018.2; 20260921.1 fixes CVE-2025-66021 and its incomplete first fix.
+  implementation "com.googlecode.owasp-java-html-sanitizer:owasp-java-html-sanitizer:20260921.1"
 
   //Java Mail Sender dependency
   implementation "org.springframework.boot:spring-boot-starter-mail"
