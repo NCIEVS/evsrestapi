@@ -1,458 +1,54 @@
 %% Scope: POST SearchController.search(String,EvsQuery,Integer,Integer,String,String).
-%% Snapshot: 87917b24c2d6fcd5777c7b5f3e808988010d9d39 on eas/has-association-skills-demo.
+%% Scope is limited to the HasRole, HasAncestor and HasDescendant node fields (type, role, target, maxLevel, unknown fields).
+%% Other endpoint parameters, headers and node types are out of scope for this map.
 %% Application context path is configurable; /api/v1 is the tested prefix.
-%% Scope includes endpoint headers/parameters, all 16 node types and all 4 qualifier types.
-%% This is a source coverage map. Existing test assertions were inspected, NOT executed.
-%% Validation evidence only: returned-data/matching/composition tests are not credited.
+%% This is a source coverage map of validation tests: returned-data/matching/composition tests are not credited.
 %% N = body followed by zero or more (.children[*] | .child) edges.
-%% Q = N.qualifiers followed by zero or more (.conditions[*] | .condition) edges.
-%% Paths use owning type as applicability; And/Or and All/Any are drawn separately for clarity.
-%% offset = effective/defaulted query.fromRecord; size = effective/defaulted query.pageSize; units records.
-%% licensed = resolved metadata.licenseText != null; body term never sets SearchCriteria.term.
-%% Unknown denotes unestablished downstream subset, NOT proof every locally valid input succeeds.
-%% Runtime catalog, licensing/cache/remote state, parser overrides and OpenSearch settings unavailable.
-%% Catalog name/code descriptions do not establish validation membership guards.
-%% Presence null defaults are per JSON binding; constructor overload restrictions are not substituted.
-%% Getter lazy-list defaults do not replace null field defaults before field validation.
-%% Shared rejection prerequisites: valid binding, earlier criteria, recognized terminology, accepted license,
-%% successful role-metadata retrieval and valid HasRole values; depth guard occurs after role checks.
-%% JSON nesting counts objects/arrays; query depth counts EvsQuery nodes; qualifier recursion is separate.
-%% No numeric child-count boundary is derived from OpenSearch clause-count settings.
-%% Shared-layer/owner tests are not treated as endpoint-wiring coverage.
-%% All proposed missing/null pair tests below are parameterized cases with independent assertions.
-%% Bean-validation rejection plans assume active provider/cascade wiring; application runtime was not started.
-%% Association/inverse-role metadata membership is an unresolved contract decision, not a proven defect.
+%% Unknown targets are not rejected: a hierarchy target that matches no concept returns 200 with no concepts.
 %% Sources below are relative to src/main/java/gov/nih/nci/evs/api unless a test class is named.
 %% Case evidence X.n maps to concrete node X_Cn (or X_Cn_k when split into independent inputs).
 %% Layout: entry point → typed parameter + predicate → domain branch → concrete case → test/evidence.
 %% Green/red is the expected validation outcome at that guard; coverage stays explicit in leaf labels.
-%% Unknown and impossible cases stay neutral; downstream/alternate outcomes retain original qualifications.
 %% SAMPLE = SearchControllerQueryParameterTests: testEveryNodeTypeWithEveryFieldReturnsOk (endpoint, parameterized sample); bracketed node types identify exact parameter cases.
 %% Alias QParam = SearchControllerQueryParameterTests
-%% Alias QPage = SearchControllerQueryPagingTests
-%% Alias QLimit = SearchControllerQueryLimitsTests
 %% Alias QRole = SearchControllerHasRoleTests
-%% Alias QBroad = SearchControllerQueryTooBroadTests
-%% Alias Criteria.java = SearchCriteriaWithoutTerminology.java
+%% Alias QAnc = SearchControllerHasAncestorTests
+%% Alias QDesc = SearchControllerHasDescendantTests
 
-%% Large diagram: configure a trusted local Mermaid viewer with maxEdges >= 1000 and maxTextSize >= 200000.
 flowchart LR
   E["SearchController.search(String, EvsQuery, Integer, Integer, String, String)<br/>POST /api/v1/concept/{terminology}/search<br/>revision 87917b24c2d6"]
 
-  %% T: parameter → domain predicate → concrete case → test
-  E --> T["path.terminology : String; required<br/>loaded name or name_version; dynamic catalog<br/>terminology ∈ loaded terminology names ∪ loaded name_version strings"]
-  T --> T_D1["∈ loaded terminology names ∪ loaded name_version strings"]
-  T_D1 --> T_C1_1["ncit ∈ loaded names → 200"]
-  T_C1_1 --> T_C1_1_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testTerminologyByNameReturnsOk"]
-  T_D1 --> T_C1_2["ncit_25.12e ∈ loaded name_version strings → 200"]
-  T_C1_2 --> T_C1_2_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testTerminologyByNameAndVersionReturnsOk"]
-  T --> T_D2["Required segment absent or blank"]
-  T_D2 --> T_C2_1["Missing path segment → routing 405"]
-  T_C2_1 --> T_C2_1_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testWithoutTerminologyReturnsMethodNotAllowed"]
-  T_D2 --> T_C2_2["Space path segment → 404"]
-  T_C2_2 --> T_C2_2_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testBlankTerminologyReturnsNotFound"]
-  T --> T_D3["∉ loaded terminology catalog"]
-  T_D3 --> T_C3["notaterminology → 404; error names value"]
-  T_C3 --> T_C3_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testUnknownTerminologyReturnsNotFound"]
-  T_C3 --> T_C3_T2["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testUnknownTerminologyErrorNamesTerminology"]
-  T --> T_D4["Catalog/cache prerequisites unresolved"]
-  T_D4 --> T_C4["catalog/cache failure → outcome conditional"]
-  T_C4 --> T_C4_T1["? unresolved<br/>Metadata retrieval unprobed"]
-
-  %% F: parameter → domain predicate → concrete case → test
-  E --> F["query.fromRecord : Integer; default 0<br/>MIN_FROM_RECORD=0; window also applies<br/>fromRecord ≥ MIN_FROM_RECORD; fromRecord + pageSize ≤ MAX_RESULT_WINDOW"]
-  F --> F_D1["&lt; MIN_FROM_RECORD (0)"]
-  F_D1 --> F_C1["-1 &lt; 0 → 400<br/>Below minimum"]
-  F_C1 --> F_C1_T1["✓ explicit<br/>SearchControllerQueryPagingTests:<br/>testNegativeFromRecordReturnsBadRequest"]
-  F_D1 --> F_C8["-1 error identifies fromRecord"]
-  F_C8 --> F_C8_T1["○ planned<br/>planned: SearchControllerQueryLimitsTests:<br/>testNegativeFromRecordErrorNamesParameter (endpoint)"]
-  F --> F_D2["≥ MIN_FROM_RECORD (0)"]
-  F_D2 --> F_C2["0 ≥ 0 → 200<br/>At minimum"]
-  F_C2 --> F_C2_T1["✓ explicit<br/>SearchControllerQueryPagingTests:<br/>testFromRecordAtMinimumReturnsOk"]
-  F_D2 --> F_C3["20 ≥ 0 → 200<br/>Above minimum"]
-  F_C3 --> F_C3_T1["✓ explicit<br/>SearchControllerQueryPagingTests:<br/>testFromRecordAboveMinimumReturnsOk"]
-  F --> F_D3["≤ MAX_RESULT_WINDOW (300000) − pageSize"]
-  F_D3 --> F_C4["299999 + 1 ≤ 300000 → 200<br/>At effective upper bound (planned)"]
-  F_C4 --> F_C4_T1["○ planned<br/>planned: SearchControllerQueryLimitsTests:<br/>testLargestFromRecordWithMinimumPageSizeReturnsOk (endpoint)"]
-  F --> F_D4["&gt; MAX_RESULT_WINDOW (300000) − pageSize"]
-  F_D4 --> F_C5["300000 + 1 &gt; 300000 → 400<br/>Above effective upper bound (planned)"]
-  F_C5 --> F_C5_T1["○ planned<br/>planned: SearchControllerQueryLimitsTests:<br/>testFromRecordPastEffectiveMaximumReturnsBadRequest (endpoint)"]
-  F --> F_D5["Omitted ⇒ default 0"]
-  F_D5 --> F_C6["omitted → accepted; source default 0"]
-  F_C6 --> F_C6_T1["✓ explicit<br/>SearchControllerQueryPagingTests:<br/>testWithoutFromRecordReturnsOk; initializer establishes default, not assertion"]
-  F --> F_D6["∉ representable Integer binding domain; HTTP unresolved"]
-  F_D6 --> F_C7_1["fromRecord = abc → conversion rejection; HTTP unverified"]
-  F_C7_1 --> F_C7_1_T1["? unresolved<br/>Framework conversion source/runtime not checked"]
-  F_D6 --> F_C7_2["fromRecord = 2147483648 → conversion rejection; HTTP unverified"]
-  F_C7_2 --> F_C7_2_T1["? unresolved<br/>Framework conversion source/runtime not checked"]
-
-  %% S: parameter → domain predicate → concrete case → test
-  E --> S["query.pageSize : Integer; default 10<br/>MIN_PAGE_SIZE=1; MAX_PAGE_SIZE=1000<br/>MIN_PAGE_SIZE ≤ pageSize ≤ MAX_PAGE_SIZE; licensed ⇒ pageSize ≤ MAX_LICENSED_PAGE_SIZE"]
-  S --> S_D1["&lt; MIN_PAGE_SIZE (1)"]
-  S_D1 --> S_C1["0 &lt; 1 → 400; error names pageSize<br/>Below minimum"]
-  S_C1 --> S_C1_T1["✓ explicit<br/>SearchControllerQueryPagingTests:<br/>testPageSizeBelowMinimumReturnsBadRequest"]
-  S_C1 --> S_C1_T2["✓ explicit<br/>SearchControllerQueryLimitsTests:<br/>testPageSizeOutOfRangeErrorNamesParameter"]
-  S --> S_D2["MIN_PAGE_SIZE (1) ≤ pageSize ≤ MAX_PAGE_SIZE (1000)"]
-  S_D2 --> S_C2["1 ≤ 1 ≤ 1000 → 200<br/>At minimum"]
-  S_C2 --> S_C2_T1["✓ explicit<br/>SearchControllerQueryPagingTests:<br/>testPageSizeAtMinimumReturnsOk"]
-  S_D2 --> S_C3["1 &lt; 50 &lt; 1000 → 200<br/>Inside range"]
-  S_C3 --> S_C3_T1["✓ explicit<br/>SearchControllerQueryPagingTests:<br/>testPageSizeBetweenMinimumAndMaximumReturnsOk"]
-  S_D2 --> S_C4["1 ≤ 1000 ≤ 1000 → 200<br/>At maximum; unlicensed"]
-  S_C4 --> S_C4_T1["✓ explicit<br/>SearchControllerQueryPagingTests:<br/>testPageSizeAtMaximumReturnsOk"]
-  S --> S_D3["&gt; MAX_PAGE_SIZE (1000)"]
-  S_D3 --> S_C5["1001 &gt; 1000 → 400<br/>Above maximum"]
-  S_C5 --> S_C5_T1["✓ explicit<br/>SearchControllerQueryPagingTests:<br/>testPageSizeAboveMaximumReturnsBadRequest"]
-  S --> S_D4["Omitted ⇒ default 10"]
-  S_D4 --> S_C6["omitted → accepted; source default 10"]
-  S_C6 --> S_C6_T1["✓ explicit<br/>SearchControllerQueryPagingTests:<br/>testWithoutPageSizeReturnsOk; initializer establishes default"]
-  S --> S_D5["∉ representable Integer binding domain; HTTP unresolved"]
-  S_D5 --> S_C7_1["pageSize = abc → conversion rejection; HTTP unverified"]
-  S_C7_1 --> S_C7_1_T1["? unresolved<br/>Framework binding not independently verified"]
-  S_D5 --> S_C7_2["pageSize = 2147483648 → conversion rejection; HTTP unverified"]
-  S_C7_2 --> S_C7_2_T1["? unresolved<br/>Framework binding not independently verified"]
-
-  %% W: parameter → domain predicate → concrete case → test
-  E --> W["fromRecord + pageSize : records<br/>MAX_RESULT_WINDOW=300000<br/>effective limit ≤ application cap; index setting unknown<br/>fromRecord + pageSize ≤ MAX_RESULT_WINDOW"]
-  W --> W_D1["≤ MAX_RESULT_WINDOW (300000)"]
-  W_D1 --> W_C1["1010 &lt; 300000 → 200<br/>Inside result window"]
-  W_C1 --> W_C1_T1["✓ explicit<br/>SearchControllerQueryLimitsTests:<br/>testPageEndingWithinResultWindowReturnsOk"]
-  W_D1 --> W_C2["300000 ≤ 300000 → 200<br/>At window maximum; test environment"]
-  W_C2 --> W_C2_T1["✓ explicit<br/>SearchControllerQueryLimitsTests:<br/>testPageEndingAtResultWindowReturnsOk"]
-  W_C2 --> W_C2_T2["✓ explicit<br/>SearchCriteriaUnitTest:<br/>testValidatePageEndingAtResultWindowIsAccepted (owner)"]
-  W --> W_D2["&gt; MAX_RESULT_WINDOW (300000)"]
-  W_D2 --> W_C3["300001 &gt; 300000 → 400<br/>Above window maximum; error names 300000"]
-  W_C3 --> W_C3_T1["✓ explicit<br/>SearchControllerQueryLimitsTests:<br/>testPageEndingPastResultWindowReturnsBadRequest"]
-  W_C3 --> W_C3_T2["✓ explicit<br/>SearchControllerQueryLimitsTests:<br/>testPageEndingPastResultWindowErrorNamesLimit"]
-  W_D2 --> W_C4["offset 2147483647 → window rejection without overflow"]
-  W_C4 --> W_C4_T1["◐ indirect/shared<br/>SearchCriteriaUnitTest:<br/>testValidateLargestFromRecordThrowsErrorNamingLimit (model only)"]
-  W --> W_D3["Deployed OpenSearch window unresolved"]
-  W_D3 --> W_C5["deployed smaller OpenSearch window → conditional 400"]
-  W_C5 --> W_C5_T1["? unresolved<br/>OpenSearchServiceImpl.java:158-173; actual index setting unavailable"]
-
-  %% LS: parameter → domain predicate → concrete case → test
-  E --> LS["terminology × pageSize<br/>licensed : MAX_LICENSED_PAGE_SIZE=10<br/>body term does not disable cap<br/>licensed ⇒ MIN_PAGE_SIZE ≤ pageSize ≤ MAX_LICENSED_PAGE_SIZE"]
-  LS --> LS_D1["&lt; MIN_PAGE_SIZE (1)"]
-  LS_D1 --> LS_C1["0 &lt; 1 → 400<br/>Below minimum; shared unlicensed evidence"]
-  LS_C1 --> LS_C1_T1["◐ indirect/shared<br/>SearchControllerQueryPagingTests:<br/>testPageSizeBelowMinimumReturnsBadRequest (unlicensed request; common guard)"]
-  LS --> LS_D2["MIN_PAGE_SIZE (1) ≤ pageSize ≤ MAX_LICENSED_PAGE_SIZE (10)"]
-  LS_D2 --> LS_C2["1 ≤ 1 ≤ 10 → 200<br/>At minimum (planned)"]
-  LS_C2 --> LS_C2_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testLicensedTerminologyPageSizeAtMinimumReturnsOk (endpoint)"]
-  LS_D2 --> LS_C3["1 &lt; 5 &lt; 10 → 200<br/>Inside licensed range"]
-  LS_C3 --> LS_C3_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testLicensedTerminologyPageSizeBelowLimitReturnsOk"]
-  LS_D2 --> LS_C4["1 ≤ 10 ≤ 10 → 200<br/>At licensed maximum"]
-  LS_C4 --> LS_C4_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testLicensedTerminologyPageSizeAtLimitReturnsOk"]
-  LS --> LS_D3["&gt; MAX_LICENSED_PAGE_SIZE (10); normal metadata"]
-  LS_D3 --> LS_C5["11 &gt; 10 → 400<br/>Above licensed maximum; normal metadata"]
-  LS_C5 --> LS_C5_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testLicensedTerminologyPageSizeOverLimitReturnsBadRequest"]
-  LS_C5 --> LS_C5_T2["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testLicensedTerminologyPageSizeOverLimitErrorNamesLimit"]
-  LS --> LS_D4["License-limit error construction prerequisites unresolved"]
-  LS_D4 --> LS_C6["11 + null metadata.uiLabel → NPE before 400"]
-  LS_C6 --> LS_C6_T1["? unresolved<br/>Independent source review; Criteria.java:919; deployment occurrence unknown"]
-
-  %% K: parameter → domain predicate → concrete case → test
-  E --> K["X-EVSRESTAPI-License-Key : String<br/>default null; metadata/cache dependent<br/>active licensed check ⇒ accepted key; unlicensed ⇒ key optional"]
-  K --> K_D1["Unlicensed ⇒ key optional"]
-  K_D1 --> K_C1_1["Unlicensed; key omitted → 200"]
-  K_C1_1 --> K_C1_1_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testUnlicensedTerminologyWithoutLicenseKeyReturnsOk"]
-  K_D1 --> K_C1_2["Unlicensed; configured UI key → 200"]
-  K_C1_2 --> K_C1_2_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testUnlicensedTerminologyWithLicenseKeyReturnsOk"]
-  K --> K_D2["Active licensed check ∧ key absent"]
-  K_D2 --> K_C2["licensed active check: omitted → 403; names header"]
-  K_C2 --> K_C2_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testLicensedTerminologyWithoutLicenseKeyReturnsForbidden"]
-  K_C2 --> K_C2_T2["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testLicensedTerminologyWithoutLicenseKeyErrorNamesHeader"]
-  K --> K_D3["Licensed ∧ configured UI key supplied"]
-  K_D3 --> K_C3["licensed: configured UI key → 200"]
-  K_C3 --> K_C3_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testLicensedTerminologyWithLicenseKeyReturnsOk"]
-  K --> K_D4["MDR active check ∧ malformed uncached non-UI key"]
-  K_D4 --> K_C4["MDR active check, uncached non-UI abc → 403"]
-  K_C4 --> K_C4_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testMdrMalformedLicenseKeyReturnsForbidden (endpoint)"]
-  K --> K_D5["Configuration/cache/remote prerequisites unresolved"]
-  K_D5 --> K_C5["disabled/null check; cache; remote validation → conditional"]
-  K_C5 --> K_C5_T1["? unresolved<br/>TerminologyUtils.java:382-461; supplied two-part MDR key with null/DISABLED config can throw NPE/index error; no runtime confirmation"]
-
-  %% I: parameter → domain predicate → concrete case → test
-  E --> I["query.include : String; default minimal<br/>comma split + trim; case-sensitive<br/>known token set ∩ unknown downstream limits<br/>∀ token ∈ splitAndTrim(include): token ∈ {minimal, summary, full, *, synonyms, definitions, properties, children, descendants, ancestors, parents, associations, inverseAssociations, roles, inverseRoles, maps, highlights, disjointWith, paths, extensions, history, subsetLink, mapsetLink}"]
-  I --> I_D1["∀ trimmed token: token ∈ {minimal, summary, full, *, synonyms, definitions, properties, children, descendants, ancestors, parents, associations, inverseAssociations, roles, inverseRoles, maps, highlights, disjointWith, paths, extensions, history, subsetLink, mapsetLink}"]
-  I_D1 --> I_C1_1["include omitted → accepted; default minimal"]
-  I_C1_1 --> I_C1_1_T1["✓ explicit<br/>SearchControllerQueryPagingTests:<br/>testWithoutFromRecordReturnsOk (omits include)"]
-  I_D1 --> I_C1_2["include = minimal → accepted"]
-  I_C1_2 --> I_C1_2_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (minimal)"]
-  I_D1 --> I_C4_1["include = space-minimal-space → accepted after trim"]
-  I_C4_1 --> I_C4_1_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testValidIncludeSegmentsPassValidation (endpoint)"]
-  I_D1 --> I_C4_2["include = minimal,minimal → accepted"]
-  I_C4_2 --> I_C4_2_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testValidIncludeSegmentsPassValidation (endpoint)"]
-  I_D1 --> I_C4_3["include = minimal, → accepted"]
-  I_C4_3 --> I_C4_3_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testValidIncludeSegmentsPassValidation (endpoint)"]
-  I_D1 --> I_C6["summary ∈ allowed include tokens → passes IncludeParam validation"]
-  I_C6 --> I_C6_T1["○ planned<br/>planned: IncludeParamUnitTest:<br/>testAllowedIncludePassesValidation[summary] (owner); owner test, endpoint wiring separate"]
-  I_D1 --> I_C7["full ∈ allowed include tokens → passes IncludeParam validation"]
-  I_C7 --> I_C7_T1["○ planned<br/>planned: IncludeParamUnitTest:<br/>testAllowedIncludePassesValidation[full] (owner); owner test, endpoint wiring separate"]
-  I_D1 --> I_C8["* ∈ allowed include tokens → passes IncludeParam validation"]
-  I_C8 --> I_C8_T1["○ planned<br/>planned: IncludeParamUnitTest:<br/>testAllowedIncludePassesValidation[*] (owner); owner test, endpoint wiring separate"]
-  I_D1 --> I_C9["synonyms ∈ allowed include tokens → passes IncludeParam validation"]
-  I_C9 --> I_C9_T1["○ planned<br/>planned: IncludeParamUnitTest:<br/>testAllowedIncludePassesValidation[synonyms] (owner); owner test, endpoint wiring separate"]
-  I_D1 --> I_C10["definitions ∈ allowed include tokens → passes IncludeParam validation"]
-  I_C10 --> I_C10_T1["○ planned<br/>planned: IncludeParamUnitTest:<br/>testAllowedIncludePassesValidation[definitions] (owner); owner test, endpoint wiring separate"]
-  I_D1 --> I_C11["properties ∈ allowed include tokens → passes IncludeParam validation"]
-  I_C11 --> I_C11_T1["○ planned<br/>planned: IncludeParamUnitTest:<br/>testAllowedIncludePassesValidation[properties] (owner); owner test, endpoint wiring separate"]
-  I_D1 --> I_C12["children ∈ allowed include tokens → passes IncludeParam validation"]
-  I_C12 --> I_C12_T1["○ planned<br/>planned: IncludeParamUnitTest:<br/>testAllowedIncludePassesValidation[children] (owner); owner test, endpoint wiring separate"]
-  I_D1 --> I_C13["descendants ∈ allowed include tokens → passes IncludeParam validation"]
-  I_C13 --> I_C13_T1["○ planned<br/>planned: IncludeParamUnitTest:<br/>testAllowedIncludePassesValidation[descendants] (owner); owner test, endpoint wiring separate"]
-  I_D1 --> I_C14["ancestors ∈ allowed include tokens → passes IncludeParam validation"]
-  I_C14 --> I_C14_T1["○ planned<br/>planned: IncludeParamUnitTest:<br/>testAllowedIncludePassesValidation[ancestors] (owner); owner test, endpoint wiring separate"]
-  I_D1 --> I_C15["parents ∈ allowed include tokens → passes IncludeParam validation"]
-  I_C15 --> I_C15_T1["○ planned<br/>planned: IncludeParamUnitTest:<br/>testAllowedIncludePassesValidation[parents] (owner); owner test, endpoint wiring separate"]
-  I_D1 --> I_C16["associations ∈ allowed include tokens → passes IncludeParam validation"]
-  I_C16 --> I_C16_T1["○ planned<br/>planned: IncludeParamUnitTest:<br/>testAllowedIncludePassesValidation[associations] (owner); owner test, endpoint wiring separate"]
-  I_D1 --> I_C17["inverseAssociations ∈ allowed include tokens → passes IncludeParam validation"]
-  I_C17 --> I_C17_T1["○ planned<br/>planned: IncludeParamUnitTest:<br/>testAllowedIncludePassesValidation[inverseAssociations] (owner); owner test, endpoint wiring separate"]
-  I_D1 --> I_C18["roles ∈ allowed include tokens → passes IncludeParam validation"]
-  I_C18 --> I_C18_T1["○ planned<br/>planned: IncludeParamUnitTest:<br/>testAllowedIncludePassesValidation[roles] (owner); owner test, endpoint wiring separate"]
-  I_D1 --> I_C19["inverseRoles ∈ allowed include tokens → passes IncludeParam validation"]
-  I_C19 --> I_C19_T1["○ planned<br/>planned: IncludeParamUnitTest:<br/>testAllowedIncludePassesValidation[inverseRoles] (owner); owner test, endpoint wiring separate"]
-  I_D1 --> I_C20["maps ∈ allowed include tokens → passes IncludeParam validation"]
-  I_C20 --> I_C20_T1["○ planned<br/>planned: IncludeParamUnitTest:<br/>testAllowedIncludePassesValidation[maps] (owner); owner test, endpoint wiring separate"]
-  I_D1 --> I_C21["highlights ∈ allowed include tokens → passes IncludeParam validation"]
-  I_C21 --> I_C21_T1["○ planned<br/>planned: IncludeParamUnitTest:<br/>testAllowedIncludePassesValidation[highlights] (owner); owner test, endpoint wiring separate"]
-  I_D1 --> I_C22["disjointWith ∈ allowed include tokens → passes IncludeParam validation"]
-  I_C22 --> I_C22_T1["○ planned<br/>planned: IncludeParamUnitTest:<br/>testAllowedIncludePassesValidation[disjointWith] (owner); owner test, endpoint wiring separate"]
-  I_D1 --> I_C23["paths ∈ allowed include tokens → passes IncludeParam validation"]
-  I_C23 --> I_C23_T1["○ planned<br/>planned: IncludeParamUnitTest:<br/>testAllowedIncludePassesValidation[paths] (owner); owner test, endpoint wiring separate"]
-  I_D1 --> I_C24["extensions ∈ allowed include tokens → passes IncludeParam validation"]
-  I_C24 --> I_C24_T1["○ planned<br/>planned: IncludeParamUnitTest:<br/>testAllowedIncludePassesValidation[extensions] (owner); owner test, endpoint wiring separate"]
-  I_D1 --> I_C25["history ∈ allowed include tokens → passes IncludeParam validation"]
-  I_C25 --> I_C25_T1["○ planned<br/>planned: IncludeParamUnitTest:<br/>testAllowedIncludePassesValidation[history] (owner); owner test, endpoint wiring separate"]
-  I_D1 --> I_C26["subsetLink ∈ allowed include tokens → passes IncludeParam validation"]
-  I_C26 --> I_C26_T1["○ planned<br/>planned: IncludeParamUnitTest:<br/>testAllowedIncludePassesValidation[subsetLink] (owner); owner test, endpoint wiring separate"]
-  I_D1 --> I_C27["mapsetLink ∈ allowed include tokens → passes IncludeParam validation"]
-  I_C27 --> I_C27_T1["○ planned<br/>planned: IncludeParamUnitTest:<br/>testAllowedIncludePassesValidation[mapsetLink] (owner); owner test, endpoint wiring separate"]
-  I --> I_D2["∃ trimmed token: token ∉ allowed token set"]
-  I_D2 --> I_C2["invalid bogus → 400; error names token"]
-  I_C2 --> I_C2_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testUnknownIncludeReturnsBadRequestNamingToken (endpoint)"]
-  I_D2 --> I_C3_1["include = empty string → 400"]
-  I_C3_1 --> I_C3_1_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testInvalidIncludeSegmentReturnsBadRequest (endpoint)"]
-  I_D2 --> I_C3_2["include = space → 400"]
-  I_C3_2 --> I_C3_2_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testInvalidIncludeSegmentReturnsBadRequest (endpoint)"]
-  I_D2 --> I_C3_3["include = ,minimal → 400"]
-  I_C3_3 --> I_C3_3_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testInvalidIncludeSegmentReturnsBadRequest (endpoint)"]
-  I_D2 --> I_C3_4["include = minimal,,full → 400"]
-  I_C3_4 --> I_C3_4_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testInvalidIncludeSegmentReturnsBadRequest (endpoint)"]
-  I --> I_D3["split(include) = []; intended acceptance unresolved"]
-  I_D3 --> I_C5["comma-only value → no tokens; accepted by parser; intended?"]
-  I_C5 --> I_C5_T1["? unresolved<br/>Java split discards trailing empties; IncludeParam.java:85; no inferred rejection"]
-
-  %% CT: parameter → domain predicate → concrete case → test
-  E --> CT["Content-Type : HTTP header<br/>consumes application/json<br/>Content-Type ∈ consumed media types {application/json}; negotiation conditional"]
-  CT --> CT_D1["Content-Type = application/json"]
-  CT_D1 --> CT_C1["application/json → accepted"]
-  CT_C1 --> CT_C1_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk"]
-  CT --> CT_D2["Other/missing media type; dispatch unresolved"]
-  CT_D2 --> CT_C2["missing / text/plain → framework routing outcome unverified"]
-  CT_C2 --> CT_C2_T1["? unresolved<br/>No endpoint negotiation assertion found; conventional 415 not promoted to fact"]
-
-  %% AC: parameter → domain predicate → concrete case → test
-  E --> AC["Accept : HTTP header<br/>produces application/json<br/>Accept admits application/json; negotiation conditional"]
-  AC --> AC_D1["Accept omitted; JSON response accepted"]
-  AC_D1 --> AC_C1["omitted → accepted"]
-  AC_C1 --> AC_C1_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testTerminologyByNameReturnsOk"]
-  AC --> AC_D2["Explicit negotiation outcome unresolved"]
-  AC_D2 --> AC_C2["application/json; text/plain; wildcard; q values"]
-  AC_C2 --> AC_C2_T1["? unresolved<br/>Exact negotiation and tests unverified"]
-
-  %% B: parameter → domain predicate → concrete case → test
-  E --> B["body : EvsQuery; required, no default<br/>JSON nesting default ≤1000; query depth ≤10<br/>all domains also subject to downstream limits<br/>body ≠ null; 1 ≤ depth(body) ≤ MAX_QUERY_DEPTH; JSON nesting ≤ 1000"]
-  B --> B_D1["Required body absent/null or malformed"]
-  B_D1 --> B_C1["missing → 400"]
-  B_C1 --> B_C1_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testWithoutBodyReturnsBadRequest"]
-  B_D1 --> B_C2["explicit JSON null → 400"]
-  B_C2 --> B_C2_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testNullBodyReturnsBadRequest (endpoint)"]
-  B_D1 --> B_C3["malformed JSON → 400"]
-  B_C3 --> B_C3_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testMalformedBodyReturnsBadRequest (endpoint)"]
-  B --> B_D2["fields ⊈ declared fields"]
-  B_D2 --> B_C4_1["HasRole with unknown field → 400"]
-  B_C4_1 --> B_C4_1_T1["✓ explicit<br/>SearchControllerHasRoleTests:<br/>testHasRoleWithUnknownFieldReturnsBadRequest"]
-  B_C4_1 --> B_C4_1_T2["✓ explicit<br/>SearchControllerHasAncestorTests:<br/>testHasAncestorWithUnknownFieldReturnsBadRequest"]
-  B_C4_1 --> B_C4_1_T3["✓ explicit<br/>SearchControllerHasDescendantTests:<br/>testHasDescendantWithUnknownFieldReturnsBadRequest"]
-  B_D2 --> B_C4_2["And with misspelled children property → 400"]
-  B_C4_2 --> B_C4_2_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testAndWithMisspelledChildrenPropertyReturnsBadRequest"]
-  B --> B_D3["1 ≤ query depth ≤ MAX_QUERY_DEPTH (10)"]
-  B_D3 --> B_C5["1 ≤ 1 ≤ 10 → 200<br/>Minimum query/JSON depth"]
-  B_C5 --> B_C5_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [HasRole]"]
-  B_D3 --> B_C6["1 &lt; 3 &lt; 10 → 200<br/>Interior query/JSON depth; Not chain"]
-  B_C6 --> B_C6_T1["✓ explicit<br/>SearchControllerQueryLimitsTests:<br/>testQueryWithinMaxDepthReturnsOk"]
-  B_D3 --> B_C7["10 ≤ 10 → 200<br/>Maximum query depth"]
-  B_C7 --> B_C7_T1["✓ explicit<br/>SearchControllerQueryLimitsTests:<br/>testQueryAtMaxDepthReturnsOk"]
-  B_C7 --> B_C7_T2["✓ explicit<br/>EvsQueryTest:<br/>testQueryAtMaxDepthPassesDepthCheck (owner)"]
-  B --> B_D4["query depth &gt; MAX_QUERY_DEPTH (10); valid roles"]
-  B_D4 --> B_C8["11 &gt; 10 → 400; error names 10<br/>Valid roles; above query-depth maximum"]
-  B_C8 --> B_C8_T1["✓ explicit<br/>SearchControllerQueryLimitsTests:<br/>testQueryPastMaxDepthReturnsBadRequest"]
-  B_C8 --> B_C8_T2["✓ explicit<br/>SearchControllerQueryLimitsTests:<br/>testQueryPastMaxDepthErrorNamesLimit"]
-  B_C8 --> B_C8_T3["✓ explicit<br/>EvsQueryTest:<br/>testQueryPastMaxDepthThrowsErrorNamingLimit (owner)"]
-  B --> B_D5["query depth &lt; 1 impossible for non-null query"]
-  B_D5 --> B_C9["query depth 0: no non-null query object has depth 0"]
-  B_C9 --> B_C9_T1["N/A<br/>Leaf/empty logical node depth is 1"]
-  B --> B_D6["JSON nesting ≤ 1000 (parser only)"]
-  B_D6 --> B_C10["1000 ≤ 1000 → parser accepts<br/>Not chain; later query-depth rejection"]
-  B_C10 --> B_C10_T1["◐ indirect/shared<br/>SearchControllerQueryLimitsTests:<br/>testBodyAtJsonNestingLimitPassesParser; only Not-chain shape"]
-  B --> B_D7["JSON nesting &gt; 1000"]
-  B_D7 --> B_C11["1001 &gt; 1000 → 400; error names 1000<br/>Above JSON nesting maximum"]
-  B_C11 --> B_C11_T1["✓ explicit<br/>SearchControllerQueryLimitsTests:<br/>testBodyPastJsonNestingLimitReturnsBadRequest"]
-  B_C11 --> B_C11_T2["✓ explicit<br/>SearchControllerQueryLimitsTests:<br/>testBodyPastJsonNestingLimitErrorNamesLimit"]
-  B --> B_D8["Other parser/coercion limits unresolved"]
-  B_D8 --> B_C12["parser string/number length; overrides; coercions"]
-  B_C12 --> B_C12_T1["? unresolved<br/>Not fully inventoried; binding domain partial"]
-
   %% NT: parameter → domain predicate → concrete case → test
-  E --> NT["N.type : String; required; no default<br/>N = any node via child / children[*]<br/>type ∈ {And, Or, Not, HasProperty, HasSynonym, InSubset, Exact, StartsWith, Contains, Fuzzy, HasAncestor, HasDescendant, HasRole, HasInverseRole, HasAssociation, HasInverseAssociation}"]
-  NT --> NT_D1["∈ {And, Or, Not, HasProperty, HasSynonym, InSubset, Exact, StartsWith, Contains, Fuzzy, HasAncestor, HasDescendant, HasRole, HasInverseRole, HasAssociation, HasInverseAssociation}"]
-  NT_D1 --> NT_C1["And ∈ node names → 200"]
-  NT_C1 --> NT_C1_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [And]"]
-  NT_D1 --> NT_C2["Or ∈ node names → 200"]
-  NT_C2 --> NT_C2_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [Or]"]
-  NT_D1 --> NT_C3["Not ∈ node names → 200"]
-  NT_C3 --> NT_C3_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [Not]"]
-  NT_D1 --> NT_C4["HasProperty ∈ node names → 200"]
-  NT_C4 --> NT_C4_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [HasProperty]"]
-  NT_D1 --> NT_C5["HasSynonym ∈ node names → 200"]
-  NT_C5 --> NT_C5_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [HasSynonym]"]
-  NT_D1 --> NT_C6["InSubset ∈ node names → 200"]
-  NT_C6 --> NT_C6_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [InSubset]"]
-  NT_D1 --> NT_C7["Exact ∈ node names → 200"]
-  NT_C7 --> NT_C7_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [Exact]"]
-  NT_D1 --> NT_C8["StartsWith ∈ node names → 200"]
-  NT_C8 --> NT_C8_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [StartsWith]"]
-  NT_D1 --> NT_C9["Contains ∈ node names → 200"]
-  NT_C9 --> NT_C9_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [Contains]"]
-  NT_D1 --> NT_C10["Fuzzy ∈ node names → 200"]
-  NT_C10 --> NT_C10_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [Fuzzy]"]
+  E --> NT["N.type : String; required; no default<br/>type ∈ {HasRole, HasAncestor, HasDescendant}"]
+  NT --> NT_D1["∈ {HasRole, HasAncestor, HasDescendant}"]
   NT_D1 --> NT_C11["HasAncestor ∈ node names → 200"]
   NT_C11 --> NT_C11_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [HasAncestor]"]
   NT_D1 --> NT_C12["HasDescendant ∈ node names → 200"]
   NT_C12 --> NT_C12_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [HasDescendant]"]
   NT_D1 --> NT_C13["HasRole ∈ node names → 200"]
   NT_C13 --> NT_C13_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [HasRole]"]
-  NT_D1 --> NT_C14["HasInverseRole ∈ node names → 200"]
-  NT_C14 --> NT_C14_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [HasInverseRole]"]
-  NT_D1 --> NT_C15["HasAssociation ∈ node names → 200"]
-  NT_C15 --> NT_C15_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [HasAssociation]"]
-  NT_D1 --> NT_C16["HasInverseAssociation ∈ node names → 200"]
-  NT_C16 --> NT_C16_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [HasInverseAssociation]"]
-  NT --> NT_D2["Required type missing/null or ∉ node names"]
+  NT --> NT_D2["Required type missing"]
   NT_D2 --> NT_C17["missing type → 400"]
   NT_C17 --> NT_C17_T1["✓ explicit<br/>SearchControllerHasRoleTests:<br/>testHasRoleWithoutTypeReturnsBadRequest"]
   NT_C17 --> NT_C17_T2["✓ explicit<br/>SearchControllerHasAncestorTests:<br/>testHasAncestorWithoutTypeReturnsBadRequest"]
   NT_C17 --> NT_C17_T3["✓ explicit<br/>SearchControllerHasDescendantTests:<br/>testHasDescendantWithoutTypeReturnsBadRequest"]
-  NT_D2 --> NT_C18["null type → 400"]
-  NT_C18 --> NT_C18_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testNullQueryTypeReturnsBadRequest (endpoint)"]
-  NT_D2 --> NT_C19_1["Bogus ∉ node names → 400"]
-  NT_C19_1 --> NT_C19_1_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testUnknownQueryTypeReturnsBadRequest (endpoint)"]
-  NT_D2 --> NT_C19_2["hasRole ∉ node names → 400 (case-sensitive)"]
-  NT_C19_2 --> NT_C19_2_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testUnknownQueryTypeReturnsBadRequest (endpoint)"]
 
-  %% And: parameter → domain predicate → concrete case → test
-  E --> And["And.children : List&lt;EvsQuery&gt;<br/>required; binding default null; non-null items<br/>no local size cap; root depth ≤10<br/>children ≠ null ∧ ∀ child ∈ children: child ≠ null ∧ valid(child)"]
-  And --> And_D1["children ∈ valid non-null query lists"]
-  And_D1 --> And_C1["one Exact child C12971 → 200"]
-  And_C1 --> And_C1_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [And]"]
-  And_D1 --> And_C3["empty list → structurally valid"]
-  And_C3 --> And_C3_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testAndEmptyChildrenPassValidation (endpoint)"]
-  And --> And_D2["children = null/absent, contains null, or is not a list"]
-  And_D2 --> And_C2_1["missing list → bean-validation rejection"]
-  And_C2_1 --> And_C2_1_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testAndMissingOrNullChildrenReturnsBadRequest (endpoint)"]
-  And_D2 --> And_C2_2["null list → bean-validation rejection"]
-  And_C2_2 --> And_C2_2_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testAndMissingOrNullChildrenReturnsBadRequest (endpoint)"]
-  And_D2 --> And_C4["null element → bean-validation rejection"]
-  And_C4 --> And_C4_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testAndNullChildReturnsBadRequest (endpoint)"]
-  And_D2 --> And_C5["object in place of list → binding rejection"]
-  And_C5 --> And_C5_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testAndChildrenAsObjectReturnsBadRequest (endpoint)"]
-  And --> And_D3["Generated-clause threshold unresolved"]
-  And_D3 --> And_C6["first excessive generated-clause count → conditional 400"]
-  And_C6 --> And_C6_T1["? unresolved<br/>No exact child-count maximum; deployment OpenSearch clauses unknown"]
-
-  %% AndE: parameter → domain predicate → concrete case → test
-  E --> AndE["And.children[*] : EvsQuery<br/>required when element exists; no element default<br/>child ≠ null ∧ valid(child)"]
-  AndE --> AndE_D1["child ≠ null ∧ valid(child)"]
-  AndE_D1 --> AndE_C1["typed non-null Exact C12971 → accepted"]
-  AndE_C1 --> AndE_C1_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [And]"]
-  AndE --> AndE_D2["child = null or required type missing"]
-  AndE_D2 --> AndE_C2["null → validation rejection"]
-  AndE_C2 --> AndE_C2_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testAndNullChildReturnsBadRequest (endpoint)"]
-  AndE_D2 --> AndE_C3["missing type in child → binding rejection"]
-  AndE_C3 --> AndE_C3_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testAndChildWithoutTypeReturnsBadRequest (endpoint)"]
-
-  %% Or: parameter → domain predicate → concrete case → test
-  E --> Or["Or.children : List&lt;EvsQuery&gt;<br/>required; binding default null; non-null items<br/>no local size cap; root depth ≤10<br/>children ≠ null ∧ ∀ child ∈ children: child ≠ null ∧ valid(child)"]
-  Or --> Or_D1["children ∈ valid non-null query lists"]
-  Or_D1 --> Or_C1["one Exact child C12971 → 200"]
-  Or_C1 --> Or_C1_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [Or]"]
-  Or_D1 --> Or_C3["empty list → structurally valid"]
-  Or_C3 --> Or_C3_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testOrEmptyChildrenPassValidation (endpoint)"]
-  Or --> Or_D2["children = null/absent, contains null, or is not a list"]
-  Or_D2 --> Or_C2_1["missing list → bean-validation rejection"]
-  Or_C2_1 --> Or_C2_1_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testOrMissingOrNullChildrenReturnsBadRequest (endpoint)"]
-  Or_D2 --> Or_C2_2["null list → bean-validation rejection"]
-  Or_C2_2 --> Or_C2_2_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testOrMissingOrNullChildrenReturnsBadRequest (endpoint)"]
-  Or_D2 --> Or_C4["null element → bean-validation rejection"]
-  Or_C4 --> Or_C4_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testOrNullChildReturnsBadRequest (endpoint)"]
-  Or_D2 --> Or_C5["object in place of list → binding rejection"]
-  Or_C5 --> Or_C5_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testOrChildrenAsObjectReturnsBadRequest (endpoint)"]
-  Or --> Or_D3["Generated-clause threshold unresolved"]
-  Or_D3 --> Or_C6["first excessive generated-clause count → conditional 400"]
-  Or_C6 --> Or_C6_T1["? unresolved<br/>No exact child-count maximum; deployment OpenSearch clauses unknown"]
-
-  %% OrE: parameter → domain predicate → concrete case → test
-  E --> OrE["Or.children[*] : EvsQuery<br/>required when element exists; no element default<br/>child ≠ null ∧ valid(child)"]
-  OrE --> OrE_D1["child ≠ null ∧ valid(child)"]
-  OrE_D1 --> OrE_C1["typed non-null Exact C12971 → accepted"]
-  OrE_C1 --> OrE_C1_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [Or]"]
-  OrE --> OrE_D2["child = null or required type missing"]
-  OrE_D2 --> OrE_C2["null → validation rejection"]
-  OrE_C2 --> OrE_C2_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testOrNullChildReturnsBadRequest (endpoint)"]
-  OrE_D2 --> OrE_C3["missing type in child → binding rejection"]
-  OrE_C3 --> OrE_C3_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testOrChildWithoutTypeReturnsBadRequest (endpoint)"]
-
-  %% N: parameter → domain predicate → concrete case → test
-  E --> N["Not.child : EvsQuery<br/>required; binding default null<br/>child ≠ null ∧ valid(child)"]
-  N --> N_D1["child ≠ null ∧ valid(child)"]
-  N_D1 --> N_C1["Exact C12971 → 200"]
-  N_C1 --> N_C1_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [Not]"]
-  N --> N_D2["child missing/null or invalid query representation"]
-  N_D2 --> N_C2["string HasRole → 400"]
-  N_C2 --> N_C2_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testNotWithChildGivenAsTypeNameReturnsBadRequest"]
-  N_D2 --> N_C3_1["missing → validation rejection"]
-  N_C3_1 --> N_C3_1_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testNotMissingOrNullChildReturnsBadRequest (endpoint)"]
-  N_D2 --> N_C3_2["null → validation rejection"]
-  N_C3_2 --> N_C3_2_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testNotMissingOrNullChildReturnsBadRequest (endpoint)"]
-
-  %% TERM: parameter → domain predicate → concrete case → test
-  E --> TERM["N.term : String (Exact/StartsWith/Contains/Fuzzy)<br/>required; binding default null<br/>non-null strings ∩ unknown parser/backend limits<br/>term ∈ String ∧ term ≠ null; downstream text limits unresolved"]
-  TERM --> TERM_D1["term ∈ String ∧ term ≠ null"]
-  TERM_D1 --> TERM_C1["Exact term=breast → 200"]
-  TERM_C1 --> TERM_C1_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [Exact]"]
-  TERM_D1 --> TERM_C2["StartsWith term=breast → 200"]
-  TERM_C2 --> TERM_C2_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [StartsWith]"]
-  TERM_D1 --> TERM_C3["Contains term=breast → 200"]
-  TERM_C3 --> TERM_C3_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [Contains]"]
-  TERM_D1 --> TERM_C4["Fuzzy term=breast → 200"]
-  TERM_C4 --> TERM_C4_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [Fuzzy]"]
-  TERM --> TERM_D2["Required term absent/null"]
-  TERM_D2 --> TERM_C5_1["missing term → bean-validation rejection"]
-  TERM_C5_1 --> TERM_C5_1_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testTermSearchMissingOrNullTermReturnsBadRequest (endpoint)"]
-  TERM_D2 --> TERM_C5_2["null term → bean-validation rejection"]
-  TERM_C5_2 --> TERM_C5_2_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testTermSearchMissingOrNullTermReturnsBadRequest (endpoint)"]
-  TERM --> TERM_D3["Text limits/domain unresolved"]
-  TERM_D3 --> TERM_C6["empty/blank/very long term: no local length guard"]
-  TERM_C6 --> TERM_C6_T1["? unresolved<br/>TermSearch.java:29,74-98; lower legacy builder/parser limits not fully derived; intended domain?"]
+  %% B: parameter → domain predicate → concrete case → test
+  E --> B["body : EvsQuery<br/>HasRole / HasAncestor / HasDescendant fields only<br/>fields ⊆ declared fields"]
+  B --> B_D2["fields ⊈ declared fields"]
+  B_D2 --> B_C4_1["HasRole / HasAncestor / HasDescendant with unknown field → 400"]
+  B_C4_1 --> B_C4_1_T1["✓ explicit<br/>SearchControllerHasRoleTests:<br/>testHasRoleWithUnknownFieldReturnsBadRequest"]
+  B_C4_1 --> B_C4_1_T2["✓ explicit<br/>SearchControllerHasAncestorTests:<br/>testHasAncestorWithUnknownFieldReturnsBadRequest"]
+  B_C4_1 --> B_C4_1_T3["✓ explicit<br/>SearchControllerHasDescendantTests:<br/>testHasDescendantWithUnknownFieldReturnsBadRequest"]
 
   %% ROLE: parameter → domain predicate → concrete case → test
-  E --> ROLE["N.role : String (HasRole / HasInverseRole)<br/>required; binding default null<br/>HasRole: exact role code/name from metadata<br/>HasRole ⇒ role ∈ keys(roleMap) ∪ values(roleMap); HasInverseRole ⇒ role ≠ null"]
-  ROLE --> ROLE_D1["HasRole: role ∈ keys(roleMap) ∪ values(roleMap)"]
+  E --> ROLE["N.role : String (HasRole)<br/>required; binding default null<br/>exact role code/name from metadata<br/>role ∈ keys(roleMap) ∪ values(roleMap)"]
+  ROLE --> ROLE_D1["role ∈ keys(roleMap) ∪ values(roleMap)"]
   ROLE_D1 --> ROLE_C1["HasRole R101 → 200"]
   ROLE_C1 --> ROLE_C1_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [HasRole]"]
-  ROLE_D1 --> ROLE_C2["HasRole exact name → validation accepts"]
-  ROLE_C2 --> ROLE_C2_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testHasRoleByNamePassesValidation (endpoint); result-comparison test not credited"]
-  ROLE --> ROLE_D2["HasRole: role absent/null or ∉ roleMap codes/names"]
+  ROLE_D1 --> ROLE_C2["HasRole exact name → 200"]
+  ROLE_C2 --> ROLE_C2_T1["✓ explicit<br/>SearchControllerHasRoleTests:<br/>testHasRoleByNameReturnsEveryConceptFoundByCode"]
+  ROLE --> ROLE_D2["role absent/null or ∉ roleMap codes/names"]
   ROLE_D2 --> ROLE_C3_1["HasRole role omitted → 400"]
   ROLE_C3_1 --> ROLE_C3_1_T1["✓ explicit<br/>SearchControllerHasRoleTests:<br/>testHasRoleWithoutRoleReturnsBadRequest"]
   ROLE_D2 --> ROLE_C3_2["HasRole role = null → 400"]
@@ -468,103 +64,34 @@ flowchart LR
   ROLE_D2 --> ROLE_C6["unknown role inside And → 400"]
   ROLE_C6 --> ROLE_C6_T1["✓ explicit<br/>SearchControllerHasRoleTests:<br/>testHasRoleWithUnknownRoleInAndReturnsBadRequest"]
   ROLE_D2 --> ROLE_C7_1["Unknown role inside Or → 400"]
-  ROLE_C7_1 --> ROLE_C7_1_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testUnknownRoleInLogicalNodeReturnsBadRequest (endpoint)"]
+  ROLE_C7_1 --> ROLE_C7_1_T1["✓ explicit<br/>SearchControllerHasRoleTests:<br/>testHasRoleWithUnknownRoleInOrReturnsBadRequest"]
   ROLE_D2 --> ROLE_C7_2["Unknown role inside Not → 400"]
-  ROLE_C7_2 --> ROLE_C7_2_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testUnknownRoleInLogicalNodeReturnsBadRequest (endpoint)"]
-  ROLE --> ROLE_D3["HasInverseRole: role ∈ String ∧ role ≠ null"]
-  ROLE_D3 --> ROLE_C8["HasInverseRole R101 → 200"]
-  ROLE_C8 --> ROLE_C8_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [HasInverseRole]"]
-  ROLE --> ROLE_D4["HasInverseRole: role absent/null"]
-  ROLE_D4 --> ROLE_C9_1["HasInverseRole missing → validation rejection"]
-  ROLE_C9_1 --> ROLE_C9_1_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testHasInverseRoleMissingOrNullRoleReturnsBadRequest (endpoint)"]
-  ROLE_D4 --> ROLE_C9_2["HasInverseRole null → validation rejection"]
-  ROLE_C9_2 --> ROLE_C9_2_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testHasInverseRoleMissingOrNullRoleReturnsBadRequest (endpoint)"]
-  ROLE --> ROLE_D5["HasInverseRole membership requirement unresolved"]
-  ROLE_D5 --> ROLE_C10["HasInverseRole has no metadata membership check; intended?"]
-  ROLE_C10 --> ROLE_C10_T1["? unresolved<br/>HasInverseRole inherits no-op EvsQuery.checkRoles; no rejection invented"]
-
-  %% AS: parameter → domain predicate → concrete case → test
-  E --> AS["HasAssociation.association : String<br/>required; binding default null<br/>no metadata membership guard<br/>association ∈ String ∧ association ≠ null; membership unresolved"]
-  AS --> AS_D1["association ∈ String ∧ association ≠ null"]
-  AS_D1 --> AS_C1["A8 → 200"]
-  AS_C1 --> AS_C1_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [HasAssociation]"]
-  AS --> AS_D2["Required association absent/null or not a String"]
-  AS_D2 --> AS_C2["missing → @NotNull rejection"]
-  AS_C2 --> AS_C2_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testHasAssociationWithoutAssociationReturnsBadRequest (endpoint)"]
-  AS_D2 --> AS_C3["null → @NotNull rejection"]
-  AS_C3 --> AS_C3_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testHasAssociationWithNullAssociationReturnsBadRequest (endpoint)"]
-  AS_D2 --> AS_C4["object instead of string → binding rejection"]
-  AS_C4 --> AS_C4_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testHasAssociationAssociationAsObjectReturnsBadRequest (endpoint)"]
-  AS_D2 --> AS_C5["missing association error names field"]
-  AS_C5 --> AS_C5_T1["○ planned<br/>planned: SearchControllerQueryLimitsTests:<br/>testHasAssociationMissingAssociationErrorNamesField (endpoint)"]
-  AS --> AS_D3["Scalar singleton cannot reach set-size boundary"]
-  AS_D3 --> AS_C6["65537-value set from scalar association: always singleton"]
-  AS_C6 --> AS_C6_T1["N/A<br/>HasRelationship.java:188-192; size guard belongs to derived sets"]
-  AS --> AS_D4["Metadata membership domain unresolved"]
-  AS_D4 --> AS_C7["blank / unknown code / role code: no membership check; intended?"]
-  AS_C7 --> AS_C7_T1["? unresolved<br/>Bean constraint only rejects null; backend domain remains Unknown; do not assume 400"]
-
-  %% AI: parameter → domain predicate → concrete case → test
-  E --> AI["HasInverseAssociation.association : String<br/>required; binding default null<br/>no metadata membership guard<br/>association ∈ String ∧ association ≠ null; membership unresolved"]
-  AI --> AI_D1["association ∈ String ∧ association ≠ null"]
-  AI_D1 --> AI_C1["A8 → 200"]
-  AI_C1 --> AI_C1_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [HasInverseAssociation]"]
-  AI --> AI_D2["Required association absent/null or not a String"]
-  AI_D2 --> AI_C2["missing → @NotNull rejection"]
-  AI_C2 --> AI_C2_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testHasInverseAssociationWithoutAssociationReturnsBadRequest (endpoint)"]
-  AI_D2 --> AI_C3["null → @NotNull rejection"]
-  AI_C3 --> AI_C3_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testHasInverseAssociationWithNullAssociationReturnsBadRequest (endpoint)"]
-  AI_D2 --> AI_C4["object instead of string → binding rejection"]
-  AI_C4 --> AI_C4_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testHasInverseAssociationAssociationAsObjectReturnsBadRequest (endpoint)"]
-  AI_D2 --> AI_C5["missing association error names field"]
-  AI_C5 --> AI_C5_T1["○ planned<br/>planned: SearchControllerQueryLimitsTests:<br/>testHasInverseAssociationMissingAssociationErrorNamesField (endpoint)"]
-  AI --> AI_D3["Scalar singleton cannot reach set-size boundary"]
-  AI_D3 --> AI_C6["65537-value set from scalar association: always singleton"]
-  AI_C6 --> AI_C6_T1["N/A<br/>HasRelationship.java:188-192; size guard belongs to derived sets"]
-  AI --> AI_D4["Metadata membership domain unresolved"]
-  AI_D4 --> AI_C7["blank / unknown code / role code: no membership check; intended?"]
-  AI_C7 --> AI_C7_T1["? unresolved<br/>Bean constraint only rejects null; backend domain remains Unknown; do not assume 400"]
+  ROLE_C7_2 --> ROLE_C7_2_T1["✓ explicit<br/>SearchControllerHasRoleTests:<br/>testHasRoleWithUnknownRoleInNotReturnsBadRequest"]
 
   %% TARGET: parameter → domain predicate → concrete case → test
-  E --> TARGET["N.target : String; binding default null<br/>required: hierarchy / InSubset<br/>optional: relationships / HasProperty / HasSynonym<br/>required variant ⇒ target ≠ null; optional variant ⇒ target ∈ String ∪ {null}"]
+  E --> TARGET["N.target : String; binding default null<br/>required: HasAncestor / HasDescendant<br/>optional: HasRole<br/>hierarchy ⇒ target ≠ null"]
   TARGET --> TARGET_D1["target ∈ String"]
-  TARGET_D1 --> TARGET_C1["C12971 accepted: hierarchy, subset, four relationships"]
-  TARGET_C1 --> TARGET_C1_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [HasAncestor, HasDescendant, InSubset, HasRole, HasInverseRole, HasAssociation, HasInverseAssociation]"]
-  TARGET_D1 --> TARGET_C2["DNA repair for HasProperty; breast for HasSynonym → 200"]
-  TARGET_C2 --> TARGET_C2_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [HasProperty, HasSynonym]"]
+  TARGET_D1 --> TARGET_C1["C12971 accepted: HasAncestor, HasDescendant, HasRole → 200"]
+  TARGET_C1 --> TARGET_C1_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [HasAncestor, HasDescendant, HasRole]"]
   TARGET --> TARGET_D2["target supplied as query/object instead of String"]
   TARGET_D2 --> TARGET_C3["HasRole target as query object → 400"]
   TARGET_C3 --> TARGET_C3_T1["✓ explicit<br/>SearchControllerHasRoleTests:<br/>testHasRoleWithTargetGivenAsQueryReturnsBadRequest"]
-  TARGET_D2 --> TARGET_C6["association target as object → binding rejection"]
-  TARGET_C6 --> TARGET_C6_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testHasAssociationTargetAsObjectReturnsBadRequest (endpoint)"]
   TARGET_D2 --> TARGET_C9["HasAncestor / HasDescendant target as query object → 400"]
   TARGET_C9 --> TARGET_C9_T1["✓ explicit<br/>SearchControllerHasAncestorTests:<br/>testHasAncestorWithTargetGivenAsQueryReturnsBadRequest"]
   TARGET_C9 --> TARGET_C9_T2["✓ explicit<br/>SearchControllerHasDescendantTests:<br/>testHasDescendantWithTargetGivenAsQueryReturnsBadRequest"]
   TARGET_D2 --> TARGET_C10["HasAncestor / HasDescendant target as list → 400"]
   TARGET_C10 --> TARGET_C10_T1["✓ explicit<br/>SearchControllerHasAncestorTests:<br/>testHasAncestorWithTargetGivenAsListReturnsBadRequest"]
   TARGET_C10 --> TARGET_C10_T2["✓ explicit<br/>SearchControllerHasDescendantTests:<br/>testHasDescendantWithTargetGivenAsListReturnsBadRequest"]
-  TARGET --> TARGET_D3["Required variant ∧ target absent/null"]
-  TARGET_D3 --> TARGET_C4_1["required variants missing → validation rejection"]
-  TARGET_C4_1 --> TARGET_C4_1_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testRequiredTargetMissingOrNullReturnsBadRequest (endpoint)"]
+  TARGET --> TARGET_D3["HasAncestor / HasDescendant ∧ target absent/null"]
+  TARGET_D3 --> TARGET_C4_1["HasAncestor / HasDescendant target missing → 400"]
   TARGET_C4_1 --> TARGET_C4_1_T2["✓ explicit<br/>SearchControllerHasAncestorTests:<br/>testHasAncestorWithoutTargetReturnsBadRequest"]
   TARGET_C4_1 --> TARGET_C4_1_T3["✓ explicit<br/>SearchControllerHasAncestorTests:<br/>testHasAncestorWithoutTargetErrorNamesField"]
   TARGET_C4_1 --> TARGET_C4_1_T4["✓ explicit<br/>SearchControllerHasDescendantTests:<br/>testHasDescendantWithoutTargetReturnsBadRequest"]
   TARGET_C4_1 --> TARGET_C4_1_T5["✓ explicit<br/>SearchControllerHasDescendantTests:<br/>testHasDescendantWithoutTargetErrorNamesField"]
-  TARGET_D3 --> TARGET_C4_2["required variants null → validation rejection"]
-  TARGET_C4_2 --> TARGET_C4_2_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testRequiredTargetMissingOrNullReturnsBadRequest (endpoint)"]
+  TARGET_D3 --> TARGET_C4_2["HasAncestor / HasDescendant target null → 400"]
   TARGET_C4_2 --> TARGET_C4_2_T2["✓ explicit<br/>SearchControllerHasAncestorTests:<br/>testHasAncestorWithNullTargetReturnsBadRequest"]
   TARGET_C4_2 --> TARGET_C4_2_T3["✓ explicit<br/>SearchControllerHasDescendantTests:<br/>testHasDescendantWithNullTargetReturnsBadRequest"]
-  TARGET --> TARGET_D4["Optional variant ∧ target absent/null"]
-  TARGET_D4 --> TARGET_C5_1["optional variants omitted → pass local validation"]
-  TARGET_C5_1 --> TARGET_C5_1_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testOptionalTargetMissingOrNullPassesValidation (endpoint)"]
-  TARGET_D4 --> TARGET_C5_2["optional variants null → pass local validation"]
-  TARGET_C5_2 --> TARGET_C5_2_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testOptionalTargetMissingOrNullPassesValidation (endpoint)"]
-  TARGET --> TARGET_D5["InSubset membership metadata absent"]
-  TARGET_D5 --> TARGET_C7["InSubset with no membership metadata → IllegalArgumentException"]
-  TARGET_C7 --> TARGET_C7_T1["○ planned<br/>planned: InSubsetTest:<br/>testMissingSubsetMembershipMetadataThrowsIllegalArgumentException (owner) (owner; HTTP outcome unknown)"]
-  TARGET --> TARGET_D6["Concept existence/downstream text domain unresolved"]
-  TARGET_D6 --> TARGET_C8["empty/unknown strings: no concept-existence guard"]
-  TARGET_C8 --> TARGET_C8_T1["? unresolved<br/>Exact text is not validated against concept catalog; downstream limits/config vary"]
+  TARGET --> TARGET_D6["Target matches no concept"]
   TARGET_D6 --> TARGET_C11["HasAncestor / HasDescendant unknown code C9999999 → 200, no concepts"]
   TARGET_C11 --> TARGET_C11_T1["✓ explicit<br/>SearchControllerHasAncestorTests:<br/>testHasAncestorWithUnknownTargetReturnsNoConcepts"]
   TARGET_C11 --> TARGET_C11_T2["✓ explicit<br/>SearchControllerHasDescendantTests:<br/>testHasDescendantWithUnknownTargetReturnsNoConcepts"]
@@ -589,10 +116,9 @@ flowchart LR
   TARGET_C17 --> TARGET_C17_T2["✓ explicit<br/>SearchControllerHasDescendantTests:<br/>testHasDescendantWithUnknownTargetInOrReturnsOtherChildMatches"]
 
   %% ML: parameter → domain predicate → concrete case → test
-  E --> ML["N.maxLevel : Integer; default null<br/>HasAncestor / HasDescendant<br/>MIN_MAX_LEVEL=1; derived limits also apply<br/>maxLevel = null ∨ maxLevel ≥ MIN_MAX_LEVEL; derived limits apply"]
+  E --> ML["N.maxLevel : Integer; default null<br/>HasAncestor / HasDescendant<br/>MIN_MAX_LEVEL=1<br/>maxLevel = null ∨ maxLevel ≥ MIN_MAX_LEVEL"]
   ML --> ML_D1["&lt; MIN_MAX_LEVEL (1)"]
-  ML_D1 --> ML_C1["0 &lt; 1 → 400<br/>Below minimum (planned)"]
-  ML_C1 --> ML_C1_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testHierarchyMaxLevelBelowMinimumReturnsBadRequest (endpoint)"]
+  ML_D1 --> ML_C1["0 &lt; 1 → 400<br/>Below minimum"]
   ML_C1 --> ML_C1_T2["✓ explicit<br/>SearchControllerHasAncestorTests:<br/>testHasAncestorWithMaxLevelBelowMinimumReturnsBadRequest"]
   ML_C1 --> ML_C1_T3["✓ explicit<br/>SearchControllerHasAncestorTests:<br/>testHasAncestorWithMaxLevelBelowMinimumErrorNamesField"]
   ML_C1 --> ML_C1_T4["✓ explicit<br/>SearchControllerHasDescendantTests:<br/>testHasDescendantWithMaxLevelBelowMinimumReturnsBadRequest"]
@@ -600,23 +126,19 @@ flowchart LR
   ML --> ML_D2["≥ MIN_MAX_LEVEL (1)"]
   ML_D2 --> ML_C2["1 ≥ 1 → 200<br/>At minimum"]
   ML_C2 --> ML_C2_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [HasAncestor, HasDescendant]"]
-  ML_D2 --> ML_C3["2 &gt; 1 → passes @Min<br/>Above minimum (planned)"]
-  ML_C3 --> ML_C3_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testHierarchyMaxLevelAboveMinimumPassesValidation (endpoint)"]
+  ML_D2 --> ML_C3["2 &gt; 1 → 200<br/>Above minimum"]
   ML_C3 --> ML_C3_T2["✓ explicit<br/>SearchControllerHasAncestorTests:<br/>testHasAncestorWithMaxLevelAboveMinimumReturnsOk"]
   ML_C3 --> ML_C3_T3["✓ explicit<br/>SearchControllerHasDescendantTests:<br/>testHasDescendantWithMaxLevelAboveMinimumReturnsOk"]
   ML --> ML_D3["maxLevel = null or omitted"]
-  ML_D3 --> ML_C4_1["null → passes @Min"]
-  ML_C4_1 --> ML_C4_1_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testHierarchyWithoutMaxLevelPassesValidation (endpoint)"]
+  ML_D3 --> ML_C4_1["null → 200"]
   ML_C4_1 --> ML_C4_1_T2["✓ explicit<br/>SearchControllerHasAncestorTests:<br/>testHasAncestorWithNullMaxLevelReturnsSameConceptsAsOmitted"]
   ML_C4_1 --> ML_C4_1_T3["✓ explicit<br/>SearchControllerHasDescendantTests:<br/>testHasDescendantWithNullMaxLevelReturnsSameConceptsAsOmitted"]
-  ML_D3 --> ML_C4_2["omitted → passes @Min"]
-  ML_C4_2 --> ML_C4_2_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testHierarchyWithoutMaxLevelPassesValidation (endpoint)"]
+  ML_D3 --> ML_C4_2["omitted → 200"]
   ML_C4_2 --> ML_C4_2_T2["✓ explicit<br/>SearchControllerHasAncestorTests:<br/>testHasAncestorWithoutMaxLevelReturnsOk"]
   ML_C4_2 --> ML_C4_2_T3["✓ explicit<br/>SearchControllerHasDescendantTests:<br/>testHasDescendantWithoutMaxLevelReturnsOk"]
-  ML --> ML_D4["Locally valid maxLevel; derived expansion unresolved"]
-  ML_D4 --> ML_C5["2147483647 locally valid; expansion may reject"]
-  ML_C5 --> ML_C5_T1["? unresolved<br/>No application maxLevel upper bound; effect data and index dependent"]
-  ML_C5 --> ML_C5_T2["✓ explicit<br/>SearchControllerHasAncestorTests:<br/>testHasAncestorWithLargestMaxLevelReturnsBadRequest (400: depth-token limit)"]
+  ML --> ML_D4["Largest Integer maxLevel"]
+  ML_D4 --> ML_C5["2147483647 → HasAncestor 400; HasDescendant 200"]
+  ML_C5 --> ML_C5_T2["✓ explicit<br/>SearchControllerHasAncestorTests:<br/>testHasAncestorWithLargestMaxLevelReturnsBadRequest (400)"]
   ML_C5 --> ML_C5_T3["✓ explicit<br/>SearchControllerHasAncestorTests:<br/>testHasAncestorWithLargestMaxLevelErrorNamesField"]
   ML_C5 --> ML_C5_T4["✓ explicit<br/>SearchControllerHasDescendantTests:<br/>testHasDescendantWithLargestMaxLevelReturnsSameConceptsAsOmitted (200: same as omitted)"]
   ML --> ML_D5["Not a whole number in Integer range"]
@@ -627,691 +149,59 @@ flowchart LR
   ML_C7 --> ML_C7_T1["✓ explicit<br/>SearchControllerHasAncestorTests:<br/>testHasAncestorWithMaxLevelBeyondIntegerRangeReturnsBadRequest"]
   ML_C7 --> ML_C7_T2["✓ explicit<br/>SearchControllerHasDescendantTests:<br/>testHasDescendantWithMaxLevelBeyondIntegerRangeReturnsBadRequest"]
 
-  %% EXP: parameter → domain predicate → concrete case → test
-  E --> EXP["hierarchy target × maxLevel × index data<br/>derived values, not input counts<br/>MatchAnyOf.MAX_VALUES=65536<br/>derivedValueCount ≤ MatchAnyOf.MAX_VALUES; conditional ancestor/fallback guards"]
-  EXP --> EXP_D1["derivedValueCount ≤ MatchAnyOf.MAX_VALUES (65536)"]
-  EXP_D1 --> EXP_C1["65535 &lt; 65536 → size guard accepts<br/>Inside bound (planned)"]
-  EXP_C1 --> EXP_C1_T1["○ planned<br/>planned: MatchAnyOfTest:<br/>testDerivedTermCountBelowLimitPassesValidation (owner)"]
-  EXP_D1 --> EXP_C2["65536 ≤ 65536 → size guard accepts<br/>At maximum (planned)"]
-  EXP_C2 --> EXP_C2_T1["○ planned<br/>planned: MatchAnyOfTest:<br/>testDerivedTermCountAtLimitPassesValidation (owner)"]
-  EXP --> EXP_D2["derivedValueCount &gt; MatchAnyOf.MAX_VALUES (65536)"]
-  EXP_D2 --> EXP_C3["65537 &gt; 65536 → QueryTooBroadException<br/>Above maximum (planned)"]
-  EXP_C3 --> EXP_C3_T1["○ planned<br/>planned: MatchAnyOfTest:<br/>testDerivedTermCountAboveLimitThrowsQueryTooBroad (owner)"]
-  EXP --> EXP_D3["QueryTooBroadException translated at controller"]
-  EXP_D3 --> EXP_C4["QueryTooBroadException → endpoint 400 preserving reason"]
-  EXP_C4 --> EXP_C4_T1["◐ indirect/shared<br/>SearchControllerQueryTooBroadTests:<br/>testQueryTooBroadReturnsBadRequest"]
-  EXP_C4 --> EXP_C4_T2["◐ indirect/shared<br/>SearchControllerQueryTooBroadTests:<br/>testQueryTooBroadErrorKeepsReason; mocked service, not actual 65537 expansion"]
-  EXP --> EXP_D4["Indexed ancestor token guard; runtime count unresolved"]
-  EXP_D4 --> EXP_C5["indexed ancestor tokens: target-code count × maxLevel ≤65536"]
-  EXP_C5 --> EXP_C5_T1["? unresolved<br/>HasAncestor.getDepthTokens: guard conditional on hierarchyFields and nonempty target set; exact runtime count unknown"]
-  EXP_C5 --> EXP_C5_T2["✓ explicit<br/>SearchControllerHasAncestorTests:<br/>testHasAncestorWithLargestMaxLevelReturnsBadRequest (1 target × 2147483647 levels &gt; 65536 → 400)"]
-  EXP_C5 --> EXP_C5_T3["✓ explicit<br/>SearchControllerHasAncestorTests:<br/>testHasAncestorWithLargestMaxLevelErrorNamesField"]
-  EXP --> EXP_D5["Legacy fallback code count &gt; 65536 (owner)"]
-  EXP_D5 --> EXP_C6["65537 &gt; 65536 → IllegalArgumentException<br/>Legacy fallback owner (planned)"]
-  EXP_C6 --> EXP_C6_T1["○ planned<br/>planned: StoredHierarchyFallbackTest:<br/>testFallbackExpansionAboveLimitThrowsIllegalArgumentException (owner) (owner)"]
-  EXP --> EXP_D6["Legacy ancestor fallback HTTP outcome unresolved"]
-  EXP_D6 --> EXP_C7["legacy ancestor fallback &gt;65536 → IllegalArgumentException"]
-  EXP_C7 --> EXP_C7_T1["? unresolved<br/>StoredHierarchyFallback.java:270-278; no controller conversion of this exception; HTTP outcome unverified"]
-  EXP --> EXP_D7["Generated OpenSearch clause limit unresolved"]
-  EXP_D7 --> EXP_C8["OpenSearch clause threshold: deployment-dependent"]
-  EXP_C8 --> EXP_C8_T1["? unresolved<br/>Input children count is not generated clause count; no invented 1024-child boundary"]
-
-  %% PROP: parameter → domain predicate → concrete case → test
-  E --> PROP["N.property : String (HasProperty)<br/>required; binding default null<br/>no metadata membership guard<br/>property ∈ String ∧ property ≠ null; membership unresolved"]
-  PROP --> PROP_D1["property ∈ String ∧ property ≠ null"]
-  PROP_D1 --> PROP_C1["P211 → 200"]
-  PROP_C1 --> PROP_C1_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [HasProperty]"]
-  PROP --> PROP_D2["Required property absent/null"]
-  PROP_D2 --> PROP_C2_1["missing → validation rejection"]
-  PROP_C2_1 --> PROP_C2_1_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testHasPropertyMissingOrNullPropertyReturnsBadRequest (endpoint)"]
-  PROP_D2 --> PROP_C2_2["null → validation rejection"]
-  PROP_C2_2 --> PROP_C2_2_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testHasPropertyMissingOrNullPropertyReturnsBadRequest (endpoint)"]
-  PROP --> PROP_D3["Property membership domain unresolved"]
-  PROP_D3 --> PROP_C3["blank / unknown property: no membership validation; intended?"]
-  PROP_C3 --> PROP_C3_T1["? unresolved<br/>HasProperty.java:51,166-185; downstream domain Unknown"]
-
-  %% SO: parameter → domain predicate → concrete case → test
-  E --> SO["N.source : String (HasSynonym)<br/>optional; binding default null<br/>no local enum / length / metadata check<br/>source ∈ String ∪ {null}; downstream domain unresolved"]
-  SO --> SO_D1["source ∈ String ∪ {null}"]
-  SO_D1 --> SO_C1["NCI → 200"]
-  SO_C1 --> SO_C1_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [HasSynonym]"]
-  SO_D1 --> SO_C2_1["omitted → pass local validation"]
-  SO_C2_1 --> SO_C2_1_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testHasSynonymOptionalSourcePassesValidation (endpoint)"]
-  SO_D1 --> SO_C2_2["null → pass local validation"]
-  SO_C2_2 --> SO_C2_2_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testHasSynonymOptionalSourcePassesValidation (endpoint)"]
-  SO --> SO_D2["Empty/unknown source: intended domain unresolved"]
-  SO_D2 --> SO_C3["empty / unknown string: no local restriction; intended?"]
-  SO_C3 --> SO_C3_T1["? unresolved<br/>No finite allowed set enforced; downstream limits unknown"]
-
-  %% TT: parameter → domain predicate → concrete case → test
-  E --> TT["N.termType : String (HasSynonym)<br/>optional; binding default null<br/>no local enum / length / metadata check<br/>termType ∈ String ∪ {null}; downstream domain unresolved"]
-  TT --> TT_D1["termType ∈ String ∪ {null}"]
-  TT_D1 --> TT_C1["PT → 200"]
-  TT_C1 --> TT_C1_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [HasSynonym]"]
-  TT_D1 --> TT_C2_1["omitted → pass local validation"]
-  TT_C2_1 --> TT_C2_1_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testHasSynonymOptionalTermTypePassesValidation (endpoint)"]
-  TT_D1 --> TT_C2_2["null → pass local validation"]
-  TT_C2_2 --> TT_C2_2_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testHasSynonymOptionalTermTypePassesValidation (endpoint)"]
-  TT --> TT_D2["Empty/unknown termType: intended domain unresolved"]
-  TT_D2 --> TT_C3["empty / unknown string: no local restriction; intended?"]
-  TT_C3 --> TT_C3_T1["? unresolved<br/>No finite allowed set enforced; downstream limits unknown"]
-
-  %% SS: parameter → domain predicate → concrete case → test
-  E --> SS["N.subSource : String (HasSynonym)<br/>optional; binding default null<br/>no local enum / length / metadata check<br/>subSource ∈ String ∪ {null}; downstream domain unresolved"]
-  SS --> SS_D1["subSource ∈ String ∪ {null}"]
-  SS_D1 --> SS_C1["NCI → 200"]
-  SS_C1 --> SS_C1_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [HasSynonym]"]
-  SS_D1 --> SS_C2_1["omitted → pass local validation"]
-  SS_C2_1 --> SS_C2_1_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testHasSynonymOptionalSubSourcePassesValidation (endpoint)"]
-  SS_D1 --> SS_C2_2["null → pass local validation"]
-  SS_C2_2 --> SS_C2_2_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testHasSynonymOptionalSubSourcePassesValidation (endpoint)"]
-  SS --> SS_D2["Empty/unknown subSource: intended domain unresolved"]
-  SS_D2 --> SS_C3["empty / unknown string: no local restriction; intended?"]
-  SS_C3 --> SS_C3_T1["? unresolved<br/>No finite allowed set enforced; downstream limits unknown"]
-
-  %% Q: parameter → domain predicate → concrete case → test
-  E --> Q["N.qualifiers : QualifierCondition (HasProperty)<br/>optional; binding default null; cascades @Valid<br/>qualifiers = null ∨ valid(qualifiers)"]
-  Q --> Q_D1["qualifiers = null ∨ valid(qualifiers)"]
-  Q_D1 --> Q_C1["nested All/Any/No/PropertyQualifier → 200"]
-  Q_C1 --> Q_C1_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [HasProperty]"]
-  Q_D1 --> Q_C2_1["omitted → pass local validation"]
-  Q_C2_1 --> Q_C2_1_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testHasPropertyWithoutQualifiersPassesValidation (endpoint)"]
-  Q_D1 --> Q_C2_2["null → pass local validation"]
-  Q_C2_2 --> Q_C2_2_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testHasPropertyWithoutQualifiersPassesValidation (endpoint)"]
-  Q --> Q_D2["type ∉ qualifier node types"]
-  Q_D2 --> Q_C3["wrong concept-node discriminator → binding rejection"]
-  Q_C3 --> Q_C3_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testConceptNodeAsQualifierReturnsBadRequest (endpoint)"]
-  Q --> Q_D3["Separate qualifier-depth requirement unresolved"]
-  Q_D3 --> Q_C4["qualifier recursion has no EvsQuery depth guard"]
-  Q_C4 --> Q_C4_T1["? unresolved<br/>JSON nesting and backend clause limits still apply; intended separate depth bound?"]
-
-  %% QT: parameter → domain predicate → concrete case → test
-  E --> QT["Q.type : String; required; no default<br/>Q = qualifiers via condition / conditions[*]<br/>type ∈ {PropertyQualifier, AllQualifiers, AnyQualifiers, NoQualifiers}"]
-  QT --> QT_D1["∈ {PropertyQualifier, AllQualifiers, AnyQualifiers, NoQualifiers}"]
-  QT_D1 --> QT_C1["PropertyQualifier ∈ qualifier types → accepted"]
-  QT_C1 --> QT_C1_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [HasProperty; PropertyQualifier]"]
-  QT_D1 --> QT_C2["AllQualifiers ∈ qualifier types → accepted"]
-  QT_C2 --> QT_C2_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [HasProperty; AllQualifiers]"]
-  QT_D1 --> QT_C3["AnyQualifiers ∈ qualifier types → accepted"]
-  QT_C3 --> QT_C3_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [HasProperty; AnyQualifiers]"]
-  QT_D1 --> QT_C4["NoQualifiers ∈ qualifier types → accepted"]
-  QT_C4 --> QT_C4_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [HasProperty; NoQualifiers]"]
-  QT --> QT_D2["Required type absent/null or ∉ qualifier types"]
-  QT_D2 --> QT_C5_1["Qualifier type missing → binding rejection"]
-  QT_C5_1 --> QT_C5_1_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testInvalidQualifierTypeReturnsBadRequest (endpoint)"]
-  QT_D2 --> QT_C5_2["Qualifier type = null → binding rejection"]
-  QT_C5_2 --> QT_C5_2_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testInvalidQualifierTypeReturnsBadRequest (endpoint)"]
-  QT_D2 --> QT_C5_3["Bogus ∉ qualifier types → binding rejection"]
-  QT_C5_3 --> QT_C5_3_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testInvalidQualifierTypeReturnsBadRequest (endpoint)"]
-
-  %% QA: parameter → domain predicate → concrete case → test
-  E --> QA["AllQualifiers.conditions : List&lt;QualifierCondition&gt;<br/>required; binding default null; non-null items<br/>conditions ≠ null ∧ ∀ condition ∈ conditions: condition ≠ null ∧ valid(condition)"]
-  QA --> QA_D1["conditions ∈ valid non-null qualifier lists"]
-  QA_D1 --> QA_C1["nonempty typed conditions → accepted"]
-  QA_C1 --> QA_C1_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [HasProperty; AllQualifiers]"]
-  QA_D1 --> QA_C3["empty list → passes local validation"]
-  QA_C3 --> QA_C3_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testAllQualifiersEmptyConditionsPassValidation (endpoint)"]
-  QA --> QA_D2["conditions absent/null or contains null"]
-  QA_D2 --> QA_C2_1["missing → validation rejection"]
-  QA_C2_1 --> QA_C2_1_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testAllQualifiersMissingOrNullConditionsReturnsBadRequest (endpoint)"]
-  QA_D2 --> QA_C2_2["null → validation rejection"]
-  QA_C2_2 --> QA_C2_2_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testAllQualifiersMissingOrNullConditionsReturnsBadRequest (endpoint)"]
-  QA_D2 --> QA_C4["null condition element → validation rejection"]
-  QA_C4 --> QA_C4_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testAllQualifiersNullConditionReturnsBadRequest (endpoint)"]
-  QA --> QA_D3["Generated-clause threshold unresolved"]
-  QA_D3 --> QA_C5["no local length cap; generated-clause limit unknown"]
-  QA_C5 --> QA_C5_T1["? unresolved<br/>No @Size; backend limits conditional"]
-
-  %% QAE: parameter → domain predicate → concrete case → test
-  E --> QAE["AllQualifiers.conditions[*] : QualifierCondition<br/>required when present; no element default<br/>condition ≠ null ∧ valid(condition)"]
-  QAE --> QAE_D1["condition ≠ null ∧ valid(condition)"]
-  QAE_D1 --> QAE_C1["typed condition → accepted"]
-  QAE_C1 --> QAE_C1_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [HasProperty; AllQualifiers]"]
-  QAE --> QAE_D2["condition = null"]
-  QAE_D2 --> QAE_C2["null → validation rejection"]
-  QAE_C2 --> QAE_C2_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testAllQualifiersNullConditionReturnsBadRequest (endpoint)"]
-
-  %% QO: parameter → domain predicate → concrete case → test
-  E --> QO["AnyQualifiers.conditions : List&lt;QualifierCondition&gt;<br/>required; binding default null; non-null items<br/>conditions ≠ null ∧ ∀ condition ∈ conditions: condition ≠ null ∧ valid(condition)"]
-  QO --> QO_D1["conditions ∈ valid non-null qualifier lists"]
-  QO_D1 --> QO_C1["nonempty typed conditions → accepted"]
-  QO_C1 --> QO_C1_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [HasProperty; AnyQualifiers]"]
-  QO_D1 --> QO_C3["empty list → passes local validation"]
-  QO_C3 --> QO_C3_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testAnyQualifiersEmptyConditionsPassValidation (endpoint)"]
-  QO --> QO_D2["conditions absent/null or contains null"]
-  QO_D2 --> QO_C2_1["missing → validation rejection"]
-  QO_C2_1 --> QO_C2_1_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testAnyQualifiersMissingOrNullConditionsReturnsBadRequest (endpoint)"]
-  QO_D2 --> QO_C2_2["null → validation rejection"]
-  QO_C2_2 --> QO_C2_2_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testAnyQualifiersMissingOrNullConditionsReturnsBadRequest (endpoint)"]
-  QO_D2 --> QO_C4["null condition element → validation rejection"]
-  QO_C4 --> QO_C4_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testAnyQualifiersNullConditionReturnsBadRequest (endpoint)"]
-  QO --> QO_D3["Generated-clause threshold unresolved"]
-  QO_D3 --> QO_C5["no local length cap; generated-clause limit unknown"]
-  QO_C5 --> QO_C5_T1["? unresolved<br/>No @Size; backend limits conditional"]
-
-  %% QOE: parameter → domain predicate → concrete case → test
-  E --> QOE["AnyQualifiers.conditions[*] : QualifierCondition<br/>required when present; no element default<br/>condition ≠ null ∧ valid(condition)"]
-  QOE --> QOE_D1["condition ≠ null ∧ valid(condition)"]
-  QOE_D1 --> QOE_C1["typed condition → accepted"]
-  QOE_C1 --> QOE_C1_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [HasProperty; AnyQualifiers]"]
-  QOE --> QOE_D2["condition = null"]
-  QOE_D2 --> QOE_C2["null → validation rejection"]
-  QOE_C2 --> QOE_C2_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testAnyQualifiersNullConditionReturnsBadRequest (endpoint)"]
-
-  %% QN: parameter → domain predicate → concrete case → test
-  E --> QN["NoQualifiers.condition : QualifierCondition<br/>required; binding default null<br/>condition ≠ null ∧ valid(condition)"]
-  QN --> QN_D1["condition ≠ null ∧ valid(condition)"]
-  QN_D1 --> QN_C1["AnyQualifiers condition → accepted"]
-  QN_C1 --> QN_C1_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [HasProperty; NoQualifiers]"]
-  QN --> QN_D2["Required condition absent/null"]
-  QN_D2 --> QN_C2_1["missing → validation rejection"]
-  QN_C2_1 --> QN_C2_1_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testNoQualifiersMissingOrNullConditionReturnsBadRequest (endpoint)"]
-  QN_D2 --> QN_C2_2["null → validation rejection"]
-  QN_C2_2 --> QN_C2_2_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testNoQualifiersMissingOrNullConditionReturnsBadRequest (endpoint)"]
-
-  %% QP: parameter → domain predicate → concrete case → test
-  E --> QP["PropertyQualifier.qualifier : String<br/>required; binding default null<br/>qualifier ∈ String ∧ qualifier ≠ null; membership unresolved"]
-  QP --> QP_D1["qualifier ∈ String ∧ qualifier ≠ null"]
-  QP_D1 --> QP_C1_1["qualifier = P387 → accepted"]
-  QP_C1_1 --> QP_C1_1_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [HasProperty; PropertyQualifier]"]
-  QP_D1 --> QP_C1_2["qualifier = P389 → accepted"]
-  QP_C1_2 --> QP_C1_2_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [HasProperty; PropertyQualifier]"]
-  QP --> QP_D2["Required qualifier absent/null"]
-  QP_D2 --> QP_C2_1["missing → validation rejection"]
-  QP_C2_1 --> QP_C2_1_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testPropertyQualifierMissingOrNullQualifierReturnsBadRequest (endpoint)"]
-  QP_D2 --> QP_C2_2["null → validation rejection"]
-  QP_C2_2 --> QP_C2_2_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testPropertyQualifierMissingOrNullQualifierReturnsBadRequest (endpoint)"]
-  QP --> QP_D3["Qualifier membership domain unresolved"]
-  QP_D3 --> QP_C3["blank / unknown qualifier: no metadata check; intended?"]
-  QP_C3 --> QP_C3_T1["? unresolved<br/>PropertyQualifier.java:38,121-127; downstream Unknown"]
-
-  %% QV: parameter → domain predicate → concrete case → test
-  E --> QV["PropertyQualifier.target : String<br/>optional; binding default null<br/>target ∈ String ∪ {null}; downstream domain unresolved"]
-  QV --> QV_D1["target ∈ String ∪ {null}"]
-  QV_D1 --> QV_C1_1["target = GO:0006281 → accepted"]
-  QV_C1_1 --> QV_C1_1_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [HasProperty; PropertyQualifier]"]
-  QV_D1 --> QV_C1_2["target = NR → accepted"]
-  QV_C1_2 --> QV_C1_2_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [HasProperty; PropertyQualifier]"]
-  QV_D1 --> QV_C2_1["omitted → pass local validation"]
-  QV_C2_1 --> QV_C2_1_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testPropertyQualifierWithoutTargetPassesValidation (endpoint)"]
-  QV_D1 --> QV_C2_2["null → pass local validation"]
-  QV_C2_2 --> QV_C2_2_T1["○ planned<br/>planned: SearchControllerQueryParameterTests:<br/>testPropertyQualifierWithoutTargetPassesValidation (endpoint)"]
-  QV --> QV_D2["Text domain/downstream limits unresolved"]
-  QV_D2 --> QV_C3["empty / arbitrary strings: no local length restriction"]
-  QV_C3 --> QV_C3_T1["? unresolved<br/>PropertyQualifier.java:41,129-134; downstream Unknown"]
-
-  LEG["Green: expected acceptance at this guard · Red: expected rejection<br/>Neutral: unresolved or impossible case<br/>✓ explicit · ◐ indirect/shared · ○ planned · ? unresolved · N/A impossible<br/>Coverage marks do not mean tests were run; owner evidence does not prove endpoint wiring"]
   classDef happy fill:#E1F5EE,stroke:#0F6E56,color:#085041;
   classDef unhappy fill:#FAECE7,stroke:#993C1D,color:#712B13;
-  class T_D1,T_C1_1,T_C1_1_T1,T_C1_2,T_C1_2_T1,F_D2,F_C2,F_C2_T1,F_C3,F_C3_T1,F_D3,F_C4,F_C4_T1,F_D5,F_C6,F_C6_T1,S_D2,S_C2 happy;
-  class S_C2_T1,S_C3,S_C3_T1,S_C4,S_C4_T1,S_D4,S_C6,S_C6_T1,W_D1,W_C1,W_C1_T1,W_C2,W_C2_T1,W_C2_T2,LS_D2,LS_C2,LS_C2_T1,LS_C3 happy;
-  class LS_C3_T1,LS_C4,LS_C4_T1,K_D1,K_C1_1,K_C1_1_T1,K_C1_2,K_C1_2_T1,K_D3,K_C3,K_C3_T1,I_D1,I_C1_1,I_C1_1_T1,I_C1_2,I_C1_2_T1,I_C4_1,I_C4_1_T1 happy;
-  class I_C4_2,I_C4_2_T1,I_C4_3,I_C4_3_T1,I_C6,I_C6_T1,I_C7,I_C7_T1,I_C8,I_C8_T1,I_C9,I_C9_T1,I_C10,I_C10_T1,I_C11,I_C11_T1,I_C12,I_C12_T1 happy;
-  class I_C13,I_C13_T1,I_C14,I_C14_T1,I_C15,I_C15_T1,I_C16,I_C16_T1,I_C17,I_C17_T1,I_C18,I_C18_T1,I_C19,I_C19_T1,I_C20,I_C20_T1,I_C21,I_C21_T1 happy;
-  class I_C22,I_C22_T1,I_C23,I_C23_T1,I_C24,I_C24_T1,I_C25,I_C25_T1,I_C26,I_C26_T1,I_C27,I_C27_T1,CT_D1,CT_C1,CT_C1_T1,AC_D1,AC_C1,AC_C1_T1 happy;
-  class B_D3,B_C5,B_C5_T1,B_C6,B_C6_T1,B_C7,B_C7_T1,B_C7_T2,B_D6,B_C10,B_C10_T1,NT_D1,NT_C1,NT_C1_T1,NT_C2,NT_C2_T1,NT_C3,NT_C3_T1 happy;
-  class NT_C4,NT_C4_T1,NT_C5,NT_C5_T1,NT_C6,NT_C6_T1,NT_C7,NT_C7_T1,NT_C8,NT_C8_T1,NT_C9,NT_C9_T1,NT_C10,NT_C10_T1,NT_C11,NT_C11_T1,NT_C12,NT_C12_T1 happy;
-  class NT_C13,NT_C13_T1,NT_C14,NT_C14_T1,NT_C15,NT_C15_T1,NT_C16,NT_C16_T1,And_D1,And_C1,And_C1_T1,And_C3,And_C3_T1,AndE_D1,AndE_C1,AndE_C1_T1,Or_D1,Or_C1 happy;
-  class Or_C1_T1,Or_C3,Or_C3_T1,OrE_D1,OrE_C1,OrE_C1_T1,N_D1,N_C1,N_C1_T1,TERM_D1,TERM_C1,TERM_C1_T1,TERM_C2,TERM_C2_T1,TERM_C3,TERM_C3_T1,TERM_C4,TERM_C4_T1 happy;
-  class ROLE_D1,ROLE_C1,ROLE_C1_T1,ROLE_C2,ROLE_C2_T1,ROLE_D3,ROLE_C8,ROLE_C8_T1,AS_D1,AS_C1,AS_C1_T1,AI_D1,AI_C1,AI_C1_T1,TARGET_D1,TARGET_C1,TARGET_C1_T1,TARGET_C2 happy;
-  class TARGET_C2_T1,TARGET_D4,TARGET_C5_1,TARGET_C5_1_T1,TARGET_C5_2,TARGET_C5_2_T1,ML_D2,ML_C2,ML_C2_T1,ML_C3,ML_C3_T1,ML_D3,ML_C4_1,ML_C4_1_T1,ML_C4_2,ML_C4_2_T1,EXP_D1,EXP_C1 happy;
-  class EXP_C1_T1,EXP_C2,EXP_C2_T1,PROP_D1,PROP_C1,PROP_C1_T1,SO_D1,SO_C1,SO_C1_T1,SO_C2_1,SO_C2_1_T1,SO_C2_2,SO_C2_2_T1,TT_D1,TT_C1,TT_C1_T1,TT_C2_1,TT_C2_1_T1 happy;
-  class TT_C2_2,TT_C2_2_T1,SS_D1,SS_C1,SS_C1_T1,SS_C2_1,SS_C2_1_T1,SS_C2_2,SS_C2_2_T1,Q_D1,Q_C1,Q_C1_T1,Q_C2_1,Q_C2_1_T1,Q_C2_2,Q_C2_2_T1,QT_D1,QT_C1 happy;
-  class QT_C1_T1,QT_C2,QT_C2_T1,QT_C3,QT_C3_T1,QT_C4,QT_C4_T1,QA_D1,QA_C1,QA_C1_T1,QA_C3,QA_C3_T1,QAE_D1,QAE_C1,QAE_C1_T1,QO_D1,QO_C1,QO_C1_T1 happy;
-  class QO_C3,QO_C3_T1,QOE_D1,QOE_C1,QOE_C1_T1,QN_D1,QN_C1,QN_C1_T1,QP_D1,QP_C1_1,QP_C1_1_T1,QP_C1_2,QP_C1_2_T1,QV_D1,QV_C1_1,QV_C1_1_T1,QV_C1_2,QV_C1_2_T1 happy;
-  class QV_C2_1,QV_C2_1_T1,QV_C2_2,QV_C2_2_T1 happy;
-  class T_D2,T_C2_1,T_C2_1_T1,T_C2_2,T_C2_2_T1,T_D3,T_C3,T_C3_T1,T_C3_T2,F_D1,F_C1,F_C1_T1,F_C8,F_C8_T1,F_D4,F_C5,F_C5_T1,S_D1 unhappy;
-  class S_C1,S_C1_T1,S_C1_T2,S_D3,S_C5,S_C5_T1,W_D2,W_C3,W_C3_T1,W_C3_T2,W_C4,W_C4_T1,LS_D1,LS_C1,LS_C1_T1,LS_D3,LS_C5,LS_C5_T1 unhappy;
-  class LS_C5_T2,K_D2,K_C2,K_C2_T1,K_C2_T2,K_D4,K_C4,K_C4_T1,I_D2,I_C2,I_C2_T1,I_C3_1,I_C3_1_T1,I_C3_2,I_C3_2_T1,I_C3_3,I_C3_3_T1,I_C3_4 unhappy;
-  class I_C3_4_T1,B_D1,B_C1,B_C1_T1,B_C2,B_C2_T1,B_C3,B_C3_T1,B_D2,B_C4_1,B_C4_1_T1,B_C4_2,B_C4_2_T1,B_D4,B_C8,B_C8_T1,B_C8_T2,B_C8_T3 unhappy;
-  class B_D7,B_C11,B_C11_T1,B_C11_T2,NT_D2,NT_C17,NT_C17_T1,NT_C18,NT_C18_T1,NT_C19_1,NT_C19_1_T1,NT_C19_2,NT_C19_2_T1,And_D2,And_C2_1,And_C2_1_T1,And_C2_2,And_C2_2_T1 unhappy;
-  class And_C4,And_C4_T1,And_C5,And_C5_T1,AndE_D2,AndE_C2,AndE_C2_T1,AndE_C3,AndE_C3_T1,Or_D2,Or_C2_1,Or_C2_1_T1,Or_C2_2,Or_C2_2_T1,Or_C4,Or_C4_T1,Or_C5,Or_C5_T1 unhappy;
-  class OrE_D2,OrE_C2,OrE_C2_T1,OrE_C3,OrE_C3_T1,N_D2,N_C2,N_C2_T1,N_C3_1,N_C3_1_T1,N_C3_2,N_C3_2_T1,TERM_D2,TERM_C5_1,TERM_C5_1_T1,TERM_C5_2,TERM_C5_2_T1,ROLE_D2 unhappy;
-  class ROLE_C3_1,ROLE_C3_1_T1,ROLE_C3_2,ROLE_C3_2_T1,ROLE_C4_1,ROLE_C4_1_T1,ROLE_C4_2,ROLE_C4_2_T1,ROLE_C4_3,ROLE_C4_3_T1,ROLE_C5,ROLE_C5_T1,ROLE_C6,ROLE_C6_T1,ROLE_C7_1,ROLE_C7_1_T1,ROLE_C7_2,ROLE_C7_2_T1 unhappy;
-  class ROLE_D4,ROLE_C9_1,ROLE_C9_1_T1,ROLE_C9_2,ROLE_C9_2_T1,AS_D2,AS_C2,AS_C2_T1,AS_C3,AS_C3_T1,AS_C4,AS_C4_T1,AS_C5,AS_C5_T1,AI_D2,AI_C2,AI_C2_T1,AI_C3 unhappy;
-  class AI_C3_T1,AI_C4,AI_C4_T1,AI_C5,AI_C5_T1,TARGET_D2,TARGET_C3,TARGET_C3_T1,TARGET_C6,TARGET_C6_T1,TARGET_D3,TARGET_C4_1,TARGET_C4_1_T1,TARGET_C4_2,TARGET_C4_2_T1,TARGET_D5,TARGET_C7,TARGET_C7_T1 unhappy;
-  class ML_D1,ML_C1,ML_C1_T1,EXP_D2,EXP_C3,EXP_C3_T1,EXP_D3,EXP_C4,EXP_C4_T1,EXP_C4_T2,EXP_D5,EXP_C6,EXP_C6_T1,PROP_D2,PROP_C2_1,PROP_C2_1_T1,PROP_C2_2,PROP_C2_2_T1 unhappy;
-  class Q_D2,Q_C3,Q_C3_T1,QT_D2,QT_C5_1,QT_C5_1_T1,QT_C5_2,QT_C5_2_T1,QT_C5_3,QT_C5_3_T1,QA_D2,QA_C2_1,QA_C2_1_T1,QA_C2_2,QA_C2_2_T1,QA_C4,QA_C4_T1,QAE_D2 unhappy;
-  class QAE_C2,QAE_C2_T1,QO_D2,QO_C2_1,QO_C2_1_T1,QO_C2_2,QO_C2_2_T1,QO_C4,QO_C4_T1,QOE_D2,QOE_C2,QOE_C2_T1,QN_D2,QN_C2_1,QN_C2_1_T1,QN_C2_2,QN_C2_2_T1,QP_D2 unhappy;
-  class QP_C2_1,QP_C2_1_T1,QP_C2_2,QP_C2_2_T1 unhappy;
-  class TARGET_C11,TARGET_C11_T1,TARGET_C11_T2,TARGET_C11_T3,TARGET_C12,TARGET_C12_T1,TARGET_C12_T2,TARGET_C13,TARGET_C13_T1,TARGET_C13_T2,TARGET_C14,TARGET_C14_T1,TARGET_C14_T2,TARGET_C15,TARGET_C15_T1,TARGET_C15_T2,TARGET_C16,TARGET_C16_T1 happy;
-  class TARGET_C16_T2,TARGET_C17,TARGET_C17_T1,TARGET_C17_T2,ML_C3_T2,ML_C3_T3,ML_C4_1_T2,ML_C4_1_T3,ML_C4_2_T2,ML_C4_2_T3,ML_C5_T4 happy;
-  class NT_C17_T2,NT_C17_T3,B_C4_1_T2,B_C4_1_T3,TARGET_C4_1_T2,TARGET_C4_1_T3,TARGET_C4_1_T4,TARGET_C4_1_T5,TARGET_C4_2_T2,TARGET_C4_2_T3,TARGET_C9,TARGET_C9_T1,TARGET_C9_T2,TARGET_C10,TARGET_C10_T1,TARGET_C10_T2,ML_C1_T2,ML_C1_T3 unhappy;
-  class ML_C1_T4,ML_C1_T5,ML_C5_T2,ML_C5_T3,ML_D5,ML_C6,ML_C6_T1,ML_C6_T2,ML_C7,ML_C7_T1,ML_C7_T2,EXP_C5_T2,EXP_C5_T3 unhappy;
+  class ML_C2,ML_C2_T1,ML_C3,ML_C3_T2,ML_C3_T3,ML_C4_1,ML_C4_1_T2,ML_C4_1_T3,ML_C4_2,ML_C4_2_T2,ML_C4_2_T3,ML_C5_T4,ML_D2,ML_D3,NT_C11,NT_C11_T1,NT_C12,NT_C12_T1 happy;
+  class NT_C13,NT_C13_T1,NT_D1,ROLE_C1,ROLE_C1_T1,ROLE_C2,ROLE_C2_T1,ROLE_D1,TARGET_C1,TARGET_C11,TARGET_C11_T1,TARGET_C11_T2,TARGET_C11_T3,TARGET_C12,TARGET_C12_T1,TARGET_C12_T2,TARGET_C13,TARGET_C13_T1 happy;
+  class TARGET_C13_T2,TARGET_C14,TARGET_C14_T1,TARGET_C14_T2,TARGET_C15,TARGET_C15_T1,TARGET_C15_T2,TARGET_C16,TARGET_C16_T1,TARGET_C16_T2,TARGET_C17,TARGET_C17_T1,TARGET_C17_T2,TARGET_C1_T1,TARGET_D1,TARGET_D6 happy;
+  class B_C4_1,B_C4_1_T1,B_C4_1_T2,B_C4_1_T3,B_D2,ML_C1,ML_C1_T2,ML_C1_T3,ML_C1_T4,ML_C1_T5,ML_C5_T2,ML_C5_T3,ML_C6,ML_C6_T1,ML_C6_T2,ML_C7,ML_C7_T1,ML_C7_T2 unhappy;
+  class ML_D1,ML_D5,NT_C17,NT_C17_T1,NT_C17_T2,NT_C17_T3,NT_D2,ROLE_C3_1,ROLE_C3_1_T1,ROLE_C3_2,ROLE_C3_2_T1,ROLE_C4_1,ROLE_C4_1_T1,ROLE_C4_2,ROLE_C4_2_T1,ROLE_C4_3,ROLE_C4_3_T1,ROLE_C5 unhappy;
+  class ROLE_C5_T1,ROLE_C6,ROLE_C6_T1,ROLE_C7_1,ROLE_C7_1_T1,ROLE_C7_2,ROLE_C7_2_T1,ROLE_D2,TARGET_C10,TARGET_C10_T1,TARGET_C10_T2,TARGET_C3,TARGET_C3_T1,TARGET_C4_1,TARGET_C4_1_T2,TARGET_C4_1_T3,TARGET_C4_1_T4,TARGET_C4_1_T5 unhappy;
+  class TARGET_C4_2,TARGET_C4_2_T2,TARGET_C4_2_T3,TARGET_C9,TARGET_C9_T1,TARGET_C9_T2,TARGET_D2,TARGET_D3 unhappy;
 
 %% Canonical input inventory
-%% P1 path.terminology : String = loaded terminology names/version strings ∩ Unknown
-%%   presence: required
-%%   null: N/A (HTTP path absence is routing)
-%%   default when omitted: none
-%%   evidence: TerminologyUtils.java:195-267
-%% P2 query.fromRecord : Integer = [0,299999] where offset + size ≤ 300000 ∩ Unknown
-%%   presence: optional
-%%   null: accepted as absence in Java invocation; HTTP text null is not Java null
-%%   default when omitted: 0
-%%   evidence: SearchController.java:796-798; Criteria.java:65,868-903
-%% P3 query.pageSize : Integer = case licensed: [1,10]; otherwise [1,1000]; offset + size ≤ 300000 ∩ Unknown
-%%   presence: optional
-%%   null: accepted as absence in Java invocation
-%%   default when omitted: 10
-%%   evidence: SearchController.java:800-802; Criteria.java:68,877-925
-%% P4 query.include : String = strings whose Java split(",") trimmed remaining parts all belong to ['minimal', 'summary', 'full', '*', 'synonyms', 'definitions', 'properties', 'children', 'descendants', 'ancestors', 'parents', 'associations', 'inverseAssociations', 'roles', 'inverseRoles', 'maps', 'highlights', 'disjointWith', 'paths', 'extensions', 'history', 'subsetLink', 'mapsetLink'] ∩ Unknown
-%%   presence: optional
-%%   null: accepted at owner / Java argument
-%%   default when omitted: minimal
-%%   evidence: IncludeParam.java:81-140
-%% P5 headers.X-EVSRESTAPI-License-Key : String = Unknown (terminology metadata/cache/remote-dependent)
-%%   presence: optional at binding; conditional in license check
-%%   null: accepted without active license check; otherwise conditional rejection
-%%   default when omitted: null
-%%   evidence: TerminologyUtils.java:382-519
-%% P6 headers.Content-Type : String = Unknown (local media constraint application/json)
-%%   presence: Unknown (framework negotiation)
-%%   null: N/A (HTTP absence, not null)
-%%   default when omitted: Unknown
-%%   evidence: SearchController.java:699-702
-%% P7 headers.Accept : String = Unknown (local media constraint application/json)
-%%   presence: optional (omission accepted by endpoint test assertions)
-%%   null: N/A (HTTP absence, not null)
-%%   default when omitted: Unknown
-%%   evidence: SearchController.java:699-702
-%% B1 body : EvsQuery = non-null typed query object; depth ∈ [1,10] ∩ Unknown
-%%   presence: required
-%%   null: rejected
-%%   default when omitted: none
-%%   evidence: SearchController.java:705; EvsQuery.java:134-140
-%% B2 N.type : String = ['And', 'Or', 'Not', 'HasProperty', 'HasSynonym', 'InSubset', 'Exact', 'StartsWith', 'Contains', 'Fuzzy', 'HasAncestor', 'HasDescendant', 'HasRole', 'HasInverseRole', 'HasAssociation', 'HasInverseAssociation'] ∩ Unknown
+%% B2 N.type : String = ['HasRole', 'HasAncestor', 'HasDescendant'] (in scope)
 %%   presence: required
 %%   null: rejected under default Jackson subtype configuration
 %%   default when omitted: none
 %%   evidence: EvsQuery.java:32-50
-%% B3 N.children : List<EvsQuery> = lists of non-null valid nodes, length ≥0, root depth ≤10 ∩ Unknown
-%%   presence: required when N.type ∈ {And,Or}
-%%   null: rejected by field validation
-%%   default when omitted: null
-%%   evidence: And.java:18; Or.java:21
-%% B4 N.children[*] : EvsQuery = non-null valid query node subject to root depth ≤10 ∩ Unknown
-%%   presence: required when element exists
-%%   null: rejected
-%%   default when omitted: N/A (individual array element cannot be omitted)
-%%   evidence: And.java:18; Or.java:21
-%% B5 N.child : EvsQuery = non-null valid query node subject to root depth ≤10 ∩ Unknown
-%%   presence: required when N.type=Not
-%%   null: rejected
-%%   default when omitted: null
-%%   evidence: Not.java:24
-%% V1 N.term : String = non-null String ∩ Unknown
-%%   presence: required for Exact,StartsWith,Contains,Fuzzy
+%% V2 N.role : String = HasRole: keys ∪ values of fetched role map
+%%   presence: required for HasRole
 %%   null: rejected by declared bean constraint
 %%   default when omitted: null
-%%   evidence: TermSearch.java:29,74-98
-%% V2 N.role : String = case HasRole: keys ∪ values of fetched role map; case HasInverseRole: non-null String; both ∩ Unknown
-%%   presence: required for HasRole,HasInverseRole
-%%   null: rejected by declared bean constraint
+%%   evidence: HasRole.java:45-66
+%% V4 N.target : String = HasAncestor/HasDescendant: non-null String; HasRole: null ∪ String
+%%   presence: required for HasAncestor,HasDescendant; optional for HasRole
+%%   null: rejected for HasAncestor,HasDescendant; accepted for HasRole
 %%   default when omitted: null
-%%   evidence: HasRole.java:45-66; HasInverseRole.java:52-64
-%% V3 N.association : String = non-null String ∩ Unknown
-%%   presence: required for HasAssociation,HasInverseAssociation
-%%   null: rejected by declared bean constraint
-%%   default when omitted: null
-%%   evidence: HasAssociation.java:53; HasInverseAssociation.java:53; HasRelationship.java:55
-%% V4 N.target : String = case hierarchy/InSubset: non-null String; case relationships/HasProperty/HasSynonym: null ∪ String; all ∩ Unknown
-%%   presence: required for HasAncestor,HasDescendant,InSubset; optional for HasRole,HasInverseRole,HasAssociation,HasInverseAssociation,HasProperty,HasSynonym
-%%   null: rejected for required variants; accepted locally for optional variants
-%%   default when omitted: null
-%%   evidence: HasHierarchyRelative.java:84; InSubset.java:33; HasRelationship.java:58; HasProperty.java:54; HasSynonym.java:59
-%% V5 N.maxLevel : Integer = {null} ∪ [1,2147483647] ∩ Unknown
+%%   evidence: HasHierarchyRelative.java:84; HasRelationship.java:58
+%% V5 N.maxLevel : Integer = {null} ∪ [1,2147483647]
 %%   presence: optional for HasAncestor,HasDescendant
-%%   null: accepted by @Min; derived expansion still applies
+%%   null: accepted, same as omitted
 %%   default when omitted: null
-%%   evidence: HasHierarchyRelative.java:84-88; HasAncestor.java:100-114
-%% V6 N.property : String = non-null String ∩ Unknown
-%%   presence: required for HasProperty
-%%   null: rejected by declared bean constraint
-%%   default when omitted: null
-%%   evidence: HasProperty.java:51,166-185
-%% V7 N.source : String = ({null} ∪ String) ∩ Unknown
-%%   presence: optional for HasSynonym
-%%   null: accepted locally
-%%   default when omitted: null
-%%   evidence: HasSynonym.java:62-68,197-229
-%% V8 N.termType : String = ({null} ∪ String) ∩ Unknown
-%%   presence: optional for HasSynonym
-%%   null: accepted locally
-%%   default when omitted: null
-%%   evidence: HasSynonym.java:62-68,197-229
-%% V9 N.subSource : String = ({null} ∪ String) ∩ Unknown
-%%   presence: optional for HasSynonym
-%%   null: accepted locally
-%%   default when omitted: null
-%%   evidence: HasSynonym.java:62-68,197-229
-%% Q1 N.qualifiers : QualifierCondition = {null} ∪ valid recursive qualifier object ∩ Unknown
-%%   presence: optional for HasProperty
-%%   null: accepted locally
-%%   default when omitted: null
-%%   evidence: HasProperty.java:57
-%% Q2 Q.type : String = ['PropertyQualifier', 'AllQualifiers', 'AnyQualifiers', 'NoQualifiers'] ∩ Unknown
-%%   presence: required when qualifier object exists
-%%   null: rejected under default Jackson subtype handling
-%%   default when omitted: none
-%%   evidence: QualifierCondition.java:36-43
-%% Q3 Q.conditions : List<QualifierCondition> = non-null list of non-null valid qualifier objects, length ≥0 ∩ Unknown
-%%   presence: required for AllQualifiers,AnyQualifiers
-%%   null: rejected by field validation
-%%   default when omitted: null
-%%   evidence: AllQualifiers.java:22; AnyQualifiers.java:25
-%% Q4 Q.conditions[*] : QualifierCondition = non-null valid qualifier object ∩ Unknown
-%%   presence: required when element exists
-%%   null: rejected
-%%   default when omitted: N/A (array elements cannot be omitted)
-%%   evidence: AllQualifiers.java:22; AnyQualifiers.java:25
-%% Q5 Q.condition : QualifierCondition = non-null valid qualifier object ∩ Unknown
-%%   presence: required for NoQualifiers
-%%   null: rejected
-%%   default when omitted: null
-%%   evidence: NoQualifiers.java:21
-%% Q6 Q.qualifier : String = non-null String ∩ Unknown
-%%   presence: required for PropertyQualifier
-%%   null: rejected by declared bean constraint
-%%   default when omitted: null
-%%   evidence: PropertyQualifier.java:38,121-127
-%% Q7 Q.target : String = ({null} ∪ String) ∩ Unknown
-%%   presence: optional for PropertyQualifier
-%%   null: accepted locally
-%%   default when omitted: null
-%%   evidence: PropertyQualifier.java:41,129-134
+%%   evidence: HasHierarchyRelative.java:84-88
 
-%% Case-by-case validation evidence and proposed tests
-%% T: SearchController.java:704,793,1169; TerminologyUtils.java:195-267
-%% T.1 ✓ | QParam: testTerminologyByNameReturnsOk; testTerminologyByNameAndVersionReturnsOk
-%% T.2 ✓ | QParam: testWithoutTerminologyReturnsMethodNotAllowed; testBlankTerminologyReturnsNotFound
-%% T.3 ✓ | QParam: testUnknownTerminologyReturnsNotFound; testUnknownTerminologyErrorNamesTerminology
-%% T.4 ? | Metadata retrieval unprobed
-%% F: SearchController.java:706-708,796-798; Criteria.java:65,868
-%% F.1 ✓ | QPage: testNegativeFromRecordReturnsBadRequest
-%% F.2 ✓ | QPage: testFromRecordAtMinimumReturnsOk
-%% F.3 ✓ | QPage: testFromRecordAboveMinimumReturnsOk
-%% F.4 ○ | planned: QLimit.testLargestFromRecordWithMinimumPageSizeReturnsOk (endpoint)
-%% F.5 ○ | planned: QLimit.testFromRecordPastEffectiveMaximumReturnsBadRequest (endpoint)
-%% F.6 ✓ | QPage: testWithoutFromRecordReturnsOk; initializer establishes default, not assertion
-%% F.7 ? | Framework conversion source/runtime not checked
-%% F.8 ○ | planned: QLimit.testNegativeFromRecordErrorNamesParameter (endpoint)
-%% S: SearchController.java:709-712,800-802; Criteria.java:68,801-811,877-888
-%% S.1 ✓ | QPage: testPageSizeBelowMinimumReturnsBadRequest; QLimit: testPageSizeOutOfRangeErrorNamesParameter
-%% S.2 ✓ | QPage: testPageSizeAtMinimumReturnsOk
-%% S.3 ✓ | QPage: testPageSizeBetweenMinimumAndMaximumReturnsOk
-%% S.4 ✓ | QPage: testPageSizeAtMaximumReturnsOk
-%% S.5 ✓ | QPage: testPageSizeAboveMaximumReturnsBadRequest
-%% S.6 ✓ | QPage: testWithoutPageSizeReturnsOk; initializer establishes default
-%% S.7 ? | Framework binding not independently verified
-%% W: Criteria.java:892-903; OpenSearchServiceImpl.java:139-173; QueryTooBroad wrapper SearchController.java:734
-%% W.1 ✓ | QLimit: testPageEndingWithinResultWindowReturnsOk
-%% W.2 ✓ | QLimit: testPageEndingAtResultWindowReturnsOk; SearchCriteriaUnitTest: testValidatePageEndingAtResultWindowIsAccepted (owner)
-%% W.3 ✓ | QLimit: testPageEndingPastResultWindowReturnsBadRequest; testPageEndingPastResultWindowErrorNamesLimit
-%% W.4 ◐ | SearchCriteriaUnitTest: testValidateLargestFromRecordThrowsErrorNamingLimit (model only)
-%% W.5 ? | OpenSearchServiceImpl.java:158-173; actual index setting unavailable
-%% LS: Criteria.java:912-925; valid license required first
-%% LS.1 ◐ | QPage: testPageSizeBelowMinimumReturnsBadRequest (unlicensed request; common guard)
-%% LS.2 ○ | planned: QParam.testLicensedTerminologyPageSizeAtMinimumReturnsOk (endpoint)
-%% LS.3 ✓ | QParam: testLicensedTerminologyPageSizeBelowLimitReturnsOk
-%% LS.4 ✓ | QParam: testLicensedTerminologyPageSizeAtLimitReturnsOk
-%% LS.5 ✓ | QParam: testLicensedTerminologyPageSizeOverLimitReturnsBadRequest; testLicensedTerminologyPageSizeOverLimitErrorNamesLimit
-%% LS.6 ? | Independent source review; Criteria.java:919; deployment occurrence unknown
-%% K: SearchController.java:714,1181; TerminologyUtils.java:382-519
-%% K.1 ✓ | QParam: testUnlicensedTerminologyWithoutLicenseKeyReturnsOk; testUnlicensedTerminologyWithLicenseKeyReturnsOk
-%% K.2 ✓ | QParam: testLicensedTerminologyWithoutLicenseKeyReturnsForbidden; testLicensedTerminologyWithoutLicenseKeyErrorNamesHeader
-%% K.3 ✓ | QParam: testLicensedTerminologyWithLicenseKeyReturnsOk
-%% K.4 ○ | planned: QParam.testMdrMalformedLicenseKeyReturnsForbidden (endpoint)
-%% K.5 ? | TerminologyUtils.java:382-461; supplied two-part MDR key with null/DISABLED config can throw NPE/index error; no runtime confirmation
-%% I: IncludeParam.java:81-140; OpenSearchServiceImpl.java:147; each allowed token listed individually
-%% I.1 ✓ | QPage: testWithoutFromRecordReturnsOk (omits include); QParam: testEveryNodeTypeWithEveryFieldReturnsOk (minimal)
-%% I.2 ○ | planned: QParam.testUnknownIncludeReturnsBadRequestNamingToken (endpoint)
-%% I.3 ○ | planned: QParam.testInvalidIncludeSegmentReturnsBadRequest (endpoint)
-%% I.4 ○ | planned: QParam.testValidIncludeSegmentsPassValidation (endpoint)
-%% I.5 ? | Java split discards trailing empties; IncludeParam.java:85; no inferred rejection
-%% I.6 ○ | planned: IncludeParamUnitTest.testAllowedIncludePassesValidation[summary] (owner); owner test, endpoint wiring separate
-%% I.7 ○ | planned: IncludeParamUnitTest.testAllowedIncludePassesValidation[full] (owner); owner test, endpoint wiring separate
-%% I.8 ○ | planned: IncludeParamUnitTest.testAllowedIncludePassesValidation[*] (owner); owner test, endpoint wiring separate
-%% I.9 ○ | planned: IncludeParamUnitTest.testAllowedIncludePassesValidation[synonyms] (owner); owner test, endpoint wiring separate
-%% I.10 ○ | planned: IncludeParamUnitTest.testAllowedIncludePassesValidation[definitions] (owner); owner test, endpoint wiring separate
-%% I.11 ○ | planned: IncludeParamUnitTest.testAllowedIncludePassesValidation[properties] (owner); owner test, endpoint wiring separate
-%% I.12 ○ | planned: IncludeParamUnitTest.testAllowedIncludePassesValidation[children] (owner); owner test, endpoint wiring separate
-%% I.13 ○ | planned: IncludeParamUnitTest.testAllowedIncludePassesValidation[descendants] (owner); owner test, endpoint wiring separate
-%% I.14 ○ | planned: IncludeParamUnitTest.testAllowedIncludePassesValidation[ancestors] (owner); owner test, endpoint wiring separate
-%% I.15 ○ | planned: IncludeParamUnitTest.testAllowedIncludePassesValidation[parents] (owner); owner test, endpoint wiring separate
-%% I.16 ○ | planned: IncludeParamUnitTest.testAllowedIncludePassesValidation[associations] (owner); owner test, endpoint wiring separate
-%% I.17 ○ | planned: IncludeParamUnitTest.testAllowedIncludePassesValidation[inverseAssociations] (owner); owner test, endpoint wiring separate
-%% I.18 ○ | planned: IncludeParamUnitTest.testAllowedIncludePassesValidation[roles] (owner); owner test, endpoint wiring separate
-%% I.19 ○ | planned: IncludeParamUnitTest.testAllowedIncludePassesValidation[inverseRoles] (owner); owner test, endpoint wiring separate
-%% I.20 ○ | planned: IncludeParamUnitTest.testAllowedIncludePassesValidation[maps] (owner); owner test, endpoint wiring separate
-%% I.21 ○ | planned: IncludeParamUnitTest.testAllowedIncludePassesValidation[highlights] (owner); owner test, endpoint wiring separate
-%% I.22 ○ | planned: IncludeParamUnitTest.testAllowedIncludePassesValidation[disjointWith] (owner); owner test, endpoint wiring separate
-%% I.23 ○ | planned: IncludeParamUnitTest.testAllowedIncludePassesValidation[paths] (owner); owner test, endpoint wiring separate
-%% I.24 ○ | planned: IncludeParamUnitTest.testAllowedIncludePassesValidation[extensions] (owner); owner test, endpoint wiring separate
-%% I.25 ○ | planned: IncludeParamUnitTest.testAllowedIncludePassesValidation[history] (owner); owner test, endpoint wiring separate
-%% I.26 ○ | planned: IncludeParamUnitTest.testAllowedIncludePassesValidation[subsetLink] (owner); owner test, endpoint wiring separate
-%% I.27 ○ | planned: IncludeParamUnitTest.testAllowedIncludePassesValidation[mapsetLink] (owner); owner test, endpoint wiring separate
-%% CT: SearchController.java:699-702
-%% CT.1 ✓ | QParam: testEveryNodeTypeWithEveryFieldReturnsOk
-%% CT.2 ? | No endpoint negotiation assertion found; conventional 415 not promoted to fact
-%% AC: SearchController.java:699-702
-%% AC.1 ✓ | QParam: testTerminologyByNameReturnsOk
-%% AC.2 ? | Exact negotiation and tests unverified
-%% B: SearchController.java:705,730-735; EvsQuery.java:61,134-140; JacksonConfiguration.java:18; Jackson core defaults (version 2.21.7)
-%% B.1 ✓ | QParam: testWithoutBodyReturnsBadRequest
-%% B.2 ○ | planned: QParam.testNullBodyReturnsBadRequest (endpoint)
-%% B.3 ○ | planned: QParam.testMalformedBodyReturnsBadRequest (endpoint)
-%% B.4 ✓ | QRole: testHasRoleWithUnknownFieldReturnsBadRequest; QParam: testAndWithMisspelledChildrenPropertyReturnsBadRequest
-%% B.5 ✓ | SAMPLE [HasRole]
-%% B.6 ✓ | QLimit: testQueryWithinMaxDepthReturnsOk
-%% B.7 ✓ | QLimit: testQueryAtMaxDepthReturnsOk; EvsQueryTest: testQueryAtMaxDepthPassesDepthCheck (owner)
-%% B.8 ✓ | QLimit: testQueryPastMaxDepthReturnsBadRequest; testQueryPastMaxDepthErrorNamesLimit; EvsQueryTest: testQueryPastMaxDepthThrowsErrorNamingLimit (owner)
-%% B.9 N | Leaf/empty logical node depth is 1
-%% B.10 ◐ | QLimit: testBodyAtJsonNestingLimitPassesParser; only Not-chain shape
-%% B.11 ✓ | QLimit: testBodyPastJsonNestingLimitReturnsBadRequest; testBodyPastJsonNestingLimitErrorNamesLimit
-%% B.12 ? | Not fully inventoried; binding domain partial
+%% Case-by-case validation evidence
 %% NT: EvsQuery.java:32-50; recursive EvsQuery discriminator
-%% NT.1 ✓ | SAMPLE [And]
-%% NT.2 ✓ | SAMPLE [Or]
-%% NT.3 ✓ | SAMPLE [Not]
-%% NT.4 ✓ | SAMPLE [HasProperty]
-%% NT.5 ✓ | SAMPLE [HasSynonym]
-%% NT.6 ✓ | SAMPLE [InSubset]
-%% NT.7 ✓ | SAMPLE [Exact]
-%% NT.8 ✓ | SAMPLE [StartsWith]
-%% NT.9 ✓ | SAMPLE [Contains]
-%% NT.10 ✓ | SAMPLE [Fuzzy]
 %% NT.11 ✓ | SAMPLE [HasAncestor]
 %% NT.12 ✓ | SAMPLE [HasDescendant]
 %% NT.13 ✓ | SAMPLE [HasRole]
-%% NT.14 ✓ | SAMPLE [HasInverseRole]
-%% NT.15 ✓ | SAMPLE [HasAssociation]
-%% NT.16 ✓ | SAMPLE [HasInverseAssociation]
-%% NT.17 ✓ | QRole: testHasRoleWithoutTypeReturnsBadRequest
-%% NT.18 ○ | planned: QParam.testNullQueryTypeReturnsBadRequest (endpoint)
-%% NT.19 ○ | planned: QParam.testUnknownQueryTypeReturnsBadRequest (endpoint)
-%% And: And.java:18,39-52,65-79; Or.java:21,42-55,68-89; explicit provider assumed as established by existing nested validation tests
-%% And.1 ✓ | SAMPLE [And]
-%% And.2 ○ | planned: QParam.testAndMissingOrNullChildrenReturnsBadRequest (endpoint)
-%% And.3 ○ | planned: QParam.testAndEmptyChildrenPassValidation (endpoint)
-%% And.4 ○ | planned: QParam.testAndNullChildReturnsBadRequest (endpoint)
-%% And.5 ○ | planned: QParam.testAndChildrenAsObjectReturnsBadRequest (endpoint)
-%% And.6 ? | No exact child-count maximum; deployment OpenSearch clauses unknown
-%% AndE: And.java:18; Or.java:21; recursive node rules also apply
-%% AndE.1 ✓ | SAMPLE [And]
-%% AndE.2 ○ | planned: QParam.testAndNullChildReturnsBadRequest (endpoint)
-%% AndE.3 ○ | planned: QParam.testAndChildWithoutTypeReturnsBadRequest (endpoint)
-%% Or: And.java:18,39-52,65-79; Or.java:21,42-55,68-89; explicit provider assumed as established by existing nested validation tests
-%% Or.1 ✓ | SAMPLE [Or]
-%% Or.2 ○ | planned: QParam.testOrMissingOrNullChildrenReturnsBadRequest (endpoint)
-%% Or.3 ○ | planned: QParam.testOrEmptyChildrenPassValidation (endpoint)
-%% Or.4 ○ | planned: QParam.testOrNullChildReturnsBadRequest (endpoint)
-%% Or.5 ○ | planned: QParam.testOrChildrenAsObjectReturnsBadRequest (endpoint)
-%% Or.6 ? | No exact child-count maximum; deployment OpenSearch clauses unknown
-%% OrE: And.java:18; Or.java:21; recursive node rules also apply
-%% OrE.1 ✓ | SAMPLE [Or]
-%% OrE.2 ○ | planned: QParam.testOrNullChildReturnsBadRequest (endpoint)
-%% OrE.3 ○ | planned: QParam.testOrChildWithoutTypeReturnsBadRequest (endpoint)
-%% N: Not.java:24,45-55,66-77
-%% N.1 ✓ | SAMPLE [Not]
-%% N.2 ✓ | QParam: testNotWithChildGivenAsTypeNameReturnsBadRequest
-%% N.3 ○ | planned: QParam.testNotMissingOrNullChildReturnsBadRequest (endpoint)
-%% TERM: TermSearch.java:29,50-59,74-98; individual getTermQuery implementations
-%% TERM.1 ✓ | SAMPLE [Exact]
-%% TERM.2 ✓ | SAMPLE [StartsWith]
-%% TERM.3 ✓ | SAMPLE [Contains]
-%% TERM.4 ✓ | SAMPLE [Fuzzy]
-%% TERM.5 ○ | planned: QParam.testTermSearchMissingOrNullTermReturnsBadRequest (endpoint)
-%% TERM.6 ? | TermSearch.java:29,74-98; lower legacy builder/parser limits not fully derived; intended domain?
-%% ROLE: HasRole.java:43-65; HasInverseRole.java:46-60; SearchController.java:751-759
+%% NT.17 ✓ | QRole: testHasRoleWithoutTypeReturnsBadRequest; QAnc: testHasAncestorWithoutTypeReturnsBadRequest; QDesc: testHasDescendantWithoutTypeReturnsBadRequest
+%% B: SearchController.java:705,730-735; EvsQuery.java:61; JacksonConfiguration.java:18
+%% B.4 ✓ | QRole: testHasRoleWithUnknownFieldReturnsBadRequest; QAnc: testHasAncestorWithUnknownFieldReturnsBadRequest; QDesc: testHasDescendantWithUnknownFieldReturnsBadRequest
+%% ROLE: HasRole.java:43-65; SearchController.java:751-759
 %% ROLE.1 ✓ | SAMPLE [HasRole]
-%% ROLE.2 ○ | planned: QParam.testHasRoleByNamePassesValidation (endpoint); result-comparison test not credited
+%% ROLE.2 ✓ | QRole: testHasRoleByNameReturnsEveryConceptFoundByCode
 %% ROLE.3 ✓ | QRole: testHasRoleWithoutRoleReturnsBadRequest; testHasRoleWithNullRoleReturnsBadRequest
 %% ROLE.4 ✓ | QRole: testHasRoleWithUnknownRoleReturnsBadRequest; testHasRoleWithRoleNameInWrongCaseReturnsBadRequest; testHasRoleWithAssociationCodeReturnsBadRequest
 %% ROLE.5 ✓ | QRole: testHasRoleWithUnknownRoleErrorNamesRoleAndListsRoles
 %% ROLE.6 ✓ | QRole: testHasRoleWithUnknownRoleInAndReturnsBadRequest
-%% ROLE.7 ○ | planned: QParam.testUnknownRoleInLogicalNodeReturnsBadRequest (endpoint)
-%% ROLE.8 ✓ | SAMPLE [HasInverseRole]
-%% ROLE.9 ○ | planned: QParam.testHasInverseRoleMissingOrNullRoleReturnsBadRequest (endpoint)
-%% ROLE.10 ? | HasInverseRole inherits no-op EvsQuery.checkRoles; no rejection invented
-%% AS: HasAssociation.java:53-63; HasRelationship.java:161-179; EvsQuery.checkRoles no-op
-%% AS.1 ✓ | SAMPLE [HasAssociation]
-%% AS.2 ○ | planned: QParam.testHasAssociationWithoutAssociationReturnsBadRequest (endpoint)
-%% AS.3 ○ | planned: QParam.testHasAssociationWithNullAssociationReturnsBadRequest (endpoint)
-%% AS.4 ○ | planned: QParam.testHasAssociationAssociationAsObjectReturnsBadRequest (endpoint)
-%% AS.5 ○ | planned: QLimit.testHasAssociationMissingAssociationErrorNamesField (endpoint)
-%% AS.6 N | HasRelationship.java:188-192; size guard belongs to derived sets
-%% AS.7 ? | Bean constraint only rejects null; backend domain remains Unknown; do not assume 400
-%% AI: HasInverseAssociation.java:53-63; HasRelationship.java:161-179; EvsQuery.checkRoles no-op
-%% AI.1 ✓ | SAMPLE [HasInverseAssociation]
-%% AI.2 ○ | planned: QParam.testHasInverseAssociationWithoutAssociationReturnsBadRequest (endpoint)
-%% AI.3 ○ | planned: QParam.testHasInverseAssociationWithNullAssociationReturnsBadRequest (endpoint)
-%% AI.4 ○ | planned: QParam.testHasInverseAssociationAssociationAsObjectReturnsBadRequest (endpoint)
-%% AI.5 ○ | planned: QLimit.testHasInverseAssociationMissingAssociationErrorNamesField (endpoint)
-%% AI.6 N | HasRelationship.java:188-192; size guard belongs to derived sets
-%% AI.7 ? | Bean constraint only rejects null; backend domain remains Unknown; do not assume 400
-%% TARGET: HasRelationship.java:66,145-154; HasHierarchyRelative.java:84; InSubset.java:33; HasProperty.java:54; HasSynonym.java:59,191-193 (normalization)
-%% TARGET.1 ✓ | SAMPLE [HasAncestor, HasDescendant, InSubset, HasRole, HasInverseRole, HasAssociation, HasInverseAssociation]
-%% TARGET.2 ✓ | SAMPLE [HasProperty, HasSynonym]
+%% ROLE.7 ✓ | QRole: testHasRoleWithUnknownRoleInOrReturnsBadRequest; testHasRoleWithUnknownRoleInNotReturnsBadRequest
+%% TARGET: HasRelationship.java:66,145-154; HasHierarchyRelative.java:84
+%% TARGET.1 ✓ | SAMPLE [HasAncestor, HasDescendant, HasRole]
 %% TARGET.3 ✓ | QRole: testHasRoleWithTargetGivenAsQueryReturnsBadRequest
-%% TARGET.4 ○ | planned: QParam.testRequiredTargetMissingOrNullReturnsBadRequest (endpoint)
-%% TARGET.5 ○ | planned: QParam.testOptionalTargetMissingOrNullPassesValidation (endpoint)
-%% TARGET.6 ○ | planned: QParam.testHasAssociationTargetAsObjectReturnsBadRequest (endpoint)
-%% TARGET.7 ○ | planned: InSubsetTest.testMissingSubsetMembershipMetadataThrowsIllegalArgumentException (owner) (owner; HTTP outcome unknown)
-%% TARGET.8 ? | Exact text is not validated against concept catalog; downstream limits/config vary
-%% ML: HasHierarchyRelative.java:59,84-88,145-146; HTTP setter bypasses constructor guard but bean @Min applies
-%% ML.1 ○ | planned: QParam.testHierarchyMaxLevelBelowMinimumReturnsBadRequest (endpoint)
-%% ML.2 ✓ | SAMPLE [HasAncestor, HasDescendant]
-%% ML.3 ○ | planned: QParam.testHierarchyMaxLevelAboveMinimumPassesValidation (endpoint)
-%% ML.4 ○ | planned: QParam.testHierarchyWithoutMaxLevelPassesValidation (endpoint)
-%% ML.5 ? | No application maxLevel upper bound; effect data and index dependent
-%% EXP: MatchAnyOf.java:32,47-63; HasAncestor.java:100-114; StoredPaths.java:174-181; StoredHierarchyFallback.java:270-278
-%% EXP.1 ○ | planned: MatchAnyOfTest.testDerivedTermCountBelowLimitPassesValidation (owner)
-%% EXP.2 ○ | planned: MatchAnyOfTest.testDerivedTermCountAtLimitPassesValidation (owner)
-%% EXP.3 ○ | planned: MatchAnyOfTest.testDerivedTermCountAboveLimitThrowsQueryTooBroad (owner)
-%% EXP.4 ◐ | QBroad: testQueryTooBroadReturnsBadRequest; testQueryTooBroadErrorKeepsReason; mocked service, not actual 65537 expansion
-%% EXP.5 ? | HasAncestor.getDepthTokens: guard conditional on hierarchyFields and nonempty target set; exact runtime count unknown
-%% EXP.6 ○ | planned: StoredHierarchyFallbackTest.testFallbackExpansionAboveLimitThrowsIllegalArgumentException (owner) (owner)
-%% EXP.7 ? | StoredHierarchyFallback.java:270-278; no controller conversion of this exception; HTTP outcome unverified
-%% EXP.8 ? | Input children count is not generated clause count; no invented 1024-child boundary
-%% PROP: HasProperty.java:51,115-124,166-185
-%% PROP.1 ✓ | SAMPLE [HasProperty]
-%% PROP.2 ○ | planned: QParam.testHasPropertyMissingOrNullPropertyReturnsBadRequest (endpoint)
-%% PROP.3 ? | HasProperty.java:51,166-185; downstream domain Unknown
-%% SO: HasSynonym.java:62-68,136-181,197-229
-%% SO.1 ✓ | SAMPLE [HasSynonym]
-%% SO.2 ○ | planned: QParam.testHasSynonymOptionalSourcePassesValidation (endpoint)
-%% SO.3 ? | No finite allowed set enforced; downstream limits unknown
-%% TT: HasSynonym.java:62-68,136-181,197-229
-%% TT.1 ✓ | SAMPLE [HasSynonym]
-%% TT.2 ○ | planned: QParam.testHasSynonymOptionalTermTypePassesValidation (endpoint)
-%% TT.3 ? | No finite allowed set enforced; downstream limits unknown
-%% SS: HasSynonym.java:62-68,136-181,197-229
-%% SS.1 ✓ | SAMPLE [HasSynonym]
-%% SS.2 ○ | planned: QParam.testHasSynonymOptionalSubSourcePassesValidation (endpoint)
-%% SS.3 ? | No finite allowed set enforced; downstream limits unknown
-%% Q: HasProperty.java:57,151-160,181-185; QualifierCondition.java:36-43
-%% Q.1 ✓ | SAMPLE [HasProperty]
-%% Q.2 ○ | planned: QParam.testHasPropertyWithoutQualifiersPassesValidation (endpoint)
-%% Q.3 ○ | planned: QParam.testConceptNodeAsQualifierReturnsBadRequest (endpoint)
-%% Q.4 ? | JSON nesting and backend clause limits still apply; intended separate depth bound?
-%% QT: QualifierCondition.java:36-43
-%% QT.1 ✓ | SAMPLE [HasProperty; PropertyQualifier]
-%% QT.2 ✓ | SAMPLE [HasProperty; AllQualifiers]
-%% QT.3 ✓ | SAMPLE [HasProperty; AnyQualifiers]
-%% QT.4 ✓ | SAMPLE [HasProperty; NoQualifiers]
-%% QT.5 ○ | planned: QParam.testInvalidQualifierTypeReturnsBadRequest (endpoint)
-%% QA: AllQualifiers.java:22-25,43-59; field @NotNull before lazy getter
-%% QA.1 ✓ | SAMPLE [HasProperty; AllQualifiers]
-%% QA.2 ○ | planned: QParam.testAllQualifiersMissingOrNullConditionsReturnsBadRequest (endpoint)
-%% QA.3 ○ | planned: QParam.testAllQualifiersEmptyConditionsPassValidation (endpoint)
-%% QA.4 ○ | planned: QParam.testAllQualifiersNullConditionReturnsBadRequest (endpoint)
-%% QA.5 ? | No @Size; backend limits conditional
-%% QAE: AllQualifiers.java container-element @NotNull @Valid
-%% QAE.1 ✓ | SAMPLE [HasProperty; AllQualifiers]
-%% QAE.2 ○ | planned: QParam.testAllQualifiersNullConditionReturnsBadRequest (endpoint)
-%% QO: AnyQualifiers.java:22-25,43-59; field @NotNull before lazy getter
-%% QO.1 ✓ | SAMPLE [HasProperty; AnyQualifiers]
-%% QO.2 ○ | planned: QParam.testAnyQualifiersMissingOrNullConditionsReturnsBadRequest (endpoint)
-%% QO.3 ○ | planned: QParam.testAnyQualifiersEmptyConditionsPassValidation (endpoint)
-%% QO.4 ○ | planned: QParam.testAnyQualifiersNullConditionReturnsBadRequest (endpoint)
-%% QO.5 ? | No @Size; backend limits conditional
-%% QOE: AnyQualifiers.java container-element @NotNull @Valid
-%% QOE.1 ✓ | SAMPLE [HasProperty; AnyQualifiers]
-%% QOE.2 ○ | planned: QParam.testAnyQualifiersNullConditionReturnsBadRequest (endpoint)
-%% QN: NoQualifiers.java:21,42-51
-%% QN.1 ✓ | SAMPLE [HasProperty; NoQualifiers]
-%% QN.2 ○ | planned: QParam.testNoQualifiersMissingOrNullConditionReturnsBadRequest (endpoint)
-%% QP: PropertyQualifier.java:38,86-98,111-116
-%% QP.1 ✓ | SAMPLE [HasProperty; PropertyQualifier]
-%% QP.2 ○ | planned: QParam.testPropertyQualifierMissingOrNullQualifierReturnsBadRequest (endpoint)
-%% QP.3 ? | PropertyQualifier.java:38,121-127; downstream Unknown
-%% QV: PropertyQualifier.java:41,105-132
-%% QV.1 ✓ | SAMPLE [HasProperty; PropertyQualifier]
-%% QV.2 ○ | planned: QParam.testPropertyQualifierWithoutTargetPassesValidation (endpoint)
-%% QV.3 ? | PropertyQualifier.java:41,129-134; downstream Unknown
-
-%% Restriction/review handoff (source review, not runtime confirmation)
-%% R1 (P2,P3): Criteria.java:801-925 owns size bounds, long(offset)+size window and licensed cap.
-%% R2 (P1,P5): TerminologyUtils.java:195-267,382-519 owns dynamic catalog and conditional license rules.
-%% R3 (P4): IncludeParam.java:81-140 owns split/trim token validation; reached after role checks.
-%% R4 (B1-B5): Jackson owns parsing/subtypes; EvsQuery.java:134-140 owns concept-query depth.
-%% R5 (V2): HasRole.java:61-66 owns exact role-map membership; inverse-role check absent.
-%% R6 (V1,V3-V9,Q6,Q7): declared nonnull checks and scalar singleton construction; no scalar 65536-char bound.
-%% R7 (V4,V5): HasAncestor/StoredPaths/StoredHierarchyFallback own data-dependent expansion limits.
-%% R8 (Q1-Q7): qualifier graph cascades validation; EvsQuery depth does not traverse qualifiers.
-%% Independent rejection review completed separately for request inputs, query structure, relationship fields,
-%% qualifier graph, hierarchy inputs, and other scalar fields; coordinator reconciled source evidence.
-%% Request review: licensed size 11 with null metadata.uiLabel can throw NPE constructing the intended 400
-%% (Criteria.java:919); requires license pass/disabled and valid earlier checks. Deployment occurrence unknown.
-%% MDR supplied two-part key with null/DISABLED licenseCheck can fail configuration parsing
-%% (TerminologyUtils.java:445-452); precise HTTP dispatch unverified.
-%% Structure review: depth 11 plus unknown HasRole can reject for role before depth
-%% (SearchController.java:728; HasRole.java:61-66). Even non-role queries first fetch role metadata.
-%% Relationship review: inverse-role membership omission confirmed in source; intended domain remains a decision.
-%% Qualifier review: no stronger incorrect rejection identified; with validation bypassed, required null fields
-%% can instead dereference null. No evidence that lazy getters bypass field validation.
-%% Hierarchy review: fallback >65536 uses IllegalArgumentException, not explicit query-too-broad translation
-%% (StoredHierarchyFallback.java:270-278). InSubset empty subsetMember likewise throws IllegalArgumentException
-%% (InSubset.java:96-111); null member element may throw NPE at Set.copyOf. HTTP outcomes unverified.
-%% Reachability: annotation failures are reachable with active provider; exact MVC/mapper activation unknown.
-%% Owner scalar set-size boundary is unreachable from singleton scalar values; use direct owner tests.
-%% Expansion boundaries are conditional on indexed metadata/data; actual production reachability unknown.
-%% Unresolved: deployed parser/index limits, metadata, licenses/remote errors, framework coercions/provider;
-%% blank/unknown association or inverse-role strings, comma-only includes, and qualifier depth policy.
-%% Scalar review: no incorrect rejection identified; declared null constraints depend on active validation.
-%% Term search escape/normalization/regexp/query-string transformations retain unknown backend text limits.
-%% HasSynonym.target normalizes; property/other synonym fields preserve input strings.
-%% No reviewer finding no candidate is proof that paths are bug-free. No builds/tests were run.
-
-%% Hierarchy additions (EVSRESTAPI-746): HasAncestor / HasDescendant input validation tests.
-%% Added beside the existing nodes; every original node, leaf, class and evidence row is unchanged.
-%% Alias QAnc = SearchControllerHasAncestorTests
-%% Alias QDesc = SearchControllerHasDescendantTests
-%% NT.17 (added) ✓ | QAnc: testHasAncestorWithoutTypeReturnsBadRequest; QDesc: testHasDescendantWithoutTypeReturnsBadRequest
-%% B.4 (added) ✓ | QAnc: testHasAncestorWithUnknownFieldReturnsBadRequest; QDesc: testHasDescendantWithUnknownFieldReturnsBadRequest
-%% TARGET.4_1 (added) ✓ | QAnc: testHasAncestorWithoutTargetReturnsBadRequest; testHasAncestorWithoutTargetErrorNamesField; QDesc: testHasDescendantWithoutTargetReturnsBadRequest; testHasDescendantWithoutTargetErrorNamesField
-%% TARGET.4_2 (added) ✓ | QAnc: testHasAncestorWithNullTargetReturnsBadRequest; QDesc: testHasDescendantWithNullTargetReturnsBadRequest
+%% TARGET.4_1 ✓ | QAnc: testHasAncestorWithoutTargetReturnsBadRequest; testHasAncestorWithoutTargetErrorNamesField; QDesc: testHasDescendantWithoutTargetReturnsBadRequest; testHasDescendantWithoutTargetErrorNamesField
+%% TARGET.4_2 ✓ | QAnc: testHasAncestorWithNullTargetReturnsBadRequest; QDesc: testHasDescendantWithNullTargetReturnsBadRequest
 %% TARGET.9 ✓ | QAnc: testHasAncestorWithTargetGivenAsQueryReturnsBadRequest; QDesc: testHasDescendantWithTargetGivenAsQueryReturnsBadRequest
 %% TARGET.10 ✓ | QAnc: testHasAncestorWithTargetGivenAsListReturnsBadRequest; QDesc: testHasDescendantWithTargetGivenAsListReturnsBadRequest
 %% TARGET.11 ✓ | QAnc: testHasAncestorWithUnknownTargetReturnsNoConcepts; QDesc: testHasDescendantWithUnknownTargetReturnsNoConcepts; testHasDescendantWithUnknownTargetAndMaxLevelReturnsNoConcepts
@@ -1321,11 +211,12 @@ flowchart LR
 %% TARGET.15 ✓ | QAnc: testHasAncestorWithMultiWordTargetNameReturnsNoConcepts; QDesc: testHasDescendantWithMultiWordTargetNameReturnsNoConcepts
 %% TARGET.16 ✓ | QAnc: testHasAncestorWithUnknownTargetInAndReturnsNoConcepts; QDesc: testHasDescendantWithUnknownTargetInAndReturnsNoConcepts
 %% TARGET.17 ✓ | QAnc: testHasAncestorWithUnknownTargetInOrReturnsOtherChildMatches; QDesc: testHasDescendantWithUnknownTargetInOrReturnsOtherChildMatches
-%% ML.1 (added) ✓ | QAnc: testHasAncestorWithMaxLevelBelowMinimumReturnsBadRequest; testHasAncestorWithMaxLevelBelowMinimumErrorNamesField; QDesc: testHasDescendantWithMaxLevelBelowMinimumReturnsBadRequest; testHasDescendantWithMaxLevelBelowMinimumErrorNamesField
-%% ML.3 (added) ✓ | QAnc: testHasAncestorWithMaxLevelAboveMinimumReturnsOk; QDesc: testHasDescendantWithMaxLevelAboveMinimumReturnsOk
-%% ML.4_1 (added) ✓ | QAnc: testHasAncestorWithNullMaxLevelReturnsSameConceptsAsOmitted; QDesc: testHasDescendantWithNullMaxLevelReturnsSameConceptsAsOmitted
-%% ML.4_2 (added) ✓ | QAnc: testHasAncestorWithoutMaxLevelReturnsOk; QDesc: testHasDescendantWithoutMaxLevelReturnsOk
-%% ML.5 (added) ✓ | QAnc: testHasAncestorWithLargestMaxLevelReturnsBadRequest; testHasAncestorWithLargestMaxLevelErrorNamesField; QDesc: testHasDescendantWithLargestMaxLevelReturnsSameConceptsAsOmitted — HasAncestor 400, HasDescendant 200
+%% ML: HasHierarchyRelative.java:59,84-88; HTTP setter bypasses constructor guard but bean @Min applies
+%% ML.1 ✓ | QAnc: testHasAncestorWithMaxLevelBelowMinimumReturnsBadRequest; testHasAncestorWithMaxLevelBelowMinimumErrorNamesField; QDesc: testHasDescendantWithMaxLevelBelowMinimumReturnsBadRequest; testHasDescendantWithMaxLevelBelowMinimumErrorNamesField
+%% ML.2 ✓ | SAMPLE [HasAncestor, HasDescendant]
+%% ML.3 ✓ | QAnc: testHasAncestorWithMaxLevelAboveMinimumReturnsOk; QDesc: testHasDescendantWithMaxLevelAboveMinimumReturnsOk
+%% ML.4_1 ✓ | QAnc: testHasAncestorWithNullMaxLevelReturnsSameConceptsAsOmitted; QDesc: testHasDescendantWithNullMaxLevelReturnsSameConceptsAsOmitted
+%% ML.4_2 ✓ | QAnc: testHasAncestorWithoutMaxLevelReturnsOk; QDesc: testHasDescendantWithoutMaxLevelReturnsOk
+%% ML.5 ✓ | QAnc: testHasAncestorWithLargestMaxLevelReturnsBadRequest; testHasAncestorWithLargestMaxLevelErrorNamesField; QDesc: testHasDescendantWithLargestMaxLevelReturnsSameConceptsAsOmitted
 %% ML.6 ✓ | QAnc: testHasAncestorWithNonNumericMaxLevelReturnsBadRequest; QDesc: testHasDescendantWithNonNumericMaxLevelReturnsBadRequest
 %% ML.7 ✓ | QAnc: testHasAncestorWithMaxLevelBeyondIntegerRangeReturnsBadRequest; QDesc: testHasDescendantWithMaxLevelBeyondIntegerRangeReturnsBadRequest
-%% EXP.5 (added) ✓ | QAnc: testHasAncestorWithLargestMaxLevelReturnsBadRequest; testHasAncestorWithLargestMaxLevelErrorNamesField
