@@ -30,7 +30,9 @@ class SparqlServiceValidationTest {
         "SELECT * WHERE { ?s ?p ?o } ORDER BY (EXISTS { SERVICE <http://example.org/> { ?s ?p ?o }"
             + " })",
         "SELECT * WHERE { ?s ?p ?o OPTIONAL { SERVICE <http://example.org/> { ?s ?p ?o } } }",
-        "SELECT * WHERE { ?s ?p ?o MINUS { SERVICE <http://example.org/> { ?s ?p ?o } } }"
+        "SELECT * WHERE { ?s ?p ?o MINUS { SERVICE <http://example.org/> { ?s ?p ?o } } }",
+        "SELECT (SUM(IF(EXISTS { SERVICE <http://example.org/> { ?s ?p ?o } }, 1, 0)) AS ?count) WHERE { ?s ?p ?o }",
+        "SELECT ?found WHERE { ?s ?p ?o } GROUP BY (EXISTS { SERVICE <http://example.org/> { ?s ?p ?o } } AS ?found)"
       })
   void detectsServiceInGraphPatternsAndExpressions(final String query) {
     assertTrue(SearchController.containsService(query), query);
@@ -44,7 +46,9 @@ class SparqlServiceValidationTest {
         "SELECT * WHERE { ?s ?p <http://example.org/SERVICE> }",
         "SELECT * WHERE { ?s ?p ?service }",
         "SELECT * WHERE { ?s ?p ?o FILTER EXISTS { ?s ?p ?o } }",
-        "SELECT (EXISTS { ?s ?p ?o } AS ?found) WHERE { ?s ?p ?o }"
+        "SELECT (EXISTS { ?s ?p ?o } AS ?found) WHERE { ?s ?p ?o }",
+        "SELECT (COUNT(?service) AS ?count) WHERE { ?s ?p ?service }",
+        "SELECT (COUNT(*) AS ?count) WHERE { ?s ?p ?o }"
       })
   void permitsQueriesWithoutAServiceClause(final String query) {
     assertFalse(SearchController.containsService(query), query);
