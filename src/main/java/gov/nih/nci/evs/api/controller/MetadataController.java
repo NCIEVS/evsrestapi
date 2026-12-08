@@ -1,14 +1,18 @@
 package gov.nih.nci.evs.api.controller;
 
+import com.fasterxml.jackson.core.type.TypeReference;
 import gov.nih.nci.evs.api.aop.RecordMetric;
 import gov.nih.nci.evs.api.model.Concept;
 import gov.nih.nci.evs.api.model.ConceptMinimal;
 import gov.nih.nci.evs.api.model.StatisticsEntry;
 import gov.nih.nci.evs.api.model.Terminology;
 import gov.nih.nci.evs.api.model.TerminologyStats;
+import gov.nih.nci.evs.api.properties.ApplicationProperties;
 import gov.nih.nci.evs.api.service.MetadataService;
 import gov.nih.nci.evs.api.service.OpensearchQueryService;
+import gov.nih.nci.evs.api.util.EVSUtils;
 import gov.nih.nci.evs.api.util.TerminologyUtils;
+import gov.nih.nci.evs.api.util.ThreadLocalMapper;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.Parameters;
@@ -52,6 +56,19 @@ public class MetadataController extends BaseController {
 
   /** The term utils. */
   @Autowired TerminologyUtils termUtils;
+
+  @Autowired ApplicationProperties applicationProperties;
+
+  /** Returns external link templates keyed by property type. */
+  @Operation(summary = "Get property link templates with a ${code} placeholder")
+  @RecordMetric
+  @GetMapping(value = "/metadata/propertyLinks", produces = "application/json")
+  public Map<String, String> getPropertyLinks() throws Exception {
+    String json =
+        EVSUtils.getValueFromFile(
+            applicationProperties.getConfigBaseUri() + "/property-links.json");
+    return ThreadLocalMapper.get().readValue(json, new TypeReference<Map<String, String>>() {});
+  }
 
   /**
    * Returns the terminologies.
