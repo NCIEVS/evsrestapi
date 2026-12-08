@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import ca.uhn.fhir.context.FhirContext;
-import ca.uhn.fhir.jpa.model.util.JpaConstants;
 import ca.uhn.fhir.parser.IParser;
 import java.util.Date;
 import java.util.List;
@@ -18,11 +17,12 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.resttestclient.TestRestTemplate;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
-import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -41,6 +41,7 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 @ExtendWith(SpringExtension.class)
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 @AutoConfigureMockMvc
+@AutoConfigureTestRestTemplate
 public class FhirR5ValueSetExpandPerfTests {
 
   /** The logger. */
@@ -97,7 +98,7 @@ public class FhirR5ValueSetExpandPerfTests {
   public void testExpandLargeSubsetPerformance() throws Exception {
     // Arrange
     final String url = "http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl?fhir_vs=C54452";
-    final String endpoint = localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_EXPAND;
+    final String endpoint = localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_EXPAND;
     final String parameters = "?url=" + url;
 
     // Act
@@ -143,7 +144,7 @@ public class FhirR5ValueSetExpandPerfTests {
     // Arrange
     final ValueSet inputValueSet = createIsAWithPropertyExistsFilterValueSet();
     final String requestBody = parser.encodeResourceToString(inputValueSet);
-    final String endpoint = localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_EXPAND;
+    final String endpoint = localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_EXPAND;
 
     final HttpHeaders headers = new HttpHeaders();
     headers.setContentType(MediaType.APPLICATION_JSON);
@@ -194,7 +195,7 @@ public class FhirR5ValueSetExpandPerfTests {
   @Test
   public void testExpandExplicitConceptListPerformance() throws Exception {
     // Arrange: reuse the C54452 subset's ~1,200 codes as an explicit include.concept list
-    final String endpoint = localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_EXPAND;
+    final String endpoint = localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_EXPAND;
     final String subsetUrl = "http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl?fhir_vs=C54452";
     final String subsetContent =
         this.restTemplate.getForObject(endpoint + "?url=" + subsetUrl, String.class);

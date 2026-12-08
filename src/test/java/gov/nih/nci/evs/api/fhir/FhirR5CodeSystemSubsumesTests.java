@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import ca.uhn.fhir.context.FhirContext;
-import ca.uhn.fhir.jpa.model.util.JpaConstants;
 import ca.uhn.fhir.parser.IParser;
 import gov.nih.nci.evs.api.properties.TestProperties;
 import java.net.URI;
@@ -19,11 +18,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.resttestclient.TestRestTemplate;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
-import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
@@ -36,6 +36,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 @ExtendWith(SpringExtension.class)
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 @AutoConfigureMockMvc
+@AutoConfigureTestRestTemplate
 public class FhirR5CodeSystemSubsumesTests {
 
   /** The port. */
@@ -82,7 +83,7 @@ public class FhirR5CodeSystemSubsumesTests {
     final String activeCodeB = "271860004";
     final String url = "http://snomed.info/sct";
     final String outcome = "subsumed-by";
-    final String endpoint = localHost + port + fhirCSPath + "/" + JpaConstants.OPERATION_SUBSUMES;
+    final String endpoint = localHost + port + fhirCSPath + "/" + FhirOperations.OPERATION_SUBSUMES;
     final String parameters = "?system=" + url + "&codeA=" + activeCodeA + "&codeB=" + activeCodeB;
 
     // Act
@@ -104,7 +105,7 @@ public class FhirR5CodeSystemSubsumesTests {
     String content;
     final String activeCodeA = "271860004";
     final String url = "http://snomed.info/sct";
-    final String endpoint = localHost + port + fhirCSPath + "/" + JpaConstants.OPERATION_SUBSUMES;
+    final String endpoint = localHost + port + fhirCSPath + "/" + FhirOperations.OPERATION_SUBSUMES;
     final String parameters = "?system=" + url + "&codeA=" + activeCodeA;
     final String errorCode = "exception";
     final String messageNotFound = "No codeB parameter provided in request";
@@ -132,7 +133,7 @@ public class FhirR5CodeSystemSubsumesTests {
     final String activeCodeB = "448772000";
     final String url = "http://snomed.info/sct";
     final String outcome = "subsumes";
-    final String endpoint = localHost + port + fhirCSPath + "/" + JpaConstants.OPERATION_SUBSUMES;
+    final String endpoint = localHost + port + fhirCSPath + "/" + FhirOperations.OPERATION_SUBSUMES;
     final String parameters = "?system=" + url + "&codeA=" + activeCodeA + "&codeB=" + activeCodeB;
 
     // Act
@@ -155,7 +156,7 @@ public class FhirR5CodeSystemSubsumesTests {
     final String activeCodeA = "448772000";
     final String activeCodeB = "271860004";
     final String outcome = "subsumed-by";
-    final String endpoint = localHost + port + fhirCSPath + "/" + JpaConstants.OPERATION_SUBSUMES;
+    final String endpoint = localHost + port + fhirCSPath + "/" + FhirOperations.OPERATION_SUBSUMES;
 
     // Create Coding objects
     final Coding codingA = new Coding(url, activeCodeA, null);
@@ -185,7 +186,7 @@ public class FhirR5CodeSystemSubsumesTests {
     final String activeCodeB = "271860004";
     final String outcome = "subsumed-by";
     final String endpoint =
-        localHost + port + fhirCSPath + "/" + activeId + "/" + JpaConstants.OPERATION_SUBSUMES;
+        localHost + port + fhirCSPath + "/" + activeId + "/" + FhirOperations.OPERATION_SUBSUMES;
 
     // Create Coding objects
     final Coding codingA = new Coding(url, activeCodeA, null);
@@ -221,7 +222,7 @@ public class FhirR5CodeSystemSubsumesTests {
     final String url = "http://snomed.info/sct";
     final String outcome = "subsumes";
     final String endpoint =
-        localHost + port + fhirCSPath + "/" + activeId + "/" + JpaConstants.OPERATION_SUBSUMES;
+        localHost + port + fhirCSPath + "/" + activeId + "/" + FhirOperations.OPERATION_SUBSUMES;
     final String parameters = "?system=" + url + "&codeA=" + activeCodeA + "&codeB=" + activeCodeB;
 
     // Act
@@ -244,7 +245,7 @@ public class FhirR5CodeSystemSubsumesTests {
     final String codeNotFound = "T10";
     final String url = "http://www.nlm.nih.gov/research/umls/umlssemnet.owl";
     final String messageNotFound = "Failed to check if A subsumes B";
-    final String endpoint = localHost + port + fhirCSPath + "/" + JpaConstants.OPERATION_SUBSUMES;
+    final String endpoint = localHost + port + fhirCSPath + "/" + FhirOperations.OPERATION_SUBSUMES;
     final String parameters =
         "?system=" + url + "&codeA=" + codeNotFound + "&codeB=" + codeNotFound;
     final String errorCode = "exception";
@@ -272,7 +273,7 @@ public class FhirR5CodeSystemSubsumesTests {
     final String activeCodeA = "C17966";
     final String url = "http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl";
     final String outcome = "no-subsumption-relationship";
-    final String endpoint = localHost + port + fhirCSPath + "/" + JpaConstants.OPERATION_SUBSUMES;
+    final String endpoint = localHost + port + fhirCSPath + "/" + FhirOperations.OPERATION_SUBSUMES;
     final String parameters = "?system=" + url + "&codeA=" + activeCodeA + "&codeB=" + retiredCodeB;
 
     // Act
@@ -296,7 +297,7 @@ public class FhirR5CodeSystemSubsumesTests {
     final String codeB = "3333333333333333333";
     final String url = "http://ncicb.nci.nih.gov/xml/owl/EVS/TheBadTest.owl";
     final String messageNotFound = "Unable to find matching code system";
-    final String endpoint = localHost + port + fhirCSPath + "/" + JpaConstants.OPERATION_SUBSUMES;
+    final String endpoint = localHost + port + fhirCSPath + "/" + FhirOperations.OPERATION_SUBSUMES;
     final String parameters = "?codeA=" + codeA + "&codeB=" + codeB + "&system=" + url;
     final String errorCode = "not-found";
 
@@ -325,7 +326,7 @@ public class FhirR5CodeSystemSubsumesTests {
     final String url = "http://ncicb.nci.nih.gov/xml/owl/EVS/TheBadTest.owl";
     final String messageNotFound = "Unable to find matching code system";
     final String endpoint =
-        localHost + port + fhirCSPath + "/" + activeId + "/" + JpaConstants.OPERATION_SUBSUMES;
+        localHost + port + fhirCSPath + "/" + activeId + "/" + FhirOperations.OPERATION_SUBSUMES;
     final String parameters = "?codeA=" + codeA + "&codeB=" + codeB + "&system=" + url;
     final String errorCode = "not-found";
 
@@ -348,8 +349,8 @@ public class FhirR5CodeSystemSubsumesTests {
   public void testCodeSystemPostRejectsImplicit() throws Exception {
     // Arrange
     ResponseEntity<String> content;
-    final String message = "POST method not supported for " + JpaConstants.OPERATION_SUBSUMES;
-    final String endpoint = localHost + port + fhirCSPath + "/" + JpaConstants.OPERATION_SUBSUMES;
+    final String message = "POST method not supported for " + FhirOperations.OPERATION_SUBSUMES;
+    final String endpoint = localHost + port + fhirCSPath + "/" + FhirOperations.OPERATION_SUBSUMES;
     final String parameters = "?codeA=" + null + "&codeB=" + null + "&system=" + null;
 
     // Act
@@ -371,10 +372,10 @@ public class FhirR5CodeSystemSubsumesTests {
   public void testCodeSystemPostRejectsInstance() throws Exception {
     // Arrange
     ResponseEntity<String> content;
-    final String message = "POST method not supported for " + JpaConstants.OPERATION_SUBSUMES;
+    final String message = "POST method not supported for " + FhirOperations.OPERATION_SUBSUMES;
     final String activeId = "snomedct_us_2020_09_01";
     final String endpoint =
-        localHost + port + fhirCSPath + "/" + activeId + "/" + JpaConstants.OPERATION_SUBSUMES;
+        localHost + port + fhirCSPath + "/" + activeId + "/" + FhirOperations.OPERATION_SUBSUMES;
     final String parameters = "?codeA=" + null + "&codeB=" + null + "&system=" + null;
 
     // Act
@@ -405,7 +406,7 @@ public class FhirR5CodeSystemSubsumesTests {
 
     final UriComponentsBuilder builder =
         UriComponentsBuilder.fromUriString(
-            localHost + port + fhirCSPath + "/" + JpaConstants.OPERATION_SUBSUMES);
+            localHost + port + fhirCSPath + "/" + FhirOperations.OPERATION_SUBSUMES);
     builder.queryParam("codeA", activeCodeA);
     builder.queryParam("system", url);
     builder.queryParam("codingA", codingA.getSystem() + "|" + codingA.getCode());
@@ -441,7 +442,7 @@ public class FhirR5CodeSystemSubsumesTests {
 
     final UriComponentsBuilder builder =
         UriComponentsBuilder.fromUriString(
-            localHost + port + fhirCSPath + "/" + JpaConstants.OPERATION_SUBSUMES);
+            localHost + port + fhirCSPath + "/" + FhirOperations.OPERATION_SUBSUMES);
     builder.queryParam("codeA", activeCodeA);
     builder.queryParam("codeB", activeCodeB);
     builder.queryParam("systemB", url);
@@ -475,7 +476,7 @@ public class FhirR5CodeSystemSubsumesTests {
 
     final UriComponentsBuilder builder =
         UriComponentsBuilder.fromUriString(
-            localHost + port + fhirCSPath + "/" + JpaConstants.OPERATION_SUBSUMES);
+            localHost + port + fhirCSPath + "/" + FhirOperations.OPERATION_SUBSUMES);
     builder.queryParam("codeA", activeCodeA);
     builder.queryParam("codeB", activeCodeB);
     builder.queryParam("url", url); // Using 'url' instead of 'system'
@@ -510,7 +511,13 @@ public class FhirR5CodeSystemSubsumesTests {
 
     final UriComponentsBuilder builder =
         UriComponentsBuilder.fromUriString(
-            localHost + port + fhirCSPath + "/" + activeId + "/" + JpaConstants.OPERATION_SUBSUMES);
+            localHost
+                + port
+                + fhirCSPath
+                + "/"
+                + activeId
+                + "/"
+                + FhirOperations.OPERATION_SUBSUMES);
     builder.queryParam("codeA", activeCodeA);
     builder.queryParam("codeB", activeCodeB);
     builder.queryParam("url", url); // Using 'url' instead of 'system'
