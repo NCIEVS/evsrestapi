@@ -1,23 +1,8 @@
- buildscript {
-  ext {
-    springBootVersion = '4.1.1'
-  }
-  repositories {
-    maven { url "https://repo.spring.io/release" }
-    maven { url "https://repo.spring.io/milestone" }
-    mavenCentral()
-  }
-
-  dependencies {
-    classpath "org.springframework.boot:spring-boot-gradle-plugin:${springBootVersion}"
-  }
-}
-
 plugins {
   id 'java'
   id 'eclipse'
   id 'war'
-  id 'org.springframework.boot' version "${springBootVersion}"
+  id 'org.springframework.boot' version '4.1.1'
   id 'io.spring.dependency-management' version '1.1.7'
   id 'maven-publish'
   // google java format gradle plugin
@@ -28,8 +13,8 @@ plugins {
 repositories {
   mavenLocal()
   mavenCentral()
-  maven { url "https://repo.spring.io/release" }
-  maven { url "https://repo.spring.io/milestone" }
+  maven { url = "https://repo.spring.io/release" }
+  maven { url = "https://repo.spring.io/milestone" }
 }
 
 // Match HAPI FHIR 9.0.0's Spring/Jackson patch baseline until Boot manages these or newer versions.
@@ -71,7 +56,10 @@ java {
   toolchain {
     languageVersion = JavaLanguageVersion.of(25)
   }
+}
 
+tasks.withType(JavaCompile).configureEach {
+  options.encoding = 'UTF-8'
 }
 
 tasks.register('eclipseWebXml', Copy) {
@@ -97,12 +85,17 @@ dependencies {
 
   // SpringDoc 3 is required for Spring Boot 4.
   // custom location => springdoc.swagger-ui.path=/swagger-ui/index.html
-  implementation "org.springdoc:springdoc-openapi-starter-webmvc-ui:3.0.1"
+  implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.0.1") {
+    // Bean Validation is not used; keep only the jakarta.validation API springdoc reads.
+    exclude group: "org.hibernate.validator", module: "hibernate-validator"
+  }
 
-  implementation "org.springframework.boot:spring-boot-devtools"
+  // developmentOnly keeps devtools out of the packaged WAR/JAR.
+  developmentOnly "org.springframework.boot:spring-boot-devtools"
   implementation "org.springframework.boot:spring-boot-starter-actuator"
   implementation "org.springframework.boot:spring-boot-starter-cache"
-  implementation "org.springframework.boot:spring-boot-properties-migrator"
+  // Reports renamed/removed Boot properties at startup; remove once migration is complete.
+  runtimeOnly "org.springframework.boot:spring-boot-properties-migrator"
   implementation "org.springframework:spring-aop"
 
   // Align directly used HL7 converters with this HAPI build's core version.
@@ -150,18 +143,8 @@ dependencies {
   implementation "ca.uhn.hapi.fhir:hapi-fhir-structures-r4:${hapiFhirVersion}"
   implementation "ca.uhn.hapi.fhir:hapi-fhir-structures-r5:${hapiFhirVersion}"
   implementation "ca.uhn.hapi.fhir:hapi-fhir-server:${hapiFhirVersion}"
-  implementation("ca.uhn.hapi.fhir:hapi-fhir-jpaserver-base:${hapiFhirVersion}") {
-    exclude group: "net.minidev", module: "json-smart"
-    exclude group: "ca.uhn.hapi.fhir", module: "hapi-fhir-sql-migrate"
-    exclude group: "org.elasticsearch.client", module: "elasticsearch-rest-high-level-client"
-    exclude group: "org.elasticsearch.client", module: "elasticsearch-rest-client"
-    exclude group: "org.hibernate.search"
-    exclude group: "org.apache.lucene"
-    exclude group: "com.github.jsonld-java", module: "jsonld-java"
-    exclude group: "com.graphql-java", module: "graphql-java"
-    exclude group: "org.glassfish", module: "javax.el"
-    exclude group: "org.apache.logging.log4j", module: "log4j-to-slf4j"
-  }
+  // SearchController catches Jena QueryException; previously supplied transitively by HAPI JPA.
+  implementation "org.apache.jena:jena-arq:5.5.0"
   implementation "ca.uhn.hapi.fhir:hapi-fhir-server-openapi:${hapiFhirVersion}"
 
   // disk-backed map implementation for hierarchy path builds
@@ -173,7 +156,7 @@ dependencies {
   //compileOnly "org.projectlombok:lombok:1.18.32"
 
   // SpotBugs annotations
-  compileOnly "com.github.spotbugs:spotbugs-annotations:4.8.6"
+  compileOnly "com.github.spotbugs:spotbugs-annotations:4.10.4"
 
   /*
    * Test Dependencies
@@ -266,7 +249,11 @@ def selfContainedTestPatterns = [
 
 // Perf-tagged tests against a live local graphdb/opensearch stack.
 // Excluded from the default `test` task; run explicitly with `./gradlew perfTest`.
-task perfTest(type: Test) {
+tasks.register('perfTest', Test) {
+  group = 'verification'
+  description = 'Runs perf-tagged tests against a live local graphdb/opensearch stack.'
+  testClassesDirs = sourceSets.test.output.classesDirs
+  classpath = sourceSets.test.runtimeClasspath
   useJUnitPlatform{
     includeTags 'perf'
   }
@@ -310,8 +297,8 @@ spotbugs {
 spotbugsMain {
     reports {
         html {
-            enabled = true
-            outputLocation = file("$buildDir/reports/spotbugs/main/spotbugs.html")
+            required = true
+            outputLocation = layout.buildDirectory.file("reports/spotbugs/main/spotbugs.html")
             stylesheet = 'fancy-hist.xsl'
         }
     }
@@ -319,8 +306,8 @@ spotbugsMain {
 spotbugsTest {
     reports {
         html {
-            enabled = true
-            outputLocation = file("$buildDir/reports/spotbugs/main/spotbugs.html")
+            required = true
+            outputLocation = layout.buildDirectory.file("reports/spotbugs/test/spotbugs.html")
             stylesheet = 'fancy-hist.xsl'
         }
     }
@@ -330,7 +317,7 @@ spotbugsTest {
 // ./gradlew rrfSample -Pterminology=NCIMTH,MDR,ICD10CM,ICD9CM,LNC,SNOMEDCT_US,RADLEX,PDQ,ICD10,HL7V3.0 -PlistFile=src/main/resources/cuis-202508.txt -PinputPath=../data/NCIM/META [-PcopyMode=codesab|cui]
 tasks.register('rrfSample', JavaExec) {
   classpath = sourceSets.main.runtimeClasspath
-  main = "gov.nih.nci.evs.api.service.SamplingApplication"
+  mainClass = "gov.nih.nci.evs.api.service.SamplingApplication"
   systemProperties System.getProperties()
   // arguments to pass to the application
   args("rrfSample", inputPath, listFile, terminology, copyMode)
@@ -339,7 +326,9 @@ tasks.register('rrfSample', JavaExec) {
 
 
 tasks.register('zipFile', Zip) {
-  def zipFileRootDirectory = "${project.name}-${project.version}"
+  // Resolve at configuration time; Task.project is deprecated at execution time.
+  def projectVersion = project.version
+  def zipFileRootDirectory = "${project.name}-${projectVersion}"
 
   from('src/main/bin') {
     filePermissions {
@@ -347,7 +336,7 @@ tasks.register('zipFile', Zip) {
     }
     into "$zipFileRootDirectory/bin"
   }
-  from("$buildDir/main/bin") {
+  from(layout.buildDirectory.dir("main/bin")) {
     filePermissions {
       unix('rwxr-xr-x')
     }
@@ -355,20 +344,26 @@ tasks.register('zipFile', Zip) {
     into "$zipFileRootDirectory/bin"
   }
   from('src/main/config') {
-    into "${archiveBaseName}-${project.version}/config"
     into "$zipFileRootDirectory/config"
   }
-  from("$buildDir/main/config") {
+  from(layout.buildDirectory.dir("main/config")) {
     include '**/createDirectories.properties'
     into "$zipFileRootDirectory/config"
   }
-  from("$buildDir/libs") {
+  from(layout.buildDirectory.dir("libs")) {
     include '*.*'
     into "$zipFileRootDirectory/lib"
   }
   rename { String fileName ->
-    fileName.replace("-${project.version}", "")
+    fileName.replace("-${projectVersion}", "")
   }
+}
+
+// The NCIt cumulative history files in src/main/resources are read by filesystem path
+// (local runs / loader scripts), never from the classpath; keep them out of the build output
+// so they are not packaged into the WAR/JAR.
+tasks.named('processResources') {
+  exclude '**/cumulative_history_*.txt'
 }
 
 // NOTE: this causes LoaderServiceImpl to launch when run via -jar
@@ -378,7 +373,7 @@ bootJar {
   }
   // Handle duplicate copying more than one file to the same destination
   // https://docs.gradle.org/8.2.1/dsl/org.gradle.api.tasks.Copy.html#org.gradle.api.tasks.Copy:duplicatesStrategy
-  duplicatesStrategy(DuplicatesStrategy.EXCLUDE)
+  duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
 
 zipFile.dependsOn = [bootWar, bootJar]

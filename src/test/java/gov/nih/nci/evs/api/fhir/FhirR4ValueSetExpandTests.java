@@ -7,7 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import ca.uhn.fhir.context.FhirContext;
-import ca.uhn.fhir.jpa.model.util.JpaConstants;
 import ca.uhn.fhir.parser.IParser;
 import gov.nih.nci.evs.api.properties.TestProperties;
 import gov.nih.nci.evs.api.util.JsonUtils;
@@ -229,7 +228,7 @@ public class FhirR4ValueSetExpandTests {
     // Arrange
     String content;
     final String url = "http://www.nlm.nih.gov/research/umls/umlssemnet.owl?fhir_vs";
-    final String endpoint = localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_EXPAND;
+    final String endpoint = localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_EXPAND;
 
     // Test parameters (R4 supports fewer parameters than R5)
     final String filter = "Organism";
@@ -329,7 +328,7 @@ public class FhirR4ValueSetExpandTests {
     final String activeID = "umlssemnet_2023aa";
     final String url = "http://www.nlm.nih.gov/research/umls/umlssemnet.owl?fhir_vs";
     final String endpoint =
-        localHost + port + fhirVSPath + "/" + activeID + "/" + JpaConstants.OPERATION_EXPAND;
+        localHost + port + fhirVSPath + "/" + activeID + "/" + FhirOperations.OPERATION_EXPAND;
 
     // Test parameters for R4 instance method
     final String filter = "Organism";
@@ -431,7 +430,7 @@ public class FhirR4ValueSetExpandTests {
     String content;
     final String activeID = "umlssemnet_2023aa";
     final String endpoint =
-        localHost + port + fhirVSPath + "/" + activeID + "/" + JpaConstants.OPERATION_EXPAND;
+        localHost + port + fhirVSPath + "/" + activeID + "/" + FhirOperations.OPERATION_EXPAND;
 
     // Test parameters without url
     final String filter = "Organism";
@@ -495,7 +494,7 @@ public class FhirR4ValueSetExpandTests {
   public void testValueSetExpandImplicitNoExtraneousParameters() throws Exception {
     // Test that ensures only the parameters we send are returned, nothing extra
     final String url = "http://www.nlm.nih.gov/research/umls/umlssemnet.owl?fhir_vs";
-    final String endpoint = localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_EXPAND;
+    final String endpoint = localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_EXPAND;
 
     // Test 1: Only required url parameter - should return empty parameter list
     String parameters = "?url=" + url;
@@ -558,7 +557,7 @@ public class FhirR4ValueSetExpandTests {
     // Test that ensures only the parameters we send are returned, nothing extra
     final String activeID = "umlssemnet_2023aa";
     final String endpoint =
-        localHost + port + fhirVSPath + "/" + activeID + "/" + JpaConstants.OPERATION_EXPAND;
+        localHost + port + fhirVSPath + "/" + activeID + "/" + FhirOperations.OPERATION_EXPAND;
 
     // Test 1: No parameters at all - should return empty parameter list
     String content = this.restTemplate.getForObject(endpoint, String.class);
@@ -616,7 +615,7 @@ public class FhirR4ValueSetExpandTests {
     final String validUrl = "http://www.nlm.nih.gov/research/umls/umlssemnet.owl?fhir_vs";
     final String invalidUrl = "invalid_url";
     final String endpoint =
-        localHost + port + fhirVSPath + "/" + activeID + "/" + JpaConstants.OPERATION_EXPAND;
+        localHost + port + fhirVSPath + "/" + activeID + "/" + FhirOperations.OPERATION_EXPAND;
 
     // Test with mismatched URL (should return error)
     String parameters = "?url=" + invalidUrl;
@@ -921,7 +920,7 @@ public class FhirR4ValueSetExpandTests {
     String url = "http://www.nlm.nih.gov/research/umls/umlssemnet.owl?fhir_vs";
     final String displayString = "Organism";
     final String endpoint =
-        localHost + port + fhirVSPath + "/" + activeID + "/" + JpaConstants.OPERATION_EXPAND;
+        localHost + port + fhirVSPath + "/" + activeID + "/" + FhirOperations.OPERATION_EXPAND;
     String parameters = "?url=" + url;
 
     // Act
@@ -983,7 +982,7 @@ public class FhirR4ValueSetExpandTests {
     final String activeCode = "T001";
     final String url = "http://www.nlm.nih.gov/research/umls/umlssemnet.owl?fhir_vs";
     final String displayString = "Organism";
-    final String endpoint = localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_EXPAND;
+    final String endpoint = localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_EXPAND;
     final String parameters = "?url=" + url;
 
     // Act
@@ -1011,7 +1010,7 @@ public class FhirR4ValueSetExpandTests {
     // Arrange
     String content;
     final String url = "http://www.nlm.nih.gov/research/umls/umlssemnet.owl?fhir_vs";
-    final String endpoint = localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_EXPAND;
+    final String endpoint = localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_EXPAND;
     final String parameters = "?url=" + url + "&displayLanguage=notfound";
 
     final String messageNotSupported = "Input parameter 'displayLanguage' is not supported.";
@@ -1039,7 +1038,7 @@ public class FhirR4ValueSetExpandTests {
     final String activeID = "umlssemnet_2023aa";
     final String url = "http://www.nlm.nih.gov/research/umls/umlssemnet.owl?fhir_vs";
     final String endpoint =
-        localHost + port + fhirVSPath + "/" + activeID + "/" + JpaConstants.OPERATION_EXPAND;
+        localHost + port + fhirVSPath + "/" + activeID + "/" + FhirOperations.OPERATION_EXPAND;
     final String parameters = "?url=" + url + "&displayLanguage=notfound";
 
     final String messageNotSupported = "Input parameter 'displayLanguage' is not supported.";
@@ -1066,7 +1065,7 @@ public class FhirR4ValueSetExpandTests {
     String content;
     final String url = "http://www.nlm.nih.gov/research/umls/vsNotFound?fhir_vs";
     final String messageNotFound = "Value set " + url + " not found";
-    final String endpoint = localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_EXPAND;
+    final String endpoint = localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_EXPAND;
     final String parameters = "?url=" + url;
     final String errorCode = "exception";
 
@@ -1089,9 +1088,9 @@ public class FhirR4ValueSetExpandTests {
   public void testValueSetPostRejects() throws Exception {
     // Arrange
     ResponseEntity<String> content;
-    final String message = "POST method not supported for " + JpaConstants.OPERATION_EXPAND;
+    final String message = "POST method not supported for " + FhirOperations.OPERATION_EXPAND;
 
-    final String endpoint = localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_EXPAND;
+    final String endpoint = localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_EXPAND;
     final String parameters = "?url=" + null;
 
     // Act
@@ -1115,7 +1114,7 @@ public class FhirR4ValueSetExpandTests {
     String content;
     final String activeCode = "T001";
     final String url = "http://www.nlm.nih.gov/research/umls/umlssemnet.owl?fhir_vs";
-    final String endpoint = localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_EXPAND;
+    final String endpoint = localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_EXPAND;
     final String parameters = "?url=" + url + "&offset=30" + "&count=12";
 
     // Act
@@ -1143,7 +1142,7 @@ public class FhirR4ValueSetExpandTests {
     // Arrange
     String content;
     final String url = "http://www.nlm.nih.gov/research/umls/umlssemnet.owl?fhir_vs";
-    final String endpoint = localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_EXPAND;
+    final String endpoint = localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_EXPAND;
     final String parameters = "?url=" + url + "&filter=Discipline" + "&count=100";
     final Set<String> disciplineStys =
         new HashSet<>(Set.of("Occupation or Discipline", "Biomedical Occupation or Discipline"));
@@ -1175,7 +1174,7 @@ public class FhirR4ValueSetExpandTests {
     final String activeID = "ncit_c54459";
     final String url = "http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl?fhir_vs=C54459";
     final String endpoint =
-        localHost + port + fhirVSPath + "/" + activeID + "/" + JpaConstants.OPERATION_EXPAND;
+        localHost + port + fhirVSPath + "/" + activeID + "/" + FhirOperations.OPERATION_EXPAND;
     final String parameters = "?url=" + url + "&includeDesignations=true&includeDefinition=true";
 
     log.info("  parameters = " + parameters);
@@ -1259,7 +1258,7 @@ public class FhirR4ValueSetExpandTests {
     // Arrange
     String content;
     final String url = "http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl?fhir_vs=C54459";
-    final String endpoint = localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_EXPAND;
+    final String endpoint = localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_EXPAND;
     final String parameters = "?url=" + url + "&includeDesignations=true&includeDefinition=true";
 
     log.info("  parameters = " + parameters);
@@ -1345,7 +1344,7 @@ public class FhirR4ValueSetExpandTests {
     final String activeID = "ncit_c54459";
     final String url = "http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl?fhir_vs=C54459";
     final String endpoint =
-        localHost + port + fhirVSPath + "/" + activeID + "/" + JpaConstants.OPERATION_EXPAND;
+        localHost + port + fhirVSPath + "/" + activeID + "/" + FhirOperations.OPERATION_EXPAND;
     final String parameters = "?url=" + url + "&includeDefinition=true";
 
     log.info("  parameters = " + parameters);
@@ -1404,7 +1403,7 @@ public class FhirR4ValueSetExpandTests {
     // Arrange
     String content;
     final String url = "http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl?fhir_vs=C54459";
-    final String endpoint = localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_EXPAND;
+    final String endpoint = localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_EXPAND;
     final String parameters = "?url=" + url + "&includeDefinition=true";
 
     log.info("  parameters = " + parameters);
@@ -1461,7 +1460,7 @@ public class FhirR4ValueSetExpandTests {
   @Test
   public void testValueSetExpandWithNCIThesaurusComposeDefinition() throws Exception {
     // Arrange
-    final String endpoint = localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_EXPAND;
+    final String endpoint = localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_EXPAND;
 
     // Create the ValueSet using helper method
     final ValueSet inputValueSet =
@@ -1599,7 +1598,7 @@ public class FhirR4ValueSetExpandTests {
   @Test
   public void testValueSetExpandWithNCIThesaurusFilterParameter() throws Exception {
     // Arrange
-    final String endpoint = localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_EXPAND;
+    final String endpoint = localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_EXPAND;
 
     // Create the ValueSet using helper method
     final ValueSet inputValueSet =
@@ -1712,7 +1711,7 @@ public class FhirR4ValueSetExpandTests {
   @Test
   public void testValueSetExpandWithNCIThesaurusIsaFilterIncludeAndExclude() throws Exception {
     // Arrange
-    final String endpoint = localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_EXPAND;
+    final String endpoint = localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_EXPAND;
 
     // Create the ValueSet with filter-based include, direct includes, and excludes
     final ValueSet inputValueSet =
@@ -1832,7 +1831,7 @@ public class FhirR4ValueSetExpandTests {
   public void testValueSetExpandWithNCIThesaurusGeneralizesFilterIncludeAndExclude()
       throws Exception {
     // Arrange
-    final String endpoint = localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_EXPAND;
+    final String endpoint = localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_EXPAND;
 
     // Create the ValueSet with "generalizes" filter-based include, direct includes, and excludes
     final ValueSet inputValueSet =
@@ -1941,7 +1940,7 @@ public class FhirR4ValueSetExpandTests {
   @Test
   public void testValueSetExpandWithNCIThesaurusInFilterIncludeAndExclude() throws Exception {
     // Arrange
-    final String endpoint = localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_EXPAND;
+    final String endpoint = localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_EXPAND;
 
     // Create the ValueSet with "in" filter-based include, direct includes, and excludes
     final ValueSet inputValueSet =
@@ -2093,7 +2092,7 @@ public class FhirR4ValueSetExpandTests {
   @Test
   public void testValueSetExpandWithNCIThesaurusIncludeAndExclude() throws Exception {
     // Arrange
-    final String endpoint = localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_EXPAND;
+    final String endpoint = localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_EXPAND;
 
     // Create the ValueSet with include and exclude sections
     final ValueSet inputValueSet =
@@ -2223,7 +2222,7 @@ public class FhirR4ValueSetExpandTests {
   @Test
   public void testValueSetExpandWithNCIThesaurusPropertyEqualsFilter() throws Exception {
     // Arrange
-    final String endpoint = localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_EXPAND;
+    final String endpoint = localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_EXPAND;
 
     // Create the ValueSet with property '=' filter3
     final ValueSet inputValueSet =
@@ -2305,7 +2304,7 @@ public class FhirR4ValueSetExpandTests {
   @Test
   public void testValueSetExpandWithNCIThesaurusPropertyExistsTrue() throws Exception {
     // Arrange
-    final String endpoint = localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_EXPAND;
+    final String endpoint = localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_EXPAND;
 
     // Create the ValueSet with property 'exists' filter (value=true)
     final ValueSet inputValueSet =
@@ -2396,7 +2395,7 @@ public class FhirR4ValueSetExpandTests {
   @Test
   public void testValueSetExpandWithNCIThesaurusPropertyExistsFalse() throws Exception {
     // Arrange
-    final String endpoint = localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_EXPAND;
+    final String endpoint = localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_EXPAND;
 
     // Create the ValueSet with property 'exists' filter (value=false)
     final ValueSet inputValueSet =
@@ -2632,7 +2631,7 @@ public class FhirR4ValueSetExpandTests {
   @Test
   public void testValueSetExpandWithNCIThesaurusNotInFilter() throws Exception {
     // Arrange
-    final String endpoint = localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_EXPAND;
+    final String endpoint = localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_EXPAND;
 
     // Create the ValueSet with 'not-in' filter
     final ValueSet inputValueSet =
@@ -2718,7 +2717,7 @@ public class FhirR4ValueSetExpandTests {
   @Test
   public void testValueSetExpandWithNCIThesaurusIsNotAFilter() throws Exception {
     // Arrange
-    final String endpoint = localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_EXPAND;
+    final String endpoint = localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_EXPAND;
 
     // Create the ValueSet with 'is-not-a' filter
     final ValueSet inputValueSet =
@@ -2949,7 +2948,7 @@ public class FhirR4ValueSetExpandTests {
   @Test
   public void testValueSetExpandWithNCIThesaurusExcludeIsAFilter() throws Exception {
     // Arrange
-    final String endpoint = localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_EXPAND;
+    final String endpoint = localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_EXPAND;
 
     // Create the ValueSet with exclude 'is-a' filter
     final ValueSet inputValueSet =
@@ -3039,7 +3038,7 @@ public class FhirR4ValueSetExpandTests {
   @Test
   public void testValueSetExpandWithNCIThesaurusExcludePropertyEqualsFilter() throws Exception {
     // Arrange
-    final String endpoint = localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_EXPAND;
+    final String endpoint = localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_EXPAND;
 
     // Create the ValueSet with exclude property equals filter
     final ValueSet inputValueSet =
@@ -3313,7 +3312,7 @@ public class FhirR4ValueSetExpandTests {
     log.info("Using current NCIt version: {} for R4 include.version test", currentNCItVersion);
 
     final String expandEndpoint =
-        localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_EXPAND;
+        localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_EXPAND;
 
     // Create the ValueSet using current version - should return concepts
     final ValueSet inputValueSet = createNCITestValueSetWithIncludeVersionR4(currentNCItVersion);
@@ -3373,7 +3372,7 @@ public class FhirR4ValueSetExpandTests {
   public void testValueSetExpandWithIncludeVersionDirectConceptsOld() throws Exception {
     // Arrange
     final String expandEndpoint =
-        localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_EXPAND;
+        localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_EXPAND;
     final String oldVersion = "23.03d"; // Old version that shouldn't be available on server
 
     // Create the ValueSet using old version - should return no concepts
@@ -3463,7 +3462,7 @@ public class FhirR4ValueSetExpandTests {
         "Using current NCIt version: {} for R4 include.version filter test", currentNCItVersion);
 
     final String expandEndpoint =
-        localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_EXPAND;
+        localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_EXPAND;
 
     // Create the ValueSet using current version and filters - should return concepts
     final ValueSet inputValueSet =
@@ -3517,7 +3516,7 @@ public class FhirR4ValueSetExpandTests {
   public void testValueSetExpandWithIncludeVersionFilterBasedOld() throws Exception {
     // Arrange
     final String expandEndpoint =
-        localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_EXPAND;
+        localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_EXPAND;
     final String oldVersion = "23.03d"; // Old version that shouldn't be available on server
 
     // Create the ValueSet using old version and filters - should return no concepts
@@ -3670,7 +3669,7 @@ public class FhirR4ValueSetExpandTests {
   public void testValueSetExpandTooCostlyError() throws Exception {
     // Arrange
     final String expandEndpoint =
-        localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_EXPAND;
+        localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_EXPAND;
 
     // Get current NCIt version from server
     final String endpoint =
@@ -3774,7 +3773,7 @@ public class FhirR4ValueSetExpandTests {
   public void testValueSetExpandWithIncludeValueSet() throws Exception {
     // Create a ValueSet that includes another ValueSet by URL
     final String expandEndpoint =
-        localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_EXPAND;
+        localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_EXPAND;
 
     final ValueSet inputValueSet = createNCITestValueSetWithIncludeValueSet();
     final Parameters parameters = new Parameters();
@@ -3827,7 +3826,7 @@ public class FhirR4ValueSetExpandTests {
   public void testValueSetExpandWithIncludeValueSetPaging() throws Exception {
     // Create a ValueSet that includes another ValueSet by URL
     final String expandEndpoint =
-        localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_EXPAND;
+        localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_EXPAND;
 
     final ValueSet inputValueSet = createNCITestValueSetWithIncludeValueSet();
 
@@ -3937,7 +3936,7 @@ public class FhirR4ValueSetExpandTests {
   public void testValueSetExpandWithIncludeValueSetDefinitionsDesignations() throws Exception {
     // Create a ValueSet that includes another ValueSet by URL
     final String expandEndpoint =
-        localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_EXPAND;
+        localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_EXPAND;
 
     final ValueSet inputValueSet = createNCITestValueSetWithIncludeValueSet();
     final Parameters parameters = new Parameters();
@@ -4047,7 +4046,7 @@ public class FhirR4ValueSetExpandTests {
   public void testValueSetExpandWithIncludeValueSetNotFound() throws Exception {
     // Create a ValueSet that includes a non-existent ValueSet by URL
     final String expandEndpoint =
-        localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_EXPAND;
+        localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_EXPAND;
 
     final ValueSet inputValueSet = createNCITestValueSetWithIncludeValueSetNotFound();
     final Parameters parameters = new Parameters();
@@ -4152,7 +4151,7 @@ public class FhirR4ValueSetExpandTests {
   @Test
   public void testValueSetExpandWithExcludeValueSet() throws Exception {
     // Arrange
-    final String endpoint = localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_EXPAND;
+    final String endpoint = localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_EXPAND;
 
     // Create the ValueSet with include.valueSet and exclude.valueSet
     final ValueSet inputValueSet = new ValueSet();
@@ -4235,7 +4234,7 @@ public class FhirR4ValueSetExpandTests {
   @Test
   public void testValueSetExpandWithIncludeAndExcludeValueSet() throws Exception {
     // Arrange
-    final String endpoint = localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_EXPAND;
+    final String endpoint = localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_EXPAND;
     log.info("  parameters = include C54452, exclude C54459");
 
     // Create the ValueSet with include.valueSet C54452 and exclude.valueSet C54459
@@ -4367,7 +4366,7 @@ public class FhirR4ValueSetExpandTests {
   @Test
   public void testValueSetExpandWithValueSetAndPropertyFilterCombination() throws Exception {
     // Arrange
-    final String endpoint = localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_EXPAND;
+    final String endpoint = localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_EXPAND;
 
     final ValueSet inputValueSet = new ValueSet();
     inputValueSet.setId("nci-valueset-property-filter-combination-test");
@@ -4427,7 +4426,7 @@ public class FhirR4ValueSetExpandTests {
   @Test
   public void testValueSetExpandWithExcludeValueSetNotFound() throws Exception {
     // Arrange
-    final String endpoint = localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_EXPAND;
+    final String endpoint = localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_EXPAND;
 
     // Create the ValueSet with exclude.valueSet that doesn't exist
     final ValueSet inputValueSet = new ValueSet();
@@ -4497,7 +4496,7 @@ public class FhirR4ValueSetExpandTests {
     // Arrange
     String content;
     final String url = "http://www.nlm.nih.gov/research/umls/umlssemnet.owl?fhir_vs";
-    final String endpoint = localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_EXPAND;
+    final String endpoint = localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_EXPAND;
     final String parameters = "?url=" + url + "&_sort=code&count=5";
 
     // Act
@@ -4531,7 +4530,7 @@ public class FhirR4ValueSetExpandTests {
     // Arrange
     String content;
     final String url = "http://www.nlm.nih.gov/research/umls/umlssemnet.owl?fhir_vs";
-    final String endpoint = localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_EXPAND;
+    final String endpoint = localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_EXPAND;
     final String parameters = "?url=" + url + "&_sort=-code&count=5";
 
     // Act
@@ -4566,7 +4565,7 @@ public class FhirR4ValueSetExpandTests {
     // Arrange
     String content;
     final String url = "http://www.nlm.nih.gov/research/umls/umlssemnet.owl?fhir_vs";
-    final String endpoint = localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_EXPAND;
+    final String endpoint = localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_EXPAND;
     final String parameters = "?url=" + url + "&_sort=display&count=5";
 
     // Act
@@ -4602,7 +4601,7 @@ public class FhirR4ValueSetExpandTests {
     final String activeID = "umlssemnet_2023aa";
     final String url = "http://www.nlm.nih.gov/research/umls/umlssemnet.owl?fhir_vs";
     final String endpoint =
-        localHost + port + fhirVSPath + "/" + activeID + "/" + JpaConstants.OPERATION_EXPAND;
+        localHost + port + fhirVSPath + "/" + activeID + "/" + FhirOperations.OPERATION_EXPAND;
     final String parameters = "?url=" + url + "&_sort=code&count=5";
 
     // Act
@@ -4635,7 +4634,7 @@ public class FhirR4ValueSetExpandTests {
   public void testValueSetExpandImplicitInvalidSortField() throws Exception {
     // Arrange
     final String url = "http://www.nlm.nih.gov/research/umls/umlssemnet.owl?fhir_vs";
-    final String endpoint = localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_EXPAND;
+    final String endpoint = localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_EXPAND;
     final String parameters = "?url=" + url + "&_sort=invalidField";
 
     // Act
@@ -4659,7 +4658,7 @@ public class FhirR4ValueSetExpandTests {
     final String activeID = "umlssemnet_2023aa";
     final String url = "http://www.nlm.nih.gov/research/umls/umlssemnet.owl?fhir_vs";
     final String endpoint =
-        localHost + port + fhirVSPath + "/" + activeID + "/" + JpaConstants.OPERATION_EXPAND;
+        localHost + port + fhirVSPath + "/" + activeID + "/" + FhirOperations.OPERATION_EXPAND;
     final String parameters = "?url=" + url + "&_sort=invalidField";
 
     // Act
@@ -4681,7 +4680,7 @@ public class FhirR4ValueSetExpandTests {
   public void testValueSetExpandImplicitSystemSortFieldNotSupported() throws Exception {
     // Arrange
     final String url = "http://www.nlm.nih.gov/research/umls/umlssemnet.owl?fhir_vs";
-    final String endpoint = localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_EXPAND;
+    final String endpoint = localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_EXPAND;
     final String parameters = "?url=" + url + "&_sort=system";
 
     // Act
@@ -4701,7 +4700,7 @@ public class FhirR4ValueSetExpandTests {
     // Arrange
     String content;
     final String url = "http://www.nlm.nih.gov/research/umls/umlssemnet.owl?fhir_vs";
-    final String endpoint = localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_EXPAND;
+    final String endpoint = localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_EXPAND;
     final String parameters = "?url=" + url + "&filter=T&_sort=code&count=3";
 
     // Act
@@ -4737,7 +4736,7 @@ public class FhirR4ValueSetExpandTests {
     // Arrange
     String content;
     final String url = "http://www.nlm.nih.gov/research/umls/umlssemnet.owl?fhir_vs";
-    final String endpoint = localHost + port + fhirVSPath + "/" + JpaConstants.OPERATION_EXPAND;
+    final String endpoint = localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_EXPAND;
     final String parameters = "?url=" + url + "&_sort=&count=3";
 
     // Act

@@ -120,14 +120,13 @@ public class VersionControllerTests {
     final String classpath = System.getProperty("java.class.path");
     final String[] classPathValues = classpath.split(File.pathSeparator);
     for (final String cp : classPathValues) {
-      if (cp.contains("org.webjars") && cp.contains("swagger-ui")) {
+      // Match both Gradle cache (org.webjars/swagger-ui/...) and Maven local
+      // (org/webjars/swagger-ui/...) layouts.
+      if (cp.matches(".*org.webjars.swagger-ui.*swagger-ui-[\\d.]+\\.jar$")) {
         if (swaggerUiVersion != null) {
           fail("Unexpected multiple swagger ui versions = " + swaggerUiVersion + ", " + cp);
         }
-        swaggerUiVersion =
-            classpath
-                .replaceFirst(".*org.webjars.*swagger-ui.([\\d\\.]+).*", "$1")
-                .replaceFirst("\\.$", "");
+        swaggerUiVersion = cp.replaceFirst(".*swagger-ui-([\\d.]+)\\.jar$", "$1");
       }
     }
 
