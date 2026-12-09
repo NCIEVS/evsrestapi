@@ -64,11 +64,11 @@ final class HierarchyBehaviorAssertions {
    * the number of expected concepts, and every concept on the page must be one of them, without
    * relying on result order or a fixed NCIt release.
    *
-   * <p>Each concept on the page must have the include's projection. With {@code full}, every
-   * concept other than the target must link toward it: a parent for HasAncestor, a child for
-   * HasDescendant. With {@code *}, it must list the target among its ancestors or descendants. Raw
-   * highlights are cleared by the controller. Empty pages omit {@code concepts} because the
-   * response uses NON_EMPTY serialization.
+   * <p>Each concept on the page must have the include's projection. With {@code summary}, the
+   * target must have synonyms. With {@code full}, every concept other than the target must link
+   * toward it: a parent for HasAncestor, a child for HasDescendant. With {@code *}, it must list
+   * the target among its ancestors or descendants. Raw highlights are cleared by the controller.
+   * Empty pages omit {@code concepts} because the response uses NON_EMPTY serialization.
    *
    * @param mvc the configured MockMvc
    * @param type the node type, {@link #HAS_ANCESTOR} or {@link #HAS_DESCENDANT}

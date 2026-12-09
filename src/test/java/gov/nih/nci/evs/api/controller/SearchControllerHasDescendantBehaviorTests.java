@@ -540,7 +540,8 @@ public class SearchControllerHasDescendantBehaviorTests
   }
 
   /**
-   * Checks that one page holds exactly the matching slice of the full ordered result list.
+   * Checks that one page holds exactly the matching slice of the full ordered result list, and that
+   * the full list holds exactly the expected concepts, so paging also checks what matches.
    *
    * @param fromRecord the requested offset
    * @param pageSize the requested page size
@@ -548,6 +549,7 @@ public class SearchControllerHasDescendantBehaviorTests
    */
   private void assertExpectedSlice(final int fromRecord, final int pageSize) throws Exception {
     final List<String> orderedCodes = fetchOrderedCodes();
+    assertThat(orderedCodes).containsExactlyInAnyOrderElementsOf(fetchExpectedCodes(ANY_LEVEL));
     final int sliceEnd = Math.min(fromRecord + pageSize, orderedCodes.size());
     final List<String> expectedSlice = orderedCodes.subList(fromRecord, sliceEnd);
 
