@@ -14,6 +14,7 @@ import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileReader;
 import java.io.FileWriter;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -466,7 +467,8 @@ public class HierarchyUtils {
       final File file = findPathsAsFile();
       logMemory();
       logger.info("    start build paths map");
-      try (final BufferedReader in = new BufferedReader(new FileReader(file))) {
+      try (final BufferedReader in =
+          new BufferedReader(new FileReader(file, StandardCharsets.UTF_8))) {
         int partCt = 0;
         int pathCt = 0;
         int uniquePathCt = 0;
@@ -597,7 +599,7 @@ public class HierarchyUtils {
     final File file = File.createTempFile("tmp", ".txt");
 
     // Use try-with-resources to ensure the writer closes and flushes data
-    try (BufferedWriter writer = new BufferedWriter(new FileWriter(file))) {
+    try (BufferedWriter writer = new BufferedWriter(new FileWriter(file, StandardCharsets.UTF_8))) {
       final Deque<String> stack = new ArrayDeque<>();
       final List<String> roots = getHierarchyRoots();
       logger.debug("    roots = " + roots.size());

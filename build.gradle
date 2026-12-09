@@ -11,10 +11,7 @@ plugins {
 }
 
 repositories {
-  mavenLocal()
   mavenCentral()
-  maven { url = "https://repo.spring.io/release" }
-  maven { url = "https://repo.spring.io/milestone" }
 }
 
 // Match HAPI FHIR 9.0.0's Spring/Jackson patch baseline until Boot manages these or newer versions.
