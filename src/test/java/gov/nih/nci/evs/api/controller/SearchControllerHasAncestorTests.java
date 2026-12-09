@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -15,9 +16,10 @@ import org.junit.jupiter.api.Test;
  * <p>The tests check what holds as the terminology's data changes: results equal what the REST
  * endpoints return for the same question (the {@code descendantOf} and {@code ancestor} search
  * parameters, a concept's children), a higher {@code maxLevel} never finds fewer, and names find
- * what codes find. The rules on {@code target} and {@code maxLevel} belong to {@code
- * HasHierarchyRelative}, which HasDescendant shares, so they're tested once, here. The node always
- * matches the target itself; to leave a target code out, it's combined with And and Not.
+ * what codes find. The input tests check which {@code target} and {@code maxLevel} values are
+ * accepted, rejected, or match nothing, in the same way as {@link
+ * SearchControllerHasDescendantTests}. The node always matches the target itself; to leave a target
+ * code out, it's combined with And and Not.
  */
 public class SearchControllerHasAncestorTests extends AbstractSearchControllerHierarchyQueryTests {
 
@@ -33,6 +35,15 @@ public class SearchControllerHasAncestorTests extends AbstractSearchControllerHi
   /** A two-word name, which matches no target: a target name matches one word of a name. */
   private static final String MULTI_WORD_TARGET_NAME = "Breast Carcinoma";
 
+  /** The target name capitalized, which matches no target: a target name is lowercase. */
+  private static final String WRONG_CASE_TARGET_NAME = "Breast";
+
+  /** The target code in lowercase, which matches no target: codes are case-sensitive. */
+  private static final String LOWERCASE_TARGET_CODE = TARGET_CODE.toLowerCase(Locale.ROOT);
+
+  /** An empty target, which matches no concept. */
+  private static final String EMPTY_TARGET = "";
+
   /** A code no concept has. */
   private static final String UNKNOWN_TARGET_CODE = "C9999999";
 
@@ -44,6 +55,15 @@ public class SearchControllerHasAncestorTests extends AbstractSearchControllerHi
 
   /** A maxLevel below the smallest allowed. */
   private static final int BELOW_MIN_MAX_LEVEL = 0;
+
+  /**
+   * The largest maxLevel a number can hold. HasAncestor rejects it: one target at this many levels
+   * needs more depth tokens than a query may hold.
+   */
+  private static final int LARGEST_MAX_LEVEL = Integer.MAX_VALUE;
+
+  /** A maxLevel too large to be a whole number the API reads. */
+  private static final long BEYOND_INTEGER_MAX_LEVEL = (long) Integer.MAX_VALUE + 1;
 
   /** No maxLevel: any distance below the target. */
   private static final Integer ANY_LEVEL = null;
@@ -181,6 +201,46 @@ public class SearchControllerHasAncestorTests extends AbstractSearchControllerHi
     assertThat(codes).containsExactlyInAnyOrderElementsOf(ancestorCodes);
   }
 
+  /**
+   * Test HasAncestor without a maxLevel is accepted: maxLevel is optional.
+   *
+   * @throws Exception the exception
+   */
+  @Test
+  public void testHasAncestorWithoutMaxLevelReturnsOk() throws Exception {
+    postQuery(BY_CODE_QUERY).andExpect(status().isOk());
+  }
+
+  /**
+   * Test HasAncestor with maxLevel 2, above the smallest allowed, is accepted.
+   *
+   * @throws Exception the exception
+   */
+  @Test
+  public void testHasAncestorWithMaxLevelAboveMinimumReturnsOk() throws Exception {
+    final String aboveMinimumQuery =
+        getHierarchyQuery(HAS_ANCESTOR, TARGET_CODE, BETWEEN_MAX_LEVEL);
+
+    postQuery(aboveMinimumQuery).andExpect(status().isOk());
+  }
+
+  /**
+   * Test HasAncestor with a null maxLevel returns the same concepts as without one.
+   *
+   * @throws Exception the exception
+   */
+  @Test
+  public void testHasAncestorWithNullMaxLevelReturnsSameConceptsAsOmitted() throws Exception {
+    final String nullMaxLevelQuery =
+        """
+        {"type": "HasAncestor", "target": "C4872", "maxLevel": null}
+        """;
+
+    final List<String> codes = fetchCodes(nullMaxLevelQuery);
+
+    assertThat(codes).containsExactlyInAnyOrderElementsOf(fetchCodes(BY_CODE_QUERY));
+  }
+
   // ---------------------------------------------------------------------------------------------
   // leaving the target out: And with a Not of an Exact on the target code
   // ---------------------------------------------------------------------------------------------
@@ -244,8 +304,81 @@ public class SearchControllerHasAncestorTests extends AbstractSearchControllerHi
     assertThat(codes).isEmpty();
   }
 
+  /**
+   * Test HasAncestor with a target name in the wrong case returns no concepts: a target name is one
+   * lowercase word.
+   *
+   * @throws Exception the exception
+   */
+  @Test
+  public void testHasAncestorWithTargetNameInWrongCaseReturnsNoConcepts() throws Exception {
+    final List<String> codes =
+        fetchCodes(getHierarchyQuery(HAS_ANCESTOR, WRONG_CASE_TARGET_NAME, ANY_LEVEL));
+
+    assertThat(codes).isEmpty();
+  }
+
+  /**
+   * Test HasAncestor with the target code in lowercase returns no concepts: codes are
+   * case-sensitive.
+   *
+   * @throws Exception the exception
+   */
+  @Test
+  public void testHasAncestorWithLowercaseTargetCodeReturnsNoConcepts() throws Exception {
+    final List<String> codes =
+        fetchCodes(getHierarchyQuery(HAS_ANCESTOR, LOWERCASE_TARGET_CODE, ANY_LEVEL));
+
+    assertThat(codes).isEmpty();
+  }
+
+  /**
+   * Test HasAncestor with an empty target returns no concepts.
+   *
+   * @throws Exception the exception
+   */
+  @Test
+  public void testHasAncestorWithEmptyTargetReturnsNoConcepts() throws Exception {
+    final List<String> codes = fetchCodes(getHierarchyQuery(HAS_ANCESTOR, EMPTY_TARGET, ANY_LEVEL));
+
+    assertThat(codes).isEmpty();
+  }
+
+  /**
+   * Test HasAncestor with an unknown target inside an And returns no concepts: the And matches only
+   * what every child matches.
+   *
+   * @throws Exception the exception
+   */
+  @Test
+  public void testHasAncestorWithUnknownTargetInAndReturnsNoConcepts() throws Exception {
+    final String unknownTargetInAndQuery =
+        getLogicalQuery(
+            AND, getHierarchyQuery(HAS_ANCESTOR, UNKNOWN_TARGET_CODE, ANY_LEVEL), TARGET_CODE);
+
+    final List<String> codes = fetchCodes(unknownTargetInAndQuery);
+
+    assertThat(codes).isEmpty();
+  }
+
+  /**
+   * Test HasAncestor with an unknown target inside an Or returns only what the other child matches.
+   *
+   * @throws Exception the exception
+   */
+  @Test
+  public void testHasAncestorWithUnknownTargetInOrReturnsOtherChildMatches() throws Exception {
+    final String unknownTargetInOrQuery =
+        getLogicalQuery(
+            OR, getHierarchyQuery(HAS_ANCESTOR, UNKNOWN_TARGET_CODE, ANY_LEVEL), TARGET_CODE);
+
+    final List<String> codes = fetchCodes(unknownTargetInOrQuery);
+
+    assertThat(codes).containsExactly(TARGET_CODE);
+  }
+
   // ---------------------------------------------------------------------------------------------
-  // maxLevel below 1: 400 naming the field
+  // maxLevel out of range: 400
   // ---------------------------------------------------------------------------------------------
 
   /**
@@ -285,6 +418,48 @@ public class SearchControllerHasAncestorTests extends AbstractSearchControllerHi
         """;
 
     postQuery(nonNumericQuery).andExpect(status().isBadRequest());
+  }
+
+  /**
+   * Test HasAncestor with the largest maxLevel a number can hold is rejected as a bad request: one
+   * target at that many levels needs more depth tokens than a query may hold.
+   *
+   * @throws Exception the exception
+   */
+  @Test
+  public void testHasAncestorWithLargestMaxLevelReturnsBadRequest() throws Exception {
+    final String largestMaxLevelQuery =
+        getHierarchyQuery(HAS_ANCESTOR, TARGET_CODE, LARGEST_MAX_LEVEL);
+
+    postQuery(largestMaxLevelQuery).andExpect(status().isBadRequest());
+  }
+
+  /** Test HasAncestor with the largest maxLevel gets an error naming maxLevel. */
+  @Test
+  public void testHasAncestorWithLargestMaxLevelErrorNamesField() {
+    final String largestMaxLevelQuery =
+        getHierarchyQuery(HAS_ANCESTOR, TARGET_CODE, LARGEST_MAX_LEVEL);
+
+    final String message =
+        getErrorMessage(exchangeQuery(largestMaxLevelQuery, FIRST_RECORD, SMALL_PAGE_SIZE));
+
+    assertThat(message).contains("maxLevel");
+  }
+
+  /**
+   * Test HasAncestor with a maxLevel too large to be a whole number the API reads is rejected as a
+   * bad request.
+   *
+   * @throws Exception the exception
+   */
+  @Test
+  public void testHasAncestorWithMaxLevelBeyondIntegerRangeReturnsBadRequest() throws Exception {
+    final String beyondRangeQuery =
+        "{\"type\": \"HasAncestor\", \"target\": \"C4872\", \"maxLevel\": "
+            + BEYOND_INTEGER_MAX_LEVEL
+            + "}";
+
+    postQuery(beyondRangeQuery).andExpect(status().isBadRequest());
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -361,6 +536,22 @@ public class SearchControllerHasAncestorTests extends AbstractSearchControllerHi
         """;
 
     postQuery(targetAsQueryQuery).andExpect(status().isBadRequest());
+  }
+
+  /**
+   * Test HasAncestor with the target given as a list instead of a name or code is rejected as a bad
+   * request.
+   *
+   * @throws Exception the exception
+   */
+  @Test
+  public void testHasAncestorWithTargetGivenAsListReturnsBadRequest() throws Exception {
+    final String targetAsListQuery =
+        """
+        {"type": "HasAncestor", "target": ["C12971"]}
+        """;
+
+    postQuery(targetAsListQuery).andExpect(status().isBadRequest());
   }
 
   /**
