@@ -309,6 +309,13 @@ and `...testTypeaheadEndpointHighlightsIncludeReturnsHighlights` pin this.
 
 ## Relationships
 
+The query endpoint requires `HasAssociation.association` to be nonblank and to equal an association
+code or name returned by the selected terminology's metadata. Unknown association types, including
+role codes used as associations, return HTTP 400. The target remains optional: an existing or
+nonexistent concept target is accepted. Omitted, null, empty and whitespace-only targets are
+also accepted. These are standalone input-validation tests; node behavior
+inside logical or set operators remains outside the current test scope.
+
 **Roles and associations share one node.** A concept's `roles` and `associations` are both lists of
 entries pairing a type (name and code) with a related concept's code and name, so `HasRelationship` searches
 either. It's abstract: each subclass says which list it searches by overriding

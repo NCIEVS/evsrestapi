@@ -11,6 +11,7 @@ import gov.nih.nci.evs.api.model.Terminology;
 import gov.nih.nci.evs.api.util.TerminologyUtils;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.opensearch.data.client.orhlc.NativeSearchQueryBuilder;
 import org.opensearch.data.core.OpenSearchOperations;
 import org.opensearch.index.query.QueryBuilder;
@@ -119,6 +120,12 @@ public abstract class EvsQuery {
   @JsonIgnore
   public int getDepth() {
     return LEAF_DEPTH;
+  }
+
+  /** Returns the explicitly requested association types that require terminology validation. */
+  @JsonIgnore
+  public Set<String> getAssociationTypes() {
+    return Set.of();
   }
 
   /**
