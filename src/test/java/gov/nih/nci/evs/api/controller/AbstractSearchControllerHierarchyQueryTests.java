@@ -9,6 +9,7 @@ import gov.nih.nci.evs.api.model.ConceptMinimal;
 import gov.nih.nci.evs.api.model.ConceptResultList;
 import gov.nih.nci.evs.api.model.Path;
 import gov.nih.nci.evs.api.util.ThreadLocalMapper;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -144,6 +145,34 @@ public abstract class AbstractSearchControllerHierarchyQueryTests
   }
 
   /**
+   * Fetches a concept and every concept below it within {@code maxLevel} levels, by shortest
+   * distance, walking the REST children endpoint.
+   *
+   * @param code the concept code
+   * @param maxLevel the maximum distance, or null for any distance
+   * @return the concept's code and the codes below it
+   * @throws Exception the exception
+   */
+  protected Set<String> fetchCodesBelow(final String code, final Integer maxLevel)
+      throws Exception {
+    return fetchCodesWithin(code, maxLevel, this::fetchChildCodes);
+  }
+
+  /**
+   * Fetches a concept and every concept above it within {@code maxLevel} levels, by shortest
+   * distance, walking the REST parents endpoint.
+   *
+   * @param code the concept code
+   * @param maxLevel the maximum distance, or null for any distance
+   * @return the concept's code and the codes above it
+   * @throws Exception the exception
+   */
+  protected Set<String> fetchCodesAbove(final String code, final Integer maxLevel)
+      throws Exception {
+    return fetchCodesWithin(code, maxLevel, this::fetchParentCodes);
+  }
+
+  /**
    * Fetches every concept on a concept's paths to the root, including the concept itself.
    *
    * @param code the concept code
@@ -162,6 +191,58 @@ public abstract class AbstractSearchControllerHierarchyQueryTests
             .collect(Collectors.toSet());
     pathCodes.add(code);
     return pathCodes;
+  }
+
+  /**
+   * Fetches a concept and its relatives within {@code maxLevel} levels, one level at a time, so
+   * each relative is reached by its shortest distance.
+   *
+   * @param code the concept code
+   * @param maxLevel the maximum distance, or null for any distance
+   * @param relativesFetcher fetches one concept's direct relatives, e.g. its children
+   * @return the concept's code and its relatives' codes
+   * @throws Exception the exception
+   */
+  private static Set<String> fetchCodesWithin(
+      final String code, final Integer maxLevel, final RelativesFetcher relativesFetcher)
+      throws Exception {
+    final Set<String> codes = new HashSet<>(Set.of(code));
+    Set<String> levelCodes = Set.of(code);
+    int level = 0;
+    while (!levelCodes.isEmpty()) {
+      final boolean isAtMaxLevel = maxLevel != null && level >= maxLevel;
+      if (isAtMaxLevel) {
+        break;
+      }
+
+      final Set<String> nextLevelCodes = new HashSet<>();
+      for (final String levelCode : levelCodes) {
+        for (final String relativeCode : relativesFetcher.fetch(levelCode)) {
+          final boolean isNewRelative = codes.add(relativeCode);
+          if (isNewRelative) {
+            nextLevelCodes.add(relativeCode);
+          }
+        }
+      }
+      levelCodes = nextLevelCodes;
+      level++;
+    }
+
+    return codes;
+  }
+
+  /** Fetches one concept's direct relatives, e.g. its children, as codes. */
+  @FunctionalInterface
+  private interface RelativesFetcher {
+
+    /**
+     * Fetches the codes of a concept's direct relatives.
+     *
+     * @param code the concept code
+     * @return the relatives' codes
+     * @throws Exception the exception
+     */
+    Set<String> fetch(String code) throws Exception;
   }
 
   /**
