@@ -41,12 +41,6 @@ public abstract class AbstractSearchControllerHierarchyQueryTests
   /** The include value that returns each concept's code and name only. */
   private static final String REST_MINIMAL_INCLUDE = "minimal";
 
-  /** The logical node that matches what every child matches. */
-  protected static final String AND = "And";
-
-  /** The logical node that matches what any child matches. */
-  protected static final String OR = "Or";
-
   /**
    * Returns a hierarchy query as JSON.
    *
@@ -60,43 +54,6 @@ public abstract class AbstractSearchControllerHierarchyQueryTests
     final boolean hasMaxLevel = maxLevel != null;
     final String maxLevelField = hasMaxLevel ? ", \"maxLevel\": " + maxLevel : "";
     return "{\"type\": \"" + type + "\", \"target\": \"" + target + "\"" + maxLevelField + "}";
-  }
-
-  /**
-   * Returns a query as JSON that leaves one concept out of another query's matches: an And of the
-   * query and a Not of an Exact on the code. The hierarchy nodes match their target too, so this is
-   * how to ask for only the concepts below or above a target code.
-   *
-   * @param queryJson the query as JSON
-   * @param code the code of the concept to leave out
-   * @return the query JSON
-   */
-  protected static String getWithoutConceptQuery(final String queryJson, final String code) {
-    return "{\"type\": \"And\", \"children\": ["
-        + queryJson
-        + ", {\"type\": \"Not\", \"child\": {\"type\": \"Exact\", \"term\": \""
-        + code
-        + "\"}}]}";
-  }
-
-  /**
-   * Returns a query as JSON that combines another query with an Exact on one code, in an And or an
-   * Or.
-   *
-   * @param logicalType the logical node type, {@link #AND} or {@link #OR}
-   * @param queryJson the query as JSON
-   * @param code the code the Exact matches
-   * @return the query JSON
-   */
-  protected static String getLogicalQuery(
-      final String logicalType, final String queryJson, final String code) {
-    return "{\"type\": \""
-        + logicalType
-        + "\", \"children\": ["
-        + queryJson
-        + ", {\"type\": \"Exact\", \"term\": \""
-        + code
-        + "\"}]}";
   }
 
   /**

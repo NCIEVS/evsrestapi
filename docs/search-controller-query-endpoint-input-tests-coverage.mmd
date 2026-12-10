@@ -2,8 +2,9 @@
 %% Scope is limited to the HasRole, HasAncestor and HasDescendant node fields (type, role, target, maxLevel, unknown fields).
 %% Other endpoint parameters, headers and node types are out of scope for this map.
 %% Application context path is configurable; /api/v1 is the tested prefix.
+%% Scope: standalone query nodes only; node behavior inside logical or set operators is deferred.
 %% This is a source coverage map of validation tests: returned-data/matching/composition tests are not credited.
-%% N = body followed by zero or more (.children[*] | .child) edges.
+%% N = the top-level body node; nested node validation is deferred.
 %% Unknown targets are not rejected: a hierarchy target that matches no concept returns 200 with no concepts.
 %% Sources below are relative to src/main/java/gov/nih/nci/evs/api unless a test class is named.
 %% Case evidence X.n maps to concrete node X_Cn (or X_Cn_k when split into independent inputs).
@@ -61,12 +62,6 @@ flowchart LR
   ROLE_C4_3 --> ROLE_C4_3_T1["✓ explicit<br/>SearchControllerHasRoleTests:<br/>testHasRoleWithAssociationCodeReturnsBadRequest"]
   ROLE_D2 --> ROLE_C5["unknown role error names role and allowed codes/names"]
   ROLE_C5 --> ROLE_C5_T1["✓ explicit<br/>SearchControllerHasRoleTests:<br/>testHasRoleWithUnknownRoleErrorNamesRoleAndListsRoles"]
-  ROLE_D2 --> ROLE_C6["unknown role inside And → 400"]
-  ROLE_C6 --> ROLE_C6_T1["✓ explicit<br/>SearchControllerHasRoleTests:<br/>testHasRoleWithUnknownRoleInAndReturnsBadRequest"]
-  ROLE_D2 --> ROLE_C7_1["Unknown role inside Or → 400"]
-  ROLE_C7_1 --> ROLE_C7_1_T1["✓ explicit<br/>SearchControllerHasRoleTests:<br/>testHasRoleWithUnknownRoleInOrReturnsBadRequest"]
-  ROLE_D2 --> ROLE_C7_2["Unknown role inside Not → 400"]
-  ROLE_C7_2 --> ROLE_C7_2_T1["✓ explicit<br/>SearchControllerHasRoleTests:<br/>testHasRoleWithUnknownRoleInNotReturnsBadRequest"]
 
   %% TARGET: parameter → domain predicate → concrete case → test
   E --> TARGET["N.target : String; binding default null<br/>required: HasAncestor / HasDescendant<br/>optional: HasRole<br/>hierarchy ⇒ target ≠ null"]
@@ -108,12 +103,6 @@ flowchart LR
   TARGET_D6 --> TARGET_C15["HasAncestor / HasDescendant multi-word name → 200, no concepts"]
   TARGET_C15 --> TARGET_C15_T1["✓ explicit<br/>SearchControllerHasAncestorTests:<br/>testHasAncestorWithMultiWordTargetNameReturnsNoConcepts"]
   TARGET_C15 --> TARGET_C15_T2["✓ explicit<br/>SearchControllerHasDescendantTests:<br/>testHasDescendantWithMultiWordTargetNameReturnsNoConcepts"]
-  TARGET_D6 --> TARGET_C16["HasAncestor / HasDescendant unknown target inside And → 200, no concepts"]
-  TARGET_C16 --> TARGET_C16_T1["✓ explicit<br/>SearchControllerHasAncestorTests:<br/>testHasAncestorWithUnknownTargetInAndReturnsNoConcepts"]
-  TARGET_C16 --> TARGET_C16_T2["✓ explicit<br/>SearchControllerHasDescendantTests:<br/>testHasDescendantWithUnknownTargetInAndReturnsNoConcepts"]
-  TARGET_D6 --> TARGET_C17["HasAncestor / HasDescendant unknown target inside Or → 200, other child's concepts"]
-  TARGET_C17 --> TARGET_C17_T1["✓ explicit<br/>SearchControllerHasAncestorTests:<br/>testHasAncestorWithUnknownTargetInOrReturnsOtherChildMatches"]
-  TARGET_C17 --> TARGET_C17_T2["✓ explicit<br/>SearchControllerHasDescendantTests:<br/>testHasDescendantWithUnknownTargetInOrReturnsOtherChildMatches"]
 
   %% ML: parameter → domain predicate → concrete case → test
   E --> ML["N.maxLevel : Integer; default null<br/>HasAncestor / HasDescendant<br/>MIN_MAX_LEVEL=1<br/>maxLevel = null ∨ maxLevel ≥ MIN_MAX_LEVEL"]
@@ -153,10 +142,10 @@ flowchart LR
   classDef unhappy fill:#FAECE7,stroke:#993C1D,color:#712B13;
   class ML_C2,ML_C2_T1,ML_C3,ML_C3_T2,ML_C3_T3,ML_C4_1,ML_C4_1_T2,ML_C4_1_T3,ML_C4_2,ML_C4_2_T2,ML_C4_2_T3,ML_C5_T4,ML_D2,ML_D3,NT_C11,NT_C11_T1,NT_C12,NT_C12_T1 happy;
   class NT_C13,NT_C13_T1,NT_D1,ROLE_C1,ROLE_C1_T1,ROLE_C2,ROLE_C2_T1,ROLE_D1,TARGET_C1,TARGET_C11,TARGET_C11_T1,TARGET_C11_T2,TARGET_C11_T3,TARGET_C12,TARGET_C12_T1,TARGET_C12_T2,TARGET_C13,TARGET_C13_T1 happy;
-  class TARGET_C13_T2,TARGET_C14,TARGET_C14_T1,TARGET_C14_T2,TARGET_C15,TARGET_C15_T1,TARGET_C15_T2,TARGET_C16,TARGET_C16_T1,TARGET_C16_T2,TARGET_C17,TARGET_C17_T1,TARGET_C17_T2,TARGET_C1_T1,TARGET_D1,TARGET_D6 happy;
+  class TARGET_C13_T2,TARGET_C14,TARGET_C14_T1,TARGET_C14_T2,TARGET_C15,TARGET_C15_T1,TARGET_C15_T2,TARGET_C1_T1,TARGET_D1,TARGET_D6 happy;
   class B_C4_1,B_C4_1_T1,B_C4_1_T2,B_C4_1_T3,B_D2,ML_C1,ML_C1_T2,ML_C1_T3,ML_C1_T4,ML_C1_T5,ML_C5_T2,ML_C5_T3,ML_C6,ML_C6_T1,ML_C6_T2,ML_C7,ML_C7_T1,ML_C7_T2 unhappy;
   class ML_D1,ML_D5,NT_C17,NT_C17_T1,NT_C17_T2,NT_C17_T3,NT_D2,ROLE_C3_1,ROLE_C3_1_T1,ROLE_C3_2,ROLE_C3_2_T1,ROLE_C4_1,ROLE_C4_1_T1,ROLE_C4_2,ROLE_C4_2_T1,ROLE_C4_3,ROLE_C4_3_T1,ROLE_C5 unhappy;
-  class ROLE_C5_T1,ROLE_C6,ROLE_C6_T1,ROLE_C7_1,ROLE_C7_1_T1,ROLE_C7_2,ROLE_C7_2_T1,ROLE_D2,TARGET_C10,TARGET_C10_T1,TARGET_C10_T2,TARGET_C3,TARGET_C3_T1,TARGET_C4_1,TARGET_C4_1_T2,TARGET_C4_1_T3,TARGET_C4_1_T4,TARGET_C4_1_T5 unhappy;
+  class ROLE_C5_T1,ROLE_D2,TARGET_C10,TARGET_C10_T1,TARGET_C10_T2,TARGET_C3,TARGET_C3_T1,TARGET_C4_1,TARGET_C4_1_T2,TARGET_C4_1_T3,TARGET_C4_1_T4,TARGET_C4_1_T5 unhappy;
   class TARGET_C4_2,TARGET_C4_2_T2,TARGET_C4_2_T3,TARGET_C9,TARGET_C9_T1,TARGET_C9_T2,TARGET_D2,TARGET_D3 unhappy;
 
 %% Canonical input inventory
@@ -195,8 +184,6 @@ flowchart LR
 %% ROLE.3 ✓ | QRole: testHasRoleWithoutRoleReturnsBadRequest; testHasRoleWithNullRoleReturnsBadRequest
 %% ROLE.4 ✓ | QRole: testHasRoleWithUnknownRoleReturnsBadRequest; testHasRoleWithRoleNameInWrongCaseReturnsBadRequest; testHasRoleWithAssociationCodeReturnsBadRequest
 %% ROLE.5 ✓ | QRole: testHasRoleWithUnknownRoleErrorNamesRoleAndListsRoles
-%% ROLE.6 ✓ | QRole: testHasRoleWithUnknownRoleInAndReturnsBadRequest
-%% ROLE.7 ✓ | QRole: testHasRoleWithUnknownRoleInOrReturnsBadRequest; testHasRoleWithUnknownRoleInNotReturnsBadRequest
 %% TARGET: HasRelationship.java:66,145-154; HasHierarchyRelative.java:84
 %% TARGET.1 ✓ | SAMPLE [HasAncestor, HasDescendant, HasRole]
 %% TARGET.3 ✓ | QRole: testHasRoleWithTargetGivenAsQueryReturnsBadRequest
@@ -209,8 +196,6 @@ flowchart LR
 %% TARGET.13 ✓ | QAnc: testHasAncestorWithTargetNameInWrongCaseReturnsNoConcepts; QDesc: testHasDescendantWithTargetNameInWrongCaseReturnsNoConcepts
 %% TARGET.14 ✓ | QAnc: testHasAncestorWithLowercaseTargetCodeReturnsNoConcepts; QDesc: testHasDescendantWithLowercaseTargetCodeReturnsNoConcepts
 %% TARGET.15 ✓ | QAnc: testHasAncestorWithMultiWordTargetNameReturnsNoConcepts; QDesc: testHasDescendantWithMultiWordTargetNameReturnsNoConcepts
-%% TARGET.16 ✓ | QAnc: testHasAncestorWithUnknownTargetInAndReturnsNoConcepts; QDesc: testHasDescendantWithUnknownTargetInAndReturnsNoConcepts
-%% TARGET.17 ✓ | QAnc: testHasAncestorWithUnknownTargetInOrReturnsOtherChildMatches; QDesc: testHasDescendantWithUnknownTargetInOrReturnsOtherChildMatches
 %% ML: HasHierarchyRelative.java:59,84-88; HTTP setter bypasses constructor guard but bean @Min applies
 %% ML.1 ✓ | QAnc: testHasAncestorWithMaxLevelBelowMinimumReturnsBadRequest; testHasAncestorWithMaxLevelBelowMinimumErrorNamesField; QDesc: testHasDescendantWithMaxLevelBelowMinimumReturnsBadRequest; testHasDescendantWithMaxLevelBelowMinimumErrorNamesField
 %% ML.2 ✓ | SAMPLE [HasAncestor, HasDescendant]

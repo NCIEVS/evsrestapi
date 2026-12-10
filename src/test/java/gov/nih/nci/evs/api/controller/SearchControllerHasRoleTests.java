@@ -160,50 +160,6 @@ public class SearchControllerHasRoleTests extends AbstractSearchControllerQueryT
     assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
   }
 
-  /**
-   * Test an unknown role inside an And is rejected too: logical nodes check their children's roles.
-   */
-  @Test
-  public void testHasRoleWithUnknownRoleInAndReturnsBadRequest() {
-    final String unknownRoleInAndQuery =
-        "{\"type\": \"And\", \"children\": [" + getHasRoleQuery(UNKNOWN_ROLE_CODE, null) + "]}";
-
-    final ResponseEntity<String> response =
-        exchangeQuery(SEARCHED_TERMINOLOGY, unknownRoleInAndQuery, FIRST_RECORD, SMALL_PAGE_SIZE);
-
-    assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-  }
-
-  /**
-   * Test an unknown role inside an Or is rejected too, even though the Or could match without it.
-   */
-  @Test
-  public void testHasRoleWithUnknownRoleInOrReturnsBadRequest() {
-    final String unknownRoleInOrQuery =
-        "{\"type\": \"Or\", \"children\": ["
-            + getHasRoleQuery(UNKNOWN_ROLE_CODE, null)
-            + ", "
-            + BY_CODE_QUERY
-            + "]}";
-
-    final ResponseEntity<String> response =
-        exchangeQuery(SEARCHED_TERMINOLOGY, unknownRoleInOrQuery, FIRST_RECORD, SMALL_PAGE_SIZE);
-
-    assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-  }
-
-  /** Test an unknown role inside a Not is rejected too. */
-  @Test
-  public void testHasRoleWithUnknownRoleInNotReturnsBadRequest() {
-    final String unknownRoleInNotQuery =
-        "{\"type\": \"Not\", \"child\": " + getHasRoleQuery(UNKNOWN_ROLE_CODE, null) + "}";
-
-    final ResponseEntity<String> response =
-        exchangeQuery(SEARCHED_TERMINOLOGY, unknownRoleInNotQuery, FIRST_RECORD, SMALL_PAGE_SIZE);
-
-    assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-  }
-
   // ---------------------------------------------------------------------------------------------
   // Rejected
   // ---------------------------------------------------------------------------------------------

@@ -134,45 +134,6 @@ public class SearchControllerHasDescendantTests
   }
 
   /**
-   * Test HasDescendant with maxLevel 1, leaving the target out with And and Not, returns exactly
-   * the target's parents. With maxLevel the node looks the target's paths up.
-   *
-   * @throws Exception the exception
-   */
-  @Test
-  public void testHasDescendantWithMaxLevelOneWithoutTargetReturnsParents() throws Exception {
-    final String parentsQuery =
-        getWithoutConceptQuery(
-            getHierarchyQuery(HAS_DESCENDANT, POLYHIERARCHY_TARGET_CODE, MIN_MAX_LEVEL),
-            POLYHIERARCHY_TARGET_CODE);
-
-    final List<String> codes = fetchCodes(parentsQuery);
-
-    assertThat(codes)
-        .containsExactlyInAnyOrderElementsOf(fetchParentCodes(POLYHIERARCHY_TARGET_CODE));
-  }
-
-  /**
-   * Test HasDescendant with no maxLevel, leaving the target out with And and Not, returns the
-   * concepts on the target's paths to the root, not counting the target. Without maxLevel the node
-   * queries the stored descendants.
-   *
-   * @throws Exception the exception
-   */
-  @Test
-  public void testHasDescendantWithoutTargetReturnsPathConceptsWithoutTarget() throws Exception {
-    final Set<String> pathCodesWithoutTarget = fetchPathCodes(TARGET_CODE);
-    pathCodesWithoutTarget.remove(TARGET_CODE);
-
-    final List<String> codes =
-        fetchCodes(
-            getWithoutConceptQuery(
-                getHierarchyQuery(HAS_DESCENDANT, TARGET_CODE, ANY_LEVEL), TARGET_CODE));
-
-    assertThat(codes).containsExactlyInAnyOrderElementsOf(pathCodesWithoutTarget);
-  }
-
-  /**
    * Test HasDescendant with a higher maxLevel returns every concept found with a lower one:
    * maxLevel 1 within maxLevel 2, within any distance.
    *
@@ -348,40 +309,6 @@ public class SearchControllerHasDescendantTests
         fetchCodes(getHierarchyQuery(HAS_DESCENDANT, EMPTY_TARGET, ANY_LEVEL));
 
     assertThat(codes).isEmpty();
-  }
-
-  /**
-   * Test HasDescendant with an unknown target inside an And returns no concepts: the And matches
-   * only what every child matches.
-   *
-   * @throws Exception the exception
-   */
-  @Test
-  public void testHasDescendantWithUnknownTargetInAndReturnsNoConcepts() throws Exception {
-    final String unknownTargetInAndQuery =
-        getLogicalQuery(
-            AND, getHierarchyQuery(HAS_DESCENDANT, UNKNOWN_TARGET_CODE, ANY_LEVEL), TARGET_CODE);
-
-    final List<String> codes = fetchCodes(unknownTargetInAndQuery);
-
-    assertThat(codes).isEmpty();
-  }
-
-  /**
-   * Test HasDescendant with an unknown target inside an Or returns only what the other child
-   * matches.
-   *
-   * @throws Exception the exception
-   */
-  @Test
-  public void testHasDescendantWithUnknownTargetInOrReturnsOtherChildMatches() throws Exception {
-    final String unknownTargetInOrQuery =
-        getLogicalQuery(
-            OR, getHierarchyQuery(HAS_DESCENDANT, UNKNOWN_TARGET_CODE, ANY_LEVEL), TARGET_CODE);
-
-    final List<String> codes = fetchCodes(unknownTargetInOrQuery);
-
-    assertThat(codes).containsExactly(TARGET_CODE);
   }
 
   // ---------------------------------------------------------------------------------------------

@@ -16,12 +16,10 @@ import org.springframework.test.web.servlet.ResultActions;
 /** Tests paging through the query endpoint's matches with fromRecord and pageSize. */
 public class SearchControllerQueryPagingTests extends AbstractSearchControllerQueryTests {
 
-  /** The four children of Breast, a query with a few matches to page through. */
-  private static final String BREAST_CHILDREN_QUERY =
+  /** Breast and its four children, a standalone query with a few matches to page through. */
+  private static final String BREAST_AND_CHILDREN_QUERY =
       """
-      {"type": "And", "children": [
-        {"type": "HasAncestor", "target": "C12971", "maxLevel": 1},
-        {"type": "Not", "child": {"type": "Exact", "term": "C12971"}}]}
+      {"type": "HasAncestor", "target": "C12971", "maxLevel": 1}
       """;
 
   /** Every descendant of Disease, Disorder or Finding (C7057), a query with many matches. */
@@ -93,8 +91,8 @@ public class SearchControllerQueryPagingTests extends AbstractSearchControllerQu
   // ---------------------------------------------------------------------------------------------
 
   /**
-   * Test a page from a record returns the matches at those positions: records 1-2 of the four
-   * children of Breast are the second and third of all the matches.
+   * Test a page from a record returns the matches at those positions: records 1-2 of Breast and its
+   * children are the second and third of all the matches.
    *
    * @throws Exception the exception
    */
@@ -103,8 +101,9 @@ public class SearchControllerQueryPagingTests extends AbstractSearchControllerQu
     final int fromRecord = 1;
     final int pageSize = 2;
 
-    final List<String> allCodes = fetchCodes(BREAST_CHILDREN_QUERY);
-    final List<String> pageCodes = fetchCodesOnPage(BREAST_CHILDREN_QUERY, fromRecord, pageSize);
+    final List<String> allCodes = fetchCodes(BREAST_AND_CHILDREN_QUERY);
+    final List<String> pageCodes =
+        fetchCodesOnPage(BREAST_AND_CHILDREN_QUERY, fromRecord, pageSize);
 
     assertThat(pageCodes).isEqualTo(allCodes.subList(fromRecord, fromRecord + pageSize));
   }
@@ -116,12 +115,12 @@ public class SearchControllerQueryPagingTests extends AbstractSearchControllerQu
    */
   @Test
   public void testPageFromRecordPastLastMatchReturnsNoConcepts() throws Exception {
-    final int pastLastMatch = BREAST_CHILDREN.size();
+    final int pastLastMatch = fetchCodes(BREAST_AND_CHILDREN_QUERY).size();
 
-    final ConceptResultList results = fetchPage(BREAST_CHILDREN_QUERY, pastLastMatch, 10);
+    final ConceptResultList results = fetchPage(BREAST_AND_CHILDREN_QUERY, pastLastMatch, 10);
 
     assertThat(results.getConcepts()).isEmpty();
-    assertThat(results.getTotal()).isEqualTo(BREAST_CHILDREN.size());
+    assertThat(results.getTotal()).isEqualTo(pastLastMatch);
   }
 
   /**
@@ -154,7 +153,7 @@ public class SearchControllerQueryPagingTests extends AbstractSearchControllerQu
             post(QUERY_URL, TERMINOLOGY)
                 .param("pageSize", String.valueOf(PAGE_OF_TEN))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(BREAST_CHILDREN_QUERY))
+                .content(BREAST_AND_CHILDREN_QUERY))
         .andExpect(status().isOk());
   }
 
@@ -166,7 +165,9 @@ public class SearchControllerQueryPagingTests extends AbstractSearchControllerQu
   @Test
   public void testFromRecordAtMinimumReturnsOk() throws Exception {
     postQueryPage(
-            BREAST_CHILDREN_QUERY, SearchCriteriaWithoutTerminology.MIN_FROM_RECORD, PAGE_OF_TEN)
+            BREAST_AND_CHILDREN_QUERY,
+            SearchCriteriaWithoutTerminology.MIN_FROM_RECORD,
+            PAGE_OF_TEN)
         .andExpect(status().isOk());
   }
 
@@ -179,7 +180,8 @@ public class SearchControllerQueryPagingTests extends AbstractSearchControllerQu
   public void testFromRecordAboveMinimumReturnsOk() throws Exception {
     final int typicalFromRecord = 20;
 
-    postQueryPage(BREAST_CHILDREN_QUERY, typicalFromRecord, PAGE_OF_TEN).andExpect(status().isOk());
+    postQueryPage(BREAST_AND_CHILDREN_QUERY, typicalFromRecord, PAGE_OF_TEN)
+        .andExpect(status().isOk());
   }
 
   /**
@@ -189,7 +191,7 @@ public class SearchControllerQueryPagingTests extends AbstractSearchControllerQu
    */
   @Test
   public void testNegativeFromRecordReturnsBadRequest() throws Exception {
-    postQueryPage(BREAST_CHILDREN_QUERY, -1, 10).andExpect(status().isBadRequest());
+    postQueryPage(BREAST_AND_CHILDREN_QUERY, -1, 10).andExpect(status().isBadRequest());
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -208,7 +210,7 @@ public class SearchControllerQueryPagingTests extends AbstractSearchControllerQu
                 .param(
                     "fromRecord", String.valueOf(SearchCriteriaWithoutTerminology.MIN_FROM_RECORD))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(BREAST_CHILDREN_QUERY))
+                .content(BREAST_AND_CHILDREN_QUERY))
         .andExpect(status().isOk());
   }
 
@@ -219,7 +221,7 @@ public class SearchControllerQueryPagingTests extends AbstractSearchControllerQu
    */
   @Test
   public void testPageSizeAtMinimumReturnsOk() throws Exception {
-    postQueryPage(BREAST_CHILDREN_QUERY, 0, SearchCriteriaWithoutTerminology.MIN_PAGE_SIZE)
+    postQueryPage(BREAST_AND_CHILDREN_QUERY, 0, SearchCriteriaWithoutTerminology.MIN_PAGE_SIZE)
         .andExpect(status().isOk());
   }
 
@@ -230,7 +232,7 @@ public class SearchControllerQueryPagingTests extends AbstractSearchControllerQu
    */
   @Test
   public void testPageSizeAtMaximumReturnsOk() throws Exception {
-    postQueryPage(BREAST_CHILDREN_QUERY, 0, SearchCriteriaWithoutTerminology.MAX_PAGE_SIZE)
+    postQueryPage(BREAST_AND_CHILDREN_QUERY, 0, SearchCriteriaWithoutTerminology.MAX_PAGE_SIZE)
         .andExpect(status().isOk());
   }
 
@@ -243,7 +245,7 @@ public class SearchControllerQueryPagingTests extends AbstractSearchControllerQu
   public void testPageSizeBetweenMinimumAndMaximumReturnsOk() throws Exception {
     final int typicalPageSize = 50;
 
-    postQueryPage(BREAST_CHILDREN_QUERY, 0, typicalPageSize).andExpect(status().isOk());
+    postQueryPage(BREAST_AND_CHILDREN_QUERY, 0, typicalPageSize).andExpect(status().isOk());
   }
 
   /**
@@ -255,7 +257,7 @@ public class SearchControllerQueryPagingTests extends AbstractSearchControllerQu
   public void testPageSizeBelowMinimumReturnsBadRequest() throws Exception {
     final int pageSizeBelowMinimum = SearchCriteriaWithoutTerminology.MIN_PAGE_SIZE - 1;
 
-    postQueryPage(BREAST_CHILDREN_QUERY, 0, pageSizeBelowMinimum)
+    postQueryPage(BREAST_AND_CHILDREN_QUERY, 0, pageSizeBelowMinimum)
         .andExpect(status().isBadRequest());
   }
 
@@ -268,7 +270,7 @@ public class SearchControllerQueryPagingTests extends AbstractSearchControllerQu
   public void testPageSizeAboveMaximumReturnsBadRequest() throws Exception {
     final int pageSizeAboveMaximum = SearchCriteriaWithoutTerminology.MAX_PAGE_SIZE + 1;
 
-    postQueryPage(BREAST_CHILDREN_QUERY, 0, pageSizeAboveMaximum)
+    postQueryPage(BREAST_AND_CHILDREN_QUERY, 0, pageSizeAboveMaximum)
         .andExpect(status().isBadRequest());
   }
 }

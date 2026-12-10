@@ -3,7 +3,6 @@ package gov.nih.nci.evs.api.controller;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -18,8 +17,7 @@ import org.junit.jupiter.api.Test;
  * parameters, a concept's children), a higher {@code maxLevel} never finds fewer, and names find
  * what codes find. The input tests check which {@code target} and {@code maxLevel} values are
  * accepted, rejected, or match nothing, in the same way as {@link
- * SearchControllerHasDescendantTests}. The node always matches the target itself; to leave a target
- * code out, it's combined with And and Not.
+ * SearchControllerHasDescendantTests}. The node always matches the target itself.
  */
 public class SearchControllerHasAncestorTests extends AbstractSearchControllerHierarchyQueryTests {
 
@@ -84,10 +82,6 @@ public class SearchControllerHasAncestorTests extends AbstractSearchControllerHi
   private static final String BY_CODE_QUERY =
       getHierarchyQuery(HAS_ANCESTOR, TARGET_CODE, ANY_LEVEL);
 
-  /** The query for every concept below the target, by code, leaving the target out. */
-  private static final String BY_CODE_WITHOUT_TARGET_QUERY =
-      getWithoutConceptQuery(BY_CODE_QUERY, TARGET_CODE);
-
   // ---------------------------------------------------------------------------------------------
   // target and maxLevel: a concept's code or name; maxLevel optional, at least 1
   // ---------------------------------------------------------------------------------------------
@@ -133,23 +127,6 @@ public class SearchControllerHasAncestorTests extends AbstractSearchControllerHi
     final List<String> codes = fetchCodes(childrenQuery);
 
     assertThat(codes).containsExactlyInAnyOrderElementsOf(targetAndChildCodes);
-  }
-
-  /**
-   * Test HasAncestor with maxLevel 1, leaving the target out with And and Not, returns exactly the
-   * target's children.
-   *
-   * @throws Exception the exception
-   */
-  @Test
-  public void testHasAncestorWithMaxLevelOneWithoutTargetReturnsChildren() throws Exception {
-    final String childrenQuery =
-        getWithoutConceptQuery(
-            getHierarchyQuery(HAS_ANCESTOR, TARGET_CODE, MIN_MAX_LEVEL), TARGET_CODE);
-
-    final List<String> codes = fetchCodes(childrenQuery);
-
-    assertThat(codes).containsExactlyInAnyOrderElementsOf(fetchChildCodes(TARGET_CODE));
   }
 
   /**
@@ -242,38 +219,6 @@ public class SearchControllerHasAncestorTests extends AbstractSearchControllerHi
   }
 
   // ---------------------------------------------------------------------------------------------
-  // leaving the target out: And with a Not of an Exact on the target code
-  // ---------------------------------------------------------------------------------------------
-
-  /**
-   * Test HasAncestor combined with Not of an Exact on the target code leaves the target out.
-   *
-   * @throws Exception the exception
-   */
-  @Test
-  public void testHasAncestorWithoutTargetExcludesTarget() throws Exception {
-    final List<String> codes = fetchCodes(BY_CODE_WITHOUT_TARGET_QUERY);
-
-    assertThat(codes).isNotEmpty().doesNotContain(TARGET_CODE);
-  }
-
-  /**
-   * Test HasAncestor combined with Not of an Exact on the target code returns everything
-   * HasAncestor alone returns except the target.
-   *
-   * @throws Exception the exception
-   */
-  @Test
-  public void testHasAncestorWithoutTargetReturnsEverythingElse() throws Exception {
-    final List<String> everythingElseCodes = new ArrayList<>(fetchCodes(BY_CODE_QUERY));
-    everythingElseCodes.remove(TARGET_CODE);
-
-    final List<String> codes = fetchCodes(BY_CODE_WITHOUT_TARGET_QUERY);
-
-    assertThat(codes).containsExactlyInAnyOrderElementsOf(everythingElseCodes);
-  }
-
-  // ---------------------------------------------------------------------------------------------
   // target matching no concept: no results
   // ---------------------------------------------------------------------------------------------
 
@@ -342,39 +287,6 @@ public class SearchControllerHasAncestorTests extends AbstractSearchControllerHi
     final List<String> codes = fetchCodes(getHierarchyQuery(HAS_ANCESTOR, EMPTY_TARGET, ANY_LEVEL));
 
     assertThat(codes).isEmpty();
-  }
-
-  /**
-   * Test HasAncestor with an unknown target inside an And returns no concepts: the And matches only
-   * what every child matches.
-   *
-   * @throws Exception the exception
-   */
-  @Test
-  public void testHasAncestorWithUnknownTargetInAndReturnsNoConcepts() throws Exception {
-    final String unknownTargetInAndQuery =
-        getLogicalQuery(
-            AND, getHierarchyQuery(HAS_ANCESTOR, UNKNOWN_TARGET_CODE, ANY_LEVEL), TARGET_CODE);
-
-    final List<String> codes = fetchCodes(unknownTargetInAndQuery);
-
-    assertThat(codes).isEmpty();
-  }
-
-  /**
-   * Test HasAncestor with an unknown target inside an Or returns only what the other child matches.
-   *
-   * @throws Exception the exception
-   */
-  @Test
-  public void testHasAncestorWithUnknownTargetInOrReturnsOtherChildMatches() throws Exception {
-    final String unknownTargetInOrQuery =
-        getLogicalQuery(
-            OR, getHierarchyQuery(HAS_ANCESTOR, UNKNOWN_TARGET_CODE, ANY_LEVEL), TARGET_CODE);
-
-    final List<String> codes = fetchCodes(unknownTargetInOrQuery);
-
-    assertThat(codes).containsExactly(TARGET_CODE);
   }
 
   // ---------------------------------------------------------------------------------------------

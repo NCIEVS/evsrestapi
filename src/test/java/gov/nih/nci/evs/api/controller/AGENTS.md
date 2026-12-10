@@ -40,3 +40,10 @@ coverage.
 
 Controller tests use fixtures from `src/test/resources`, especially `samples`,
 `mapsetControllerParamTestSamples`, `historyControllerParamTestSamples`, and `formSamples`.
+
+## Query Node Test Scope
+
+Test each query node as the top-level query. Defer tests of a node's matching or validation inside
+logical or set operators until composition testing is in scope. Shared paging and projection tests
+should also use standalone node fixtures. Tests of operators' own binding contracts and shared
+query-depth or JSON-nesting limits remain in scope.
