@@ -99,6 +99,9 @@ public class MetaOpensearchLoadServiceImpl extends BaseLoaderService {
   /** The atn map. */
   private Map<String, String> atnMap = new HashMap<>();
 
+  /** Release-specific substitutions read from release.dat. */
+  private Map<String, String> welcomeTextValues = Map.of();
+
   /** The source map. */
   private Map<String, String> sourceMap = new HashMap<>();
 
@@ -1348,6 +1351,7 @@ public class MetaOpensearchLoadServiceImpl extends BaseLoaderService {
       OpensearchLoadConfig config, Terminology terminology, HierarchyUtils hierarchy)
       throws Exception {
 
+    bindWelcomeText(terminology, welcomeTextValues);
     final String indexName = terminology.getObjectIndexName();
 
     logger.info("Loading Opensearch Objects");
@@ -1562,11 +1566,10 @@ public class MetaOpensearchLoadServiceImpl extends BaseLoaderService {
         metadata.setLoader("rrf");
         metadata.setSources(sourceMap);
         metadata.setSourceCt(sourceMap.size());
-        final Map<String, String> welcomeTextValues =
+        welcomeTextValues =
             Map.of(
                 "umlsVersion", releaseMetadata.getProperty("umls.release.umls", ""),
                 "umlsNcitVersion", releaseMetadata.getProperty("umls.release.ncit", ""));
-        metadata.setWelcomeText(getWelcomeText(terminology.toLowerCase(), welcomeTextValues));
         term.setMetadata(metadata);
 
       } catch (Exception e) {

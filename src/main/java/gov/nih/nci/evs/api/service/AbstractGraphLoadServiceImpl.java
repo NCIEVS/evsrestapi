@@ -399,6 +399,7 @@ public abstract class AbstractGraphLoadServiceImpl extends BaseLoaderService {
   public void loadObjects(
       OpensearchLoadConfig config, Terminology terminology, HierarchyUtils hierarchy)
       throws Exception {
+    bindWelcomeText(terminology, Map.of());
     String indexName = terminology.getObjectIndexName();
     logger.info("Loading Opensearch Objects");
     logger.debug("object index name: {}", indexName);
@@ -922,7 +923,6 @@ public abstract class AbstractGraphLoadServiceImpl extends BaseLoaderService {
       // Set some flags
       metadata.setLoader("rdf");
       metadata.setSourceCt(metadata.getSources().size());
-      metadata.setWelcomeText(getWelcomeText(terminology.toLowerCase()));
       term.setMetadata(metadata);
 
       // Compute concept statuses

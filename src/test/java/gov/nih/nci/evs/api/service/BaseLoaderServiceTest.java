@@ -115,6 +115,50 @@ public class BaseLoaderServiceTest {
     assertNull(hierarchyStats.getMaxParents());
   }
 
+  /** Checks the NCIt and NCIm welcome fields against synthetic load statistics. */
+  @Test
+  public void testBindWelcomeText() throws Exception {
+    final Map<String, String> templates =
+        Map.of(
+            "ncit",
+            "${defCt:-missing} / ${crossLinkCt:-missing}",
+            "ncim",
+            "${termCt:-missing} / ${sourceCt} / ${conceptCt:-missing} / ${crossLinkCt:-missing}"
+                + " / ${umlsVersion} / ${umlsNcitVersion}");
+    final BaseLoaderService loader =
+        new TestLoaderService() {
+          @Override
+          public String getWelcomeText(final String name, final Map<String, String> values) {
+            return interpolateWelcomeText(templates.get(name), values);
+          }
+        };
+    final Terminology term = terminology(false);
+    term.setTerminology("ncit");
+    loader.bindWelcomeText(term, Map.of());
+    assertEquals("missing / missing", term.getMetadata().getWelcomeText());
+    loader.getStatistics().setConceptCount(123);
+    loader.getStatistics().setDefinitionCount(1_299);
+    loader.getStatistics().setAssociationCount(83);
+    loader.getStatistics().setRoleCount(48);
+    loader.bindWelcomeText(term, Map.of());
+    assertEquals("1,200 / 130", term.getMetadata().getWelcomeText());
+
+    term.setTerminology("ncim");
+    loader.resetStatistics(term);
+    term.getMetadata().setSourceCt(119);
+    final Map<String, String> release =
+        Map.of("umlsVersion", "fixture", "umlsNcitVersion", "paired");
+    loader.bindWelcomeText(term, release);
+    assertEquals(
+        "missing / 110 / missing / missing / fixture / paired",
+        term.getMetadata().getWelcomeText());
+    loader.getStatistics().setConceptCount(456);
+    loader.getStatistics().setSynonymCount(2_345);
+    loader.getStatistics().setAssociationCount(158);
+    loader.bindWelcomeText(term, release);
+    assertEquals("2,300 / 110 / 450 / 150 / fixture / paired", term.getMetadata().getWelcomeText());
+  }
+
   /** Test welcome-text interpolation from NCIM release metadata. */
   @Test
   public void testWelcomeTextInterpolation() {
