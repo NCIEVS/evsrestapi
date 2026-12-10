@@ -1,0 +1,161 @@
+%% Scope: standalone HasRole body fields, discriminator and validation errors.
+%% Shared paging/include/license restrictions and matching behavior are outside this map.
+%% Skill: claude-skills/main c1a76c3; no composition or incidental library-default tests.
+flowchart LR
+  E["SearchController.search<br/>POST /api/v1/concept/ncit/search<br/>Standalone HasRole"]
+  TYPE["body.type : String<br/>Required discriminator; HasRole shown here<br/>Other registered node types are outside this feature scope"]
+  E --> TYPE
+  BODY["body : HasRole<br/>Required; fields ⊆ {type, role, target}"]
+  E --> BODY
+  ROLE["body.role : String<br/>Required; exact code or name from getRoles(terminology)<br/>Default null; fixture R101 / Disease_Has_Primary_Anatomic_Site"]
+  E --> ROLE
+  TARGET["body.target : String or null<br/>Optional; default null<br/>Empty, whitespace-only and nonexistent targets are accepted"]
+  E --> TARGET
+  TYPE_OK["type = HasRole"]
+  TYPE --> TYPE_OK
+  TYPE_C["type = HasRole; role = R101; target = C12971 → 200"]
+  TYPE_OK --> TYPE_C
+  T1["✓ explicit · endpoint<br/>SearchControllerHasRoleInputValidationTests:<br/>testHasRoleWithKnownRoleCodeReturnsOk"]
+  TYPE_C --> T1
+  TYPE_BAD["type omitted, null or unknown"]
+  TYPE --> TYPE_BAD
+  TYPE_M["type property omitted; role = R101 → 400"]
+  TYPE_BAD --> TYPE_M
+  T2["✓ explicit · endpoint<br/>SearchControllerHasRoleInputValidationTests:<br/>testHasRoleWithoutTypeReturnsBadRequest"]
+  TYPE_M --> T2
+  TYPE_N["type = null; role = R101 → 400"]
+  TYPE_BAD --> TYPE_N
+  T3["✓ explicit · endpoint<br/>SearchControllerHasRoleInputValidationTests:<br/>testHasRoleWithNullTypeReturnsBadRequest"]
+  TYPE_N --> T3
+  TYPE_U["type = UnknownHasRoleType; role = R101 → 400"]
+  TYPE_BAD --> TYPE_U
+  T4["✓ explicit · endpoint<br/>SearchControllerHasRoleInputValidationTests:<br/>testHasRoleWithUnknownTypeReturnsBadRequest"]
+  TYPE_U --> T4
+  BODY_OK["body present ∧ fields ⊆ {type, role, target}"]
+  BODY --> BODY_OK
+  BODY_C["fields = {type, role, target}<br/>HasRole / R101 / C12971 → 200"]
+  BODY_OK --> BODY_C
+  BODY_C --> T1
+  BODY_BAD["fields ⊈ {type, role, target}"]
+  BODY --> BODY_BAD
+  BODY_X["Extra field source = NCI; role = R101 → 400"]
+  BODY_BAD --> BODY_X
+  T5["✓ explicit · endpoint<br/>SearchControllerHasRoleInputValidationTests:<br/>testHasRoleWithUnknownFieldReturnsBadRequest"]
+  BODY_X --> T5
+  BODY_MISSING["body absent"]
+  BODY --> BODY_MISSING
+  BODY_M["POST with no body → 400"]
+  BODY_MISSING --> BODY_M
+  T6["✓ explicit · shared MVC endpoint contract<br/>SearchControllerQueryParameterTests:<br/>testWithoutBodyReturnsBadRequest"]
+  BODY_M --> T6
+  ROLE_OK["role present and a String ∈ terminology role codes/names"]
+  ROLE --> ROLE_OK
+  ROLE_CODE["role = R101; target = C12971 → 200"]
+  ROLE_OK --> ROLE_CODE
+  ROLE_CODE --> T1
+  ROLE_NAME["role = Disease_Has_Primary_Anatomic_Site → 200"]
+  ROLE_OK --> ROLE_NAME
+  T7["✓ explicit · endpoint<br/>SearchControllerHasRoleInputValidationTests:<br/>testHasRoleWithKnownRoleNameReturnsOk"]
+  ROLE_NAME --> T7
+  ROLE_MISSING["role absent or null"]
+  ROLE --> ROLE_MISSING
+  ROLE_M["role property omitted → 400"]
+  ROLE_MISSING --> ROLE_M
+  T8["✓ explicit · endpoint<br/>SearchControllerHasRoleInputValidationTests:<br/>testHasRoleWithoutRoleReturnsBadRequest"]
+  ROLE_M --> T8
+  T9["✓ explicit · real HTTP error names role<br/>SearchControllerHasRoleInputValidationTests:<br/>testHasRoleWithoutRoleErrorNamesField"]
+  ROLE_M --> T9
+  ROLE_N["role = null → 400"]
+  ROLE_MISSING --> ROLE_N
+  T10["✓ explicit · endpoint<br/>SearchControllerHasRoleInputValidationTests:<br/>testHasRoleWithNullRoleReturnsBadRequest"]
+  ROLE_N --> T10
+  ROLE_UNKNOWN["role String ∉ terminology role codes/names"]
+  ROLE --> ROLE_UNKNOWN
+  ROLE_U["role = R999 → 400"]
+  ROLE_UNKNOWN --> ROLE_U
+  T11["✓ explicit · endpoint<br/>SearchControllerHasRoleInputValidationTests:<br/>testHasRoleWithUnknownRoleReturnsBadRequest"]
+  ROLE_U --> T11
+  ROLE_EMPTY["role = empty String → 400"]
+  ROLE_UNKNOWN --> ROLE_EMPTY
+  T12["✓ explicit · endpoint<br/>SearchControllerHasRoleInputValidationTests:<br/>testHasRoleWithEmptyRoleReturnsBadRequest"]
+  ROLE_EMPTY --> T12
+  ROLE_WS["role ∈ {three spaces, TAB, LF, EM SPACE (U+2003)}<br/>All four whitespace-only values → 400"]
+  ROLE_UNKNOWN --> ROLE_WS
+  T13["✓ explicit · endpoint · parameterized over all four values<br/>SearchControllerHasRoleInputValidationTests:<br/>testHasRoleWithWhitespaceRoleReturnsBadRequest"]
+  ROLE_WS --> T13
+  ROLE_LC["role = r101 (lowercase code) → 400"]
+  ROLE_UNKNOWN --> ROLE_LC
+  T14["✓ explicit · endpoint<br/>SearchControllerHasRoleInputValidationTests:<br/>testHasRoleWithLowercaseRoleCodeReturnsBadRequest"]
+  ROLE_LC --> T14
+  ROLE_CASE["role = disease_has_primary_anatomic_site<br/>Wrong name case → 400"]
+  ROLE_UNKNOWN --> ROLE_CASE
+  T15["✓ explicit · endpoint<br/>SearchControllerHasRoleInputValidationTests:<br/>testHasRoleWithRoleNameInWrongCaseReturnsBadRequest"]
+  ROLE_CASE --> T15
+  ROLE_ASSOC["role = A8 (an association code) → 400"]
+  ROLE_UNKNOWN --> ROLE_ASSOC
+  T16["✓ explicit · endpoint<br/>SearchControllerHasRoleInputValidationTests:<br/>testHasRoleWithAssociationCodeReturnsBadRequest"]
+  ROLE_ASSOC --> T16
+  T17["✓ explicit · real HTTP error names value and lists allowed roles<br/>SearchControllerHasRoleInputValidationTests:<br/>testHasRoleWithUnknownRoleErrorNamesRoleAndListsRoles"]
+  ROLE_U --> T17
+  ROLE_SHAPE["role supplied as object or array instead of String"]
+  ROLE --> ROLE_SHAPE
+  ROLE_OBJ["role = {}; target = C12971 → 400"]
+  ROLE_SHAPE --> ROLE_OBJ
+  T18["✓ explicit · endpoint<br/>SearchControllerHasRoleInputValidationTests:<br/>testHasRoleWithRoleObjectReturnsBadRequest"]
+  ROLE_OBJ --> T18
+  ROLE_ARR["role = []; target = C12971 → 400"]
+  ROLE_SHAPE --> ROLE_ARR
+  T19["✓ explicit · endpoint<br/>SearchControllerHasRoleInputValidationTests:<br/>testHasRoleWithRoleArrayReturnsBadRequest"]
+  ROLE_ARR --> T19
+  TARGET_OK["target ∈ String"]
+  TARGET --> TARGET_OK
+  TARGET_CODE["target = C12971 → 200"]
+  TARGET_OK --> TARGET_CODE
+  TARGET_CODE --> T1
+  TARGET_NAME["target = breast → 200"]
+  TARGET_OK --> TARGET_NAME
+  T20["✓ explicit · endpoint<br/>SearchControllerHasRoleInputValidationTests:<br/>testHasRoleWithTargetNameReturnsOk"]
+  TARGET_NAME --> T20
+  TARGET_U["target = C9999999 (nonexistent concept) → 200"]
+  TARGET_OK --> TARGET_U
+  T21["✓ explicit · endpoint<br/>SearchControllerHasRoleInputValidationTests:<br/>testHasRoleWithNonexistentTargetReturnsOk"]
+  TARGET_U --> T21
+  TARGET_EMPTY["target = empty String → 200"]
+  TARGET_OK --> TARGET_EMPTY
+  T22["✓ explicit · endpoint<br/>SearchControllerHasRoleInputValidationTests:<br/>testHasRoleWithEmptyTargetReturnsOk"]
+  TARGET_EMPTY --> T22
+  TARGET_WS["target ∈ {three spaces, TAB, LF, EM SPACE (U+2003)}<br/>All four whitespace-only values → 200"]
+  TARGET_OK --> TARGET_WS
+  T23["✓ explicit · endpoint · parameterized over all four values<br/>SearchControllerHasRoleInputValidationTests:<br/>testHasRoleWithWhitespaceTargetReturnsOk"]
+  TARGET_WS --> T23
+  TARGET_OPTIONAL["target omitted or null is allowed"]
+  TARGET --> TARGET_OPTIONAL
+  TARGET_M["target property omitted → 200"]
+  TARGET_OPTIONAL --> TARGET_M
+  T24["✓ explicit · endpoint<br/>SearchControllerHasRoleInputValidationTests:<br/>testHasRoleWithoutTargetReturnsOk"]
+  TARGET_M --> T24
+  TARGET_N["target = null → 200"]
+  TARGET_OPTIONAL --> TARGET_N
+  T25["✓ explicit · endpoint<br/>SearchControllerHasRoleInputValidationTests:<br/>testHasRoleWithNullTargetReturnsOk"]
+  TARGET_N --> T25
+  TARGET_SHAPE["target supplied as object or array instead of String"]
+  TARGET --> TARGET_SHAPE
+  TARGET_OBJ["target = {type: Exact, term: C12971} → 400"]
+  TARGET_SHAPE --> TARGET_OBJ
+  T26["✓ explicit · endpoint<br/>SearchControllerHasRoleInputValidationTests:<br/>testHasRoleWithTargetGivenAsQueryReturnsBadRequest"]
+  TARGET_OBJ --> T26
+  TARGET_ARR["target = [] → 400"]
+  TARGET_SHAPE --> TARGET_ARR
+  T27["✓ explicit · endpoint<br/>SearchControllerHasRoleInputValidationTests:<br/>testHasRoleWithTargetArrayReturnsBadRequest"]
+  TARGET_ARR --> T27
+
+  classDef happy fill:#E1F5EE,stroke:#0F6E56,color:#085041;
+  classDef unhappy fill:#FAECE7,stroke:#993C1D,color:#712B13;
+  class TYPE_OK,TYPE_C,T1,BODY_OK,BODY_C,ROLE_OK,ROLE_CODE,ROLE_NAME,T7,TARGET_OK,TARGET_CODE,TARGET_NAME,T20,TARGET_U,T21,TARGET_EMPTY,T22,TARGET_WS,T23,TARGET_OPTIONAL,TARGET_M,T24,TARGET_N,T25 happy;
+  class TYPE_BAD,TYPE_M,T2,TYPE_N,T3,TYPE_U,T4,BODY_BAD,BODY_X,T5,BODY_MISSING,BODY_M,T6,ROLE_MISSING,ROLE_M,T8,T9,ROLE_N,T10,ROLE_UNKNOWN,ROLE_U,T11,ROLE_EMPTY,T12,ROLE_WS,T13,ROLE_LC,T14,ROLE_CASE,T15,ROLE_ASSOC,T16,T17,ROLE_SHAPE,ROLE_OBJ,T18,ROLE_ARR,T19,TARGET_SHAPE,TARGET_OBJ,T26,TARGET_ARR,T27 unhappy;
+
+%% All 26 HasRole-specific validation methods are grouped in SearchControllerHasRoleInputValidationTests.
+%% The two whitespace methods each enumerate four values: 32 HasRole-specific cases in total.
+%% Matching-behavior assertions remain in their existing behavior suites; shared body-required evidence stays in QueryParameterTests.
+%% No HasRole validation test in this PR wraps HasRole in a logical or set operator.
+%% These tests preserve existing behavior; no production validation implementation changes.
