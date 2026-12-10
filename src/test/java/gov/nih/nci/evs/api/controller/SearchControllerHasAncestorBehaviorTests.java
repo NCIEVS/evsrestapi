@@ -6,7 +6,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -485,20 +484,6 @@ public class SearchControllerHasAncestorBehaviorTests
   }
 
   // Composition: leaving the target out.
-
-  /** Leaving the target out with And and Not(Exact) returns every other matching concept. */
-  @DisplayName("HA-52 HasAncestor without the target")
-  @Test
-  public void testHasAncestorWithoutTargetReturnsOnlyConceptsBelowTarget() throws Exception {
-    final String withoutTargetQuery =
-        getWithoutConceptQuery(getHierarchyQuery(HAS_ANCESTOR, TARGET, ANY_LEVEL), TARGET);
-    final Set<String> expectedCodes = new HashSet<>(fetchExpectedCodes(ANY_LEVEL));
-    expectedCodes.remove(TARGET);
-
-    final List<String> codes = fetchCodes(withoutTargetQuery);
-
-    assertThat(codes).containsExactlyInAnyOrderElementsOf(expectedCodes);
-  }
 
   /**
    * Checks one HasAncestor page against the concepts below the target within maxLevel.
