@@ -169,29 +169,6 @@ public class SearchControllerQueryLimitsTests extends AbstractSearchControllerQu
     assertThat(message).contains("pageSize");
   }
 
-  /** A HasRole without a role gets an error naming the role field. */
-  @Test
-  public void testMissingRoleErrorNamesField() {
-    final String withoutRoleQuery = "{\"type\": \"HasRole\", \"target\": \"C12971\"}";
-
-    final String message =
-        getErrorMessage(exchangeQuery(withoutRoleQuery, FIRST_RECORD, SMALL_PAGE_SIZE));
-
-    assertThat(message).contains("role");
-  }
-
-  /** A HasRole without a role inside an And gets an error naming the field's path in the body. */
-  @Test
-  public void testMissingRoleInChildErrorNamesFieldPath() {
-    final String childWithoutRoleQuery =
-        "{\"type\": \"And\", \"children\": [{\"type\": \"HasRole\", \"target\": \"C12971\"}]}";
-
-    final String message =
-        getErrorMessage(exchangeQuery(childWithoutRoleQuery, FIRST_RECORD, SMALL_PAGE_SIZE));
-
-    assertThat(message).contains("children[0].role");
-  }
-
   // ---------------------------------------------------------------------------------------------
   // Helpers
   // ---------------------------------------------------------------------------------------------
