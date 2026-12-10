@@ -1,0 +1,160 @@
+%% Scope: standalone HasAssociation input validation; subset-membership use and composition tests excluded.
+%% Skill: claude-skills/main c1a76c3. Incidental library resource defaults are not pinned.
+%% 15 endpoint test methods (18 cases) plus four production HTTP-converter unit tests.
+%% QParam = SearchControllerQueryParameterTests.
+flowchart LR
+  E["SearchController.search<br/>POST /api/v1/concept/{terminology}/search<br/>Standalone HasAssociation fields"]
+  %% HAS_ASSOCIATION_START: contract-coverage-map at c1a76c3; concept-existence policy clarified by user.
+  %% Field-discovery snapshot: 10c442622bce; required field contracts were clarified by the user.
+  %% Existing/nonexistent target -> HTTP 200 remains user-confirmed; subset-membership use excluded.
+  %% Fixture: NCIt A7 / Has_Target, verified in loaded terminology metadata and indexed associations.
+  %% Covered: 15 HasAssociation endpoint methods (18 cases) and four structured-value binding unit cases.
+  %% Probe: CheckScalarCoercion.main, current mapper/node source, Jackson 2.21.8 and Spring 7.0.10.
+  %% Converter-layer acceptance is not evidence of HTTP 200 or downstream association validation.
+  %% Required chain: entry -> input + predicate -> domain branch -> concrete case -> test.
+  %% Type cases use String membership/nonmembership; redundant blank/text/coercion condition nodes removed.
+  %% Alias QParam = SearchControllerQueryParameterTests; binding tests use production MVC converter configuration.
+  E --> AS["body.association : String<br/>Required: nonblank association belonging to the terminology<br/>Default null; @NotBlank plus endpoint metadata membership validation<br/>Each leaf identifies its tested endpoint or binding layer"]
+  E --> HAT["body.target : String or null<br/>target ∈ String ∪ {null}<br/>Optional; default null<br/>Empty and whitespace-only targets are accepted"]
+  AS --> HAD1
+  HAD1["association present and non-null; supplied as String<br/>Passes requiredness and String binding; downstream rules separate"]
+  HAD1 --> HAC1
+  HAC1["association = A7; target = C12971<br/>Supported association code → HTTP 200"]
+  HAC1 --> HAT1
+  HAT1["✓ explicit · endpoint<br/>QParam:<br/>testHasAssociationWithKnownAssociationCodeReturnsOk"]
+  HAD1 --> HAC2
+  HAC2["association = Has_Target<br/>Supported association name → HTTP 200"]
+  HAC2 --> HAT2
+  HAT2["✓ explicit · endpoint<br/>QParam:<br/>testHasAssociationWithKnownAssociationNameReturnsOk"]
+  AS --> HAD2
+  HAD2["association omitted or null<br/>→ required HTTP 400"]
+  HAD2 --> HAC3
+  HAC3["association property omitted<br/>→ HTTP 400"]
+  HAC3 --> HAT3
+  HAT3["✓ explicit · endpoint<br/>QParam:<br/>testHasAssociationWithoutAssociationReturnsBadRequest"]
+  HAD2 --> HAC4
+  HAC4["association = null<br/>→ HTTP 400"]
+  HAC4 --> HAT4
+  HAT4["✓ explicit · endpoint<br/>QParam:<br/>testHasAssociationWithNullAssociationReturnsBadRequest"]
+  AS --> HAD3
+  HAD3["association ∉ String<br/>Null handled separately; binding outcomes below"]
+  HAD3 --> HAC5
+  HAC5["association = {}<br/>→ String binding rejection"]
+  HAC5 --> HAT5
+  HAT5["✓ explicit · production HTTP converter · unit<br/>HasAssociationBindingTest:<br/>testAssociationObjectIsRejectedByStringBinding"]
+  HAD3 --> HAC6
+  HAC6["association = []<br/>→ String binding rejection"]
+  HAC6 --> HAT6
+  HAT6["✓ explicit · production HTTP converter · unit<br/>HasAssociationBindingTest:<br/>testAssociationArrayIsRejectedByStringBinding"]
+  AS --> HANN["association ∈ String ∧ nonblank<br/>Satisfies the nonblank restriction"]
+  HANN --> HAC1
+  HANN --> HAC2
+  AS --> HAMY["association ∈ selected terminology associations<br/>Satisfies terminology membership"]
+  HAMY --> HAC1
+  HAMY --> HAC2
+  AS --> HAB["association is empty or whitespace-only<br/>→ required rejection"]
+  HAB --> HAC7
+  HAC7["association = empty string<br/>→ HTTP 400"]
+  HAC7 --> HAT7
+  HAT7["✓ explicit · endpoint<br/>QParam:<br/>testHasAssociationWithEmptyAssociationReturnsBadRequest"]
+  HAB --> HAC9
+  HAC9["association = three spaces<br/>→ HTTP 400"]
+  HAC9 --> HAT9
+  HAT9["✓ explicit · endpoint<br/>QParam:<br/>testHasAssociationWithWhitespaceAssociationReturnsBadRequest"]
+  AS --> HAM["association ∉ selected terminology associations<br/>→ required rejection"]
+  HAM --> HAC8
+  HAC8["association = UNKNOWN_ASSOCIATION<br/>Absent from selected terminology → HTTP 400"]
+  HAC8 --> HAT8
+  HAT8["✓ explicit · endpoint<br/>QParam:<br/>testHasAssociationWithUnknownAssociationReturnsBadRequest"]
+  HAM --> HAC10
+  HAC10["association = R101 (role code, not an association)<br/>→ HTTP 400"]
+  HAC10 --> HAT10
+  HAT10["✓ explicit · endpoint<br/>QParam:<br/>testHasAssociationWithRoleCodeReturnsBadRequest"]
+  HAT --> HTD1
+  HTD1["target ∈ String<br/>Existing or nonexistent concept → HTTP 200"]
+  HTD1 --> HTC1
+  HTC1["Existing concept: target = C12971<br/>association = A7 → HTTP 200"]
+  HTC1 --> HTT1
+  HTT1["✓ explicit · endpoint<br/>QParam:<br/>testHasAssociationWithExistingTargetReturnsOk"]
+  HTD1 --> HTC2
+  HTC2["Existing concept name: target = Breast<br/>association = A7 → HTTP 200"]
+  HTC2 --> HTT2
+  HTT2["✓ explicit · endpoint<br/>QParam:<br/>testHasAssociationWithTargetNameReturnsOk"]
+  HAT --> HTD2
+  HTD2["target omitted or null<br/>→ HTTP 200"]
+  HTD2 --> HTC3
+  HTC3["target omitted → null; association = A7<br/>→ HTTP 200"]
+  HTC3 --> HTT3
+  HTT3["✓ explicit · endpoint<br/>QParam:<br/>testHasAssociationWithoutTargetReturnsOk"]
+  HTD2 --> HTC4
+  HTC4["target = null; association = A7<br/>→ HTTP 200"]
+  HTC4 --> HTT4
+  HTT4["✓ explicit · endpoint<br/>QParam:<br/>testHasAssociationWithNullTargetReturnsOk"]
+  HAT --> HTD3
+  HTD3["target ∉ String<br/>Null handled separately; binding outcomes below"]
+  HTD3 --> HTC5
+  HTC5["target = {}; association = A7<br/>→ String binding rejection"]
+  HTC5 --> HTT5
+  HTT5["✓ explicit · production HTTP converter · unit<br/>HasAssociationBindingTest:<br/>testTargetObjectIsRejectedByStringBinding"]
+  HTD3 --> HTC6
+  HTC6["target = []; association = A7<br/>→ String binding rejection"]
+  HTC6 --> HTT6
+  HTT6["✓ explicit · production HTTP converter · unit<br/>HasAssociationBindingTest:<br/>testTargetArrayIsRejectedByStringBinding"]
+  HTD1 --> HTC7["target = empty String; association = A7<br/>→ HTTP 200"]
+  HTC7 --> HTT7["✓ explicit · endpoint<br/>QParam:<br/>testHasAssociationWithEmptyTargetReturnsOk"]
+  HTD1 --> HTC7_WS["target ∈ {three spaces, TAB, LF, EM SPACE (U+2003)}<br/>Each whitespace-only String; association = A7 → HTTP 200"]
+  HTC7_WS --> HTT7_WS["✓ explicit · endpoint · parameterized over all four values<br/>QParam:<br/>testHasAssociationWithWhitespaceTargetReturnsOk"]
+  HTD1 --> HTC8
+  HTC8["Nonexistent concept: target = C9999999<br/>association = A7 → HTTP 200"]
+  HTC8 --> HTT8
+  HTT8["✓ explicit · endpoint<br/>QParam:<br/>testHasAssociationWithNonexistentTargetReturnsOk"]
+  HAD1 --> HA_STRING["association = JSON string &quot;123&quot;<br/>→ Java String &quot;123&quot; at HTTP converter<br/>Later terminology-membership validation is separate"]
+  HA_STRING --> HA_STRING_TEST["✓ explicit · HTTP converter probe<br/>CheckScalarCoercion.main: association String control<br/>No committed regression test; endpoint status unverified"]
+  HTD1 --> HT_STRING["target = JSON string &quot;123&quot;<br/>→ Java String &quot;123&quot; at HTTP converter"]
+  HT_STRING --> HT_STRING_TEST["✓ explicit · HTTP converter probe<br/>CheckScalarCoercion.main: target String control<br/>No committed regression test; endpoint status unverified"]
+  HAD3 --> HAVC1
+  HAVC1["association: 123 → &quot;123&quot;; 12.5 → &quot;12.5&quot;<br/>true → &quot;true&quot;; false → &quot;false&quot;<br/>String binding accepts; later validation separate"]
+  HAVC1 --> HAVT1
+  HAVT1["✓ explicit · HTTP converter probe<br/>CheckScalarCoercion.main<br/>No committed regression test; HTTP status unverified"]
+  HTD3 --> HTVC1
+  HTVC1["target: 123 → &quot;123&quot;; 12.5 → &quot;12.5&quot;<br/>true → &quot;true&quot;; false → &quot;false&quot;<br/>String binding accepts; HTTP status unverified"]
+  HTVC1 --> HTVT1
+  HTVT1["✓ explicit · HTTP converter probe<br/>CheckScalarCoercion.main<br/>No committed regression test; HTTP status unverified"]
+  HANOTE["Association omitted / null / blank / unknown → HTTP 400, covered by endpoint tests.<br/>Existing / nonexistent target concepts and omitted / null targets → HTTP 200.<br/>Non-subset fixture: NCIt A7 / Has_Target.<br/>Subset-membership use remains excluded from this diagram.<br/>Object/array rejection covered by production-converter unit tests.<br/>Number/boolean coercion remains manual converter evidence only.<br/>Blank and whitespace-only supplied targets → HTTP 200, covered by endpoint tests."]
+  HALEG["Green: expected acceptance at the stated guard<br/>Red: expected rejection at the stated guard<br/>Neutral: unresolved or impossible<br/>✓ explicit · ✓ implicit · planned / no test · ? unknown · N/A<br/>Colors describe outcomes; labels describe coverage."]
+  %% HAS_ASSOCIATION_END
+  class HTC7,HTT7,HTC7_WS,HTT7_WS happy;
+  classDef happy fill:#E1F5EE,stroke:#0F6E56,color:#085041;
+  classDef unhappy fill:#FAECE7,stroke:#993C1D,color:#712B13;
+  class HAD1,HAC1,HAT1,HAC2,HAT2,HTD1,HTC1,HTT1,HTC2,HTT2,HTD2,HTC3,HTT3,HTC4,HTT4,HTC8,HTT8,HAVC1,HAVT1,HTVC1,HTVT1 happy;
+  class HAD2,HAC3,HAT3,HAC4,HAT4,HAC5,HAT5,HAC6,HAT6,HTC5,HTT5,HTC6,HTT6,HAB,HAC7,HAT7,HAC9,HAT9,HAM,HAC8,HAT8,HAC10,HAT10 unhappy;
+  class HANN,HAMY,HA_STRING,HA_STRING_TEST,HT_STRING,HT_STRING_TEST happy;
+
+%% HasAssociation evidence (association validation PR)
+%% Fifteen standalone endpoint test methods (18 cases) cover code/name acceptance, omitted/null/blank/unknown
+%% association rejection, role-code rejection, existing/name/nonexistent targets, and omitted/null targets.
+%% Fixture: NCIt association A7 / Has_Target (not subset membership); existing target C12971 / Breast.
+%% HasAssociationBindingTest has four standalone unit cases using the production MVC converter:
+%% association object/array and target object/array rejection. build.gradle selects them as unit tests.
+%% Empty target and four whitespace-only targets return 200, as do omitted/null targets.
+%% No length-default or node-composition tests were added.
+%% QParam = SearchControllerQueryParameterTests. Binding test class: query.HasAssociationBindingTest.
+
+%% Recorded manual probe: CheckScalarCoercion.main, executed 2026-12-09; not a committed regression test.
+%% The probe source-compiled JacksonConfiguration, EvsQuery, HasAssociation and HasRelationship,
+%% registered the production HTTP converter through JacksonConfiguration.extendMessageConverters,
+%% and read the JSON body as EvsQuery using Jackson 2.21.8 / Spring Framework 7.0.10 on Java 21.
+%% For EACH field (association and target), it asserted these exact binding outcomes:
+%%   JSON 123 -> Java String "123"; JSON 12.5 -> String "12.5";
+%%   JSON true -> String "true"; JSON false -> String "false";
+%%   JSON "123" -> String "123" (control);
+%%   JSON {} and JSON [] -> HttpMessageNotReadableException.
+%% This verifies coercion at the HTTP-converter layer only. It does not verify an endpoint HTTP
+%% status, association membership validation or matching results. The running services were unnecessary.
+%% The converter-probe leaf labels describe that executed evidence; committed regression tests remain absent.
+%% Source: configuration/JacksonConfiguration.java (mapper and converter registration),
+%% query/HasAssociation.java (association getter/setter), query/HasRelationship.java (target getter/setter).
+
+
+%% HasAssociation target is optional: no nonblank target constraint is imposed.
+%% Empty, three spaces, TAB, LF, Unicode EM SPACE (U+2003), omitted and null all return HTTP 200.
