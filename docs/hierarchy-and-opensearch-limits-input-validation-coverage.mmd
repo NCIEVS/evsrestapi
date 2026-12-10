@@ -1,9 +1,12 @@
 %% Scope: POST SearchController.search(String,EvsQuery,Integer,Integer,String,String).
-%% Scope is limited to the HasRole, HasAncestor and HasDescendant node fields (type, role, target, maxLevel, unknown fields).
-%% Other endpoint parameters, headers and node types are out of scope for this map.
+%% Scope: HasAncestor/HasDescendant fields and server-enforced terms limits.
+%% HasAssociation tests, validation changes and dedicated diagram moved to PR #530.
+%% Other endpoint parameters, headers and node types are out of scope. GET search is included only for the new server-error mapping.
 %% Application context path is configurable; /api/v1 is the tested prefix.
+%% Skill: claude-skills/main c1a76c3: datatype boundaries, paired paths, no incidental-default pinning.
+%% Scope: standalone query nodes only; node behavior inside logical or set operators is deferred.
 %% This is a source coverage map of validation tests: returned-data/matching/composition tests are not credited.
-%% N = body followed by zero or more (.children[*] | .child) edges.
+%% N = the top-level body node; nested node validation is deferred.
 %% Unknown targets are not rejected: a hierarchy target that matches no concept returns 200 with no concepts.
 %% Sources below are relative to src/main/java/gov/nih/nci/evs/api unless a test class is named.
 %% Case evidence X.n maps to concrete node X_Cn (or X_Cn_k when split into independent inputs).
@@ -11,71 +14,44 @@
 %% Green/red is the expected validation outcome at that guard; coverage stays explicit in leaf labels.
 %% SAMPLE = SearchControllerQueryParameterTests: testEveryNodeTypeWithEveryFieldReturnsOk (endpoint, parameterized sample); bracketed node types identify exact parameter cases.
 %% Alias QParam = SearchControllerQueryParameterTests
-%% Alias QRole = SearchControllerHasRoleTests
 %% Alias QAnc = SearchControllerHasAncestorTests
 %% Alias QDesc = SearchControllerHasDescendantTests
 
 flowchart LR
-  E["SearchController.search(String, EvsQuery, Integer, Integer, String, String)<br/>POST /api/v1/concept/{terminology}/search<br/>revision 87917b24c2d6"]
+  E["SearchController.search(String, EvsQuery, Integer, Integer, String, String)<br/>POST /api/v1/concept/{terminology}/search<br/>HasAncestor / HasDescendant validation and OpenSearch limits"]
 
   %% NT: parameter → domain predicate → concrete case → test
-  E --> NT["N.type : String; required; no default<br/>type ∈ {HasRole, HasAncestor, HasDescendant}"]
-  NT --> NT_D1["∈ {HasRole, HasAncestor, HasDescendant}"]
+  E --> NT["N.type : String; required; no default<br/>type ∈ {HasAncestor, HasDescendant}"]
+  NT --> NT_D1["∈ {HasAncestor, HasDescendant}"]
   NT_D1 --> NT_C11["HasAncestor ∈ node names → 200"]
   NT_C11 --> NT_C11_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [HasAncestor]"]
   NT_D1 --> NT_C12["HasDescendant ∈ node names → 200"]
   NT_C12 --> NT_C12_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [HasDescendant]"]
-  NT_D1 --> NT_C13["HasRole ∈ node names → 200"]
-  NT_C13 --> NT_C13_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [HasRole]"]
   NT --> NT_D2["Required type missing"]
   NT_D2 --> NT_C17["missing type → 400"]
-  NT_C17 --> NT_C17_T1["✓ explicit<br/>SearchControllerHasRoleTests:<br/>testHasRoleWithoutTypeReturnsBadRequest"]
   NT_C17 --> NT_C17_T2["✓ explicit<br/>SearchControllerHasAncestorTests:<br/>testHasAncestorWithoutTypeReturnsBadRequest"]
   NT_C17 --> NT_C17_T3["✓ explicit<br/>SearchControllerHasDescendantTests:<br/>testHasDescendantWithoutTypeReturnsBadRequest"]
 
   %% B: parameter → domain predicate → concrete case → test
-  E --> B["body : EvsQuery<br/>HasRole / HasAncestor / HasDescendant fields only<br/>fields ⊆ declared fields"]
+  E --> B["body : EvsQuery<br/>Required body; HasAncestor / HasDescendant fields only<br/>body ≠ null ∧ fields ⊆ declared fields"]
+  B --> B_D1["body present ∧ fields ⊆ declared fields"]
+  B_D1 --> B_C1["HasAncestor / HasDescendant: {type, target, maxLevel}<br/>Each standalone sample uses only declared fields → 200"]
+  B_C1 --> B_C1_T1["✓ explicit · endpoint · parameterized cases: HasAncestor, HasDescendant<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk"]
   B --> B_D2["fields ⊈ declared fields"]
-  B_D2 --> B_C4_1["HasRole / HasAncestor / HasDescendant with unknown field → 400"]
-  B_C4_1 --> B_C4_1_T1["✓ explicit<br/>SearchControllerHasRoleTests:<br/>testHasRoleWithUnknownFieldReturnsBadRequest"]
+  B_D2 --> B_C4_1["HasAncestor / HasDescendant with unknown field → 400"]
   B_C4_1 --> B_C4_1_T2["✓ explicit<br/>SearchControllerHasAncestorTests:<br/>testHasAncestorWithUnknownFieldReturnsBadRequest"]
   B_C4_1 --> B_C4_1_T3["✓ explicit<br/>SearchControllerHasDescendantTests:<br/>testHasDescendantWithUnknownFieldReturnsBadRequest"]
 
-  %% ROLE: parameter → domain predicate → concrete case → test
-  E --> ROLE["N.role : String (HasRole)<br/>required; binding default null<br/>exact role code/name from metadata<br/>role ∈ keys(roleMap) ∪ values(roleMap)"]
-  ROLE --> ROLE_D1["role ∈ keys(roleMap) ∪ values(roleMap)"]
-  ROLE_D1 --> ROLE_C1["HasRole R101 → 200"]
-  ROLE_C1 --> ROLE_C1_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [HasRole]"]
-  ROLE_D1 --> ROLE_C2["HasRole exact name → 200"]
-  ROLE_C2 --> ROLE_C2_T1["✓ explicit<br/>SearchControllerHasRoleTests:<br/>testHasRoleByNameReturnsEveryConceptFoundByCode"]
-  ROLE --> ROLE_D2["role absent/null or ∉ roleMap codes/names"]
-  ROLE_D2 --> ROLE_C3_1["HasRole role omitted → 400"]
-  ROLE_C3_1 --> ROLE_C3_1_T1["✓ explicit<br/>SearchControllerHasRoleTests:<br/>testHasRoleWithoutRoleReturnsBadRequest"]
-  ROLE_D2 --> ROLE_C3_2["HasRole role = null → 400"]
-  ROLE_C3_2 --> ROLE_C3_2_T1["✓ explicit<br/>SearchControllerHasRoleTests:<br/>testHasRoleWithNullRoleReturnsBadRequest"]
-  ROLE_D2 --> ROLE_C4_1["HasRole unknown role → 400"]
-  ROLE_C4_1 --> ROLE_C4_1_T1["✓ explicit<br/>SearchControllerHasRoleTests:<br/>testHasRoleWithUnknownRoleReturnsBadRequest"]
-  ROLE_D2 --> ROLE_C4_2["HasRole role name in wrong case → 400"]
-  ROLE_C4_2 --> ROLE_C4_2_T1["✓ explicit<br/>SearchControllerHasRoleTests:<br/>testHasRoleWithRoleNameInWrongCaseReturnsBadRequest"]
-  ROLE_D2 --> ROLE_C4_3["HasRole role = A8 (association code) → 400"]
-  ROLE_C4_3 --> ROLE_C4_3_T1["✓ explicit<br/>SearchControllerHasRoleTests:<br/>testHasRoleWithAssociationCodeReturnsBadRequest"]
-  ROLE_D2 --> ROLE_C5["unknown role error names role and allowed codes/names"]
-  ROLE_C5 --> ROLE_C5_T1["✓ explicit<br/>SearchControllerHasRoleTests:<br/>testHasRoleWithUnknownRoleErrorNamesRoleAndListsRoles"]
-  ROLE_D2 --> ROLE_C6["unknown role inside And → 400"]
-  ROLE_C6 --> ROLE_C6_T1["✓ explicit<br/>SearchControllerHasRoleTests:<br/>testHasRoleWithUnknownRoleInAndReturnsBadRequest"]
-  ROLE_D2 --> ROLE_C7_1["Unknown role inside Or → 400"]
-  ROLE_C7_1 --> ROLE_C7_1_T1["✓ explicit<br/>SearchControllerHasRoleTests:<br/>testHasRoleWithUnknownRoleInOrReturnsBadRequest"]
-  ROLE_D2 --> ROLE_C7_2["Unknown role inside Not → 400"]
-  ROLE_C7_2 --> ROLE_C7_2_T1["✓ explicit<br/>SearchControllerHasRoleTests:<br/>testHasRoleWithUnknownRoleInNotReturnsBadRequest"]
+  B --> B_D3["body absent"]
+  B_D3 --> B_C_MISSING["POST with no request body → 400"]
+  B_C_MISSING --> B_T_MISSING["✓ explicit · endpoint<br/>SearchControllerQueryParameterTests:<br/>testWithoutBodyReturnsBadRequest"]
 
   %% TARGET: parameter → domain predicate → concrete case → test
-  E --> TARGET["N.target : String; binding default null<br/>required: HasAncestor / HasDescendant<br/>optional: HasRole<br/>hierarchy ⇒ target ≠ null"]
-  TARGET --> TARGET_D1["target ∈ String"]
-  TARGET_D1 --> TARGET_C1["C12971 accepted: HasAncestor, HasDescendant, HasRole → 200"]
-  TARGET_C1 --> TARGET_C1_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [HasAncestor, HasDescendant, HasRole]"]
-  TARGET --> TARGET_D2["target supplied as query/object instead of String"]
-  TARGET_D2 --> TARGET_C3["HasRole target as query object → 400"]
-  TARGET_C3 --> TARGET_C3_T1["✓ explicit<br/>SearchControllerHasRoleTests:<br/>testHasRoleWithTargetGivenAsQueryReturnsBadRequest"]
+  E --> TARGET["N.target : String; binding default null<br/>required: HasAncestor / HasDescendant<br/>target ≠ null"]
+  TARGET --> TARGET_D1["target supplied as String<br/>Satisfies hierarchy requiredness and String binding"]
+  TARGET_D1 --> TARGET_C1["C12971 accepted: HasAncestor, HasDescendant → 200"]
+  TARGET_C1 --> TARGET_C1_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [HasAncestor, HasDescendant]"]
+  TARGET --> TARGET_D2["target supplied as object or array instead of String"]
   TARGET_D2 --> TARGET_C9["HasAncestor / HasDescendant target as query object → 400"]
   TARGET_C9 --> TARGET_C9_T1["✓ explicit<br/>SearchControllerHasAncestorTests:<br/>testHasAncestorWithTargetGivenAsQueryReturnsBadRequest"]
   TARGET_C9 --> TARGET_C9_T2["✓ explicit<br/>SearchControllerHasDescendantTests:<br/>testHasDescendantWithTargetGivenAsQueryReturnsBadRequest"]
@@ -95,7 +71,6 @@ flowchart LR
   TARGET_D6 --> TARGET_C11["HasAncestor / HasDescendant unknown code C9999999 → 200, no concepts"]
   TARGET_C11 --> TARGET_C11_T1["✓ explicit<br/>SearchControllerHasAncestorTests:<br/>testHasAncestorWithUnknownTargetReturnsNoConcepts"]
   TARGET_C11 --> TARGET_C11_T2["✓ explicit<br/>SearchControllerHasDescendantTests:<br/>testHasDescendantWithUnknownTargetReturnsNoConcepts"]
-  TARGET_C11 --> TARGET_C11_T3["✓ explicit<br/>SearchControllerHasDescendantTests:<br/>testHasDescendantWithUnknownTargetAndMaxLevelReturnsNoConcepts"]
   TARGET_D6 --> TARGET_C12["HasAncestor / HasDescendant empty target &quot;&quot; → 200, no concepts"]
   TARGET_C12 --> TARGET_C12_T1["✓ explicit<br/>SearchControllerHasAncestorTests:<br/>testHasAncestorWithEmptyTargetReturnsNoConcepts"]
   TARGET_C12 --> TARGET_C12_T2["✓ explicit<br/>SearchControllerHasDescendantTests:<br/>testHasDescendantWithEmptyTargetReturnsNoConcepts"]
@@ -108,22 +83,16 @@ flowchart LR
   TARGET_D6 --> TARGET_C15["HasAncestor / HasDescendant multi-word name → 200, no concepts"]
   TARGET_C15 --> TARGET_C15_T1["✓ explicit<br/>SearchControllerHasAncestorTests:<br/>testHasAncestorWithMultiWordTargetNameReturnsNoConcepts"]
   TARGET_C15 --> TARGET_C15_T2["✓ explicit<br/>SearchControllerHasDescendantTests:<br/>testHasDescendantWithMultiWordTargetNameReturnsNoConcepts"]
-  TARGET_D6 --> TARGET_C16["HasAncestor / HasDescendant unknown target inside And → 200, no concepts"]
-  TARGET_C16 --> TARGET_C16_T1["✓ explicit<br/>SearchControllerHasAncestorTests:<br/>testHasAncestorWithUnknownTargetInAndReturnsNoConcepts"]
-  TARGET_C16 --> TARGET_C16_T2["✓ explicit<br/>SearchControllerHasDescendantTests:<br/>testHasDescendantWithUnknownTargetInAndReturnsNoConcepts"]
-  TARGET_D6 --> TARGET_C17["HasAncestor / HasDescendant unknown target inside Or → 200, other child's concepts"]
-  TARGET_C17 --> TARGET_C17_T1["✓ explicit<br/>SearchControllerHasAncestorTests:<br/>testHasAncestorWithUnknownTargetInOrReturnsOtherChildMatches"]
-  TARGET_C17 --> TARGET_C17_T2["✓ explicit<br/>SearchControllerHasDescendantTests:<br/>testHasDescendantWithUnknownTargetInOrReturnsOtherChildMatches"]
 
   %% ML: parameter → domain predicate → concrete case → test
-  E --> ML["N.maxLevel : Integer; default null<br/>HasAncestor / HasDescendant<br/>MIN_MAX_LEVEL=1<br/>maxLevel = null ∨ maxLevel ≥ MIN_MAX_LEVEL"]
+  E --> ML["N.maxLevel : Integer; default null<br/>HasAncestor / HasDescendant<br/>MIN_MAX_LEVEL=1; Integer.MAX_VALUE=2147483647<br/>maxLevel = null ∨ 1 ≤ maxLevel ≤ Integer.MAX_VALUE<br/>Datatype range owned by JSON-to-Integer binding; no smaller application cap"]
   ML --> ML_D1["&lt; MIN_MAX_LEVEL (1)"]
   ML_D1 --> ML_C1["0 &lt; 1 → 400<br/>Below minimum"]
   ML_C1 --> ML_C1_T2["✓ explicit<br/>SearchControllerHasAncestorTests:<br/>testHasAncestorWithMaxLevelBelowMinimumReturnsBadRequest"]
   ML_C1 --> ML_C1_T3["✓ explicit<br/>SearchControllerHasAncestorTests:<br/>testHasAncestorWithMaxLevelBelowMinimumErrorNamesField"]
   ML_C1 --> ML_C1_T4["✓ explicit<br/>SearchControllerHasDescendantTests:<br/>testHasDescendantWithMaxLevelBelowMinimumReturnsBadRequest"]
   ML_C1 --> ML_C1_T5["✓ explicit<br/>SearchControllerHasDescendantTests:<br/>testHasDescendantWithMaxLevelBelowMinimumErrorNamesField"]
-  ML --> ML_D2["≥ MIN_MAX_LEVEL (1)"]
+  ML --> ML_D2["MIN_MAX_LEVEL (1) ≤ maxLevel ≤ Integer.MAX_VALUE (2147483647)"]
   ML_D2 --> ML_C2["1 ≥ 1 → 200<br/>At minimum"]
   ML_C2 --> ML_C2_T1["✓ explicit<br/>SearchControllerQueryParameterTests:<br/>testEveryNodeTypeWithEveryFieldReturnsOk (endpoint sample) [HasAncestor, HasDescendant]"]
   ML_D2 --> ML_C3["2 &gt; 1 → 200<br/>Above minimum"]
@@ -136,43 +105,61 @@ flowchart LR
   ML_D3 --> ML_C4_2["omitted → 200"]
   ML_C4_2 --> ML_C4_2_T2["✓ explicit<br/>SearchControllerHasAncestorTests:<br/>testHasAncestorWithoutMaxLevelReturnsOk"]
   ML_C4_2 --> ML_C4_2_T3["✓ explicit<br/>SearchControllerHasDescendantTests:<br/>testHasDescendantWithoutMaxLevelReturnsOk"]
-  ML --> ML_D4["Largest Integer maxLevel"]
-  ML_D4 --> ML_C5["2147483647 → HasAncestor 400; HasDescendant 200"]
-  ML_C5 --> ML_C5_T2["✓ explicit<br/>SearchControllerHasAncestorTests:<br/>testHasAncestorWithLargestMaxLevelReturnsBadRequest (400)"]
-  ML_C5 --> ML_C5_T3["✓ explicit<br/>SearchControllerHasAncestorTests:<br/>testHasAncestorWithLargestMaxLevelErrorNamesField"]
-  ML_C5 --> ML_C5_T4["✓ explicit<br/>SearchControllerHasDescendantTests:<br/>testHasDescendantWithLargestMaxLevelReturnsSameConceptsAsOmitted (200: same as omitted)"]
-  ML --> ML_D5["Not a whole number in Integer range"]
+  ML_D2 --> ML_C5["HasAncestor: maxLevel = Integer.MAX_VALUE (2147483647)<br/>At datatype maximum; representable<br/>Endpoint allocation/server outcome unknown"]
+  ML_C5 --> ML_C5_T2["? unknown · extreme expansion not executed<br/>Removed guard-specific tests no longer establish 400;<br/>token allocation may exhaust API memory"]
+  ML_D2 --> ML_C5_DESC["HasDescendant: maxLevel = Integer.MAX_VALUE (2147483647)<br/>At datatype maximum → 200; same as omitted"]
+  ML_C5_DESC --> ML_C5_T4["✓ implicit acceptance · behavior test also asserts 200<br/>SearchControllerHasDescendantTests:<br/>testHasDescendantWithLargestMaxLevelReturnsSameConceptsAsOmitted"]
+  ML --> ML_D5["Nonnumeric maxLevel"]
   ML_D5 --> ML_C6["&quot;one&quot; (not a number) → 400"]
   ML_C6 --> ML_C6_T1["✓ explicit<br/>SearchControllerHasAncestorTests:<br/>testHasAncestorWithNonNumericMaxLevelReturnsBadRequest"]
   ML_C6 --> ML_C6_T2["✓ explicit<br/>SearchControllerHasDescendantTests:<br/>testHasDescendantWithNonNumericMaxLevelReturnsBadRequest"]
-  ML_D5 --> ML_C7["2147483648 &gt; Integer.MAX_VALUE → 400"]
-  ML_C7 --> ML_C7_T1["✓ explicit<br/>SearchControllerHasAncestorTests:<br/>testHasAncestorWithMaxLevelBeyondIntegerRangeReturnsBadRequest"]
-  ML_C7 --> ML_C7_T2["✓ explicit<br/>SearchControllerHasDescendantTests:<br/>testHasDescendantWithMaxLevelBeyondIntegerRangeReturnsBadRequest"]
+  ML --> ML_D6["maxLevel &gt; Integer.MAX_VALUE (2147483647)"]
+  ML_D6 --> ML_C7["2147483648 = Integer.MAX_VALUE + 1 → 400<br/>Above datatype maximum; error names maxLevel and exceeded Integer range"]
+  ML_C7 --> ML_C7_T1["✓ explicit · endpoint HTTP 400 only<br/>SearchControllerHasAncestorTests:<br/>testHasAncestorWithMaxLevelBeyondIntegerRangeReturnsBadRequest"]
+  ML_C7 --> ML_C7_T2["✓ explicit · endpoint HTTP 400 only<br/>SearchControllerHasDescendantTests:<br/>testHasDescendantWithMaxLevelBeyondIntegerRangeReturnsBadRequest"]
+  ML_C7 --> ML_C7_ANC_DETAILS["✓ explicit · real HTTP 400; error names field, rejected value and Integer bounds<br/>SearchControllerHasAncestorTests:<br/>testHasAncestorWithMaxLevelBeyondIntegerRangeErrorNamesFieldAndRange"]
+  ML_C7 --> ML_C7_DESC_DETAILS["✓ explicit · real HTTP 400; error names field, rejected value and Integer bounds<br/>SearchControllerHasDescendantTests:<br/>testHasDescendantWithMaxLevelBeyondIntegerRangeErrorNamesFieldAndRange"]
 
+
+
+  %% Server-owned terms limit: applies to generated multi-value queries, such as hierarchy searches.
+  %% It is not an exposed value-count boundary for HasAssociation's scalar fields.
+  E --> TCL["generated terms values : Set&lt;String&gt;<br/>count ≤ target index's index.max_terms_count<br/>OpenSearch enforces its setting; no fixed Java count cap"]
+  TCL --> TCA["count ≤ configured index.max_terms_count"]
+  TCA --> TCC1["65,537 distinct values retained during query construction<br/>No truncation or rejection at the former default"]
+  TCC1 --> TCT1["✓ explicit · query owner · 3 cases<br/>QueryConstructionDoesNotRejectOrTruncateValuesTest:<br/>terms, depth tokens, stored ancestors"]
+  TCA --> TCC2["65,537 terms; index limit = 65,537<br/>→ OpenSearch accepts; last supplied value matches"]
+  TCC2 --> TCT2["✓ explicit · live OpenSearch<br/>OpenSearchTermsLimitIntegrationTest:<br/>testRaisedIndexLimitAcceptsMoreThanFormerDefaultWithoutTruncating"]
+  TCC1 --> TCT_GET["✓ explicit · service/query construction<br/>OpenSearchServiceImplTest:<br/>testOriginalSearchDepthTokensAboveFormerDefaultReachOpenSearch"]
+  TCL --> TCR["count &gt; configured index.max_terms_count"]
+  TCR --> TCC3["3 terms; index limit = 2<br/>Server rejection → QueryTooBroadException; reason preserved"]
+  TCC3 --> TCT3["✓ explicit · live server exception + service translation<br/>OpenSearchTermsLimitIntegrationTest:<br/>testConfiguredTermsRejectionBecomesQueryTooBroadException"]
+  TCR --> TCC4["QueryTooBroadException from service<br/>→ HTTP 400 from GET and POST search; reason preserved"]
+  TCC4 --> TCT4["✓ explicit · real HTTP; mocked search service · 4 passed<br/>SearchControllerQueryTooBroadTests:<br/>GET/POST status and error-message assertions"]
+  class TCA,TCC1,TCT1,TCT_GET,TCC2,TCT2 happy;
+  class TCR,TCC3,TCT3,TCC4,TCT4 unhappy;
+
+  class B_D3,B_C_MISSING,B_T_MISSING unhappy;
+  class B_D1,B_C1,B_C1_T1 happy;
   classDef happy fill:#E1F5EE,stroke:#0F6E56,color:#085041;
   classDef unhappy fill:#FAECE7,stroke:#993C1D,color:#712B13;
-  class ML_C2,ML_C2_T1,ML_C3,ML_C3_T2,ML_C3_T3,ML_C4_1,ML_C4_1_T2,ML_C4_1_T3,ML_C4_2,ML_C4_2_T2,ML_C4_2_T3,ML_C5_T4,ML_D2,ML_D3,NT_C11,NT_C11_T1,NT_C12,NT_C12_T1 happy;
-  class NT_C13,NT_C13_T1,NT_D1,ROLE_C1,ROLE_C1_T1,ROLE_C2,ROLE_C2_T1,ROLE_D1,TARGET_C1,TARGET_C11,TARGET_C11_T1,TARGET_C11_T2,TARGET_C11_T3,TARGET_C12,TARGET_C12_T1,TARGET_C12_T2,TARGET_C13,TARGET_C13_T1 happy;
-  class TARGET_C13_T2,TARGET_C14,TARGET_C14_T1,TARGET_C14_T2,TARGET_C15,TARGET_C15_T1,TARGET_C15_T2,TARGET_C16,TARGET_C16_T1,TARGET_C16_T2,TARGET_C17,TARGET_C17_T1,TARGET_C17_T2,TARGET_C1_T1,TARGET_D1,TARGET_D6 happy;
-  class B_C4_1,B_C4_1_T1,B_C4_1_T2,B_C4_1_T3,B_D2,ML_C1,ML_C1_T2,ML_C1_T3,ML_C1_T4,ML_C1_T5,ML_C5_T2,ML_C5_T3,ML_C6,ML_C6_T1,ML_C6_T2,ML_C7,ML_C7_T1,ML_C7_T2 unhappy;
-  class ML_D1,ML_D5,NT_C17,NT_C17_T1,NT_C17_T2,NT_C17_T3,NT_D2,ROLE_C3_1,ROLE_C3_1_T1,ROLE_C3_2,ROLE_C3_2_T1,ROLE_C4_1,ROLE_C4_1_T1,ROLE_C4_2,ROLE_C4_2_T1,ROLE_C4_3,ROLE_C4_3_T1,ROLE_C5 unhappy;
-  class ROLE_C5_T1,ROLE_C6,ROLE_C6_T1,ROLE_C7_1,ROLE_C7_1_T1,ROLE_C7_2,ROLE_C7_2_T1,ROLE_D2,TARGET_C10,TARGET_C10_T1,TARGET_C10_T2,TARGET_C3,TARGET_C3_T1,TARGET_C4_1,TARGET_C4_1_T2,TARGET_C4_1_T3,TARGET_C4_1_T4,TARGET_C4_1_T5 unhappy;
+  class ML_C5_DESC,ML_C2,ML_C2_T1,ML_C3,ML_C3_T2,ML_C3_T3,ML_C4_1,ML_C4_1_T2,ML_C4_1_T3,ML_C4_2,ML_C4_2_T2,ML_C4_2_T3,ML_C5_T4,ML_D2,ML_D3,NT_C11,NT_C11_T1,NT_C12,NT_C12_T1 happy;
+  class NT_D1,TARGET_C1,TARGET_C11,TARGET_C11_T1,TARGET_C11_T2,TARGET_C12,TARGET_C12_T1,TARGET_C12_T2,TARGET_C13,TARGET_C13_T1 happy;
+  class TARGET_C13_T2,TARGET_C14,TARGET_C14_T1,TARGET_C14_T2,TARGET_C15,TARGET_C15_T1,TARGET_C15_T2,TARGET_C1_T1,TARGET_D1,TARGET_D6 happy;
+  class B_C4_1,B_C4_1_T2,B_C4_1_T3,B_D2,ML_C1,ML_C1_T2,ML_C1_T3,ML_C1_T4,ML_C1_T5,ML_C6,ML_C6_T1,ML_C6_T2,ML_C7,ML_C7_T1,ML_C7_T2 unhappy;
+  class ML_D6,ML_C7_ANC_DETAILS,ML_C7_DESC_DETAILS,ML_D1,ML_D5,NT_C17,NT_C17_T2,NT_C17_T3,NT_D2 unhappy;
+  class TARGET_C10,TARGET_C10_T1,TARGET_C10_T2,TARGET_C4_1,TARGET_C4_1_T2,TARGET_C4_1_T3,TARGET_C4_1_T4,TARGET_C4_1_T5 unhappy;
   class TARGET_C4_2,TARGET_C4_2_T2,TARGET_C4_2_T3,TARGET_C9,TARGET_C9_T1,TARGET_C9_T2,TARGET_D2,TARGET_D3 unhappy;
 
 %% Canonical input inventory
-%% B2 N.type : String = ['HasRole', 'HasAncestor', 'HasDescendant'] (in scope)
+%% B2 N.type : String = ['HasAncestor', 'HasDescendant'] (in scope)
 %%   presence: required
 %%   null: rejected under default Jackson subtype configuration
 %%   default when omitted: none
 %%   evidence: EvsQuery.java:32-50
-%% V2 N.role : String = HasRole: keys ∪ values of fetched role map
-%%   presence: required for HasRole
-%%   null: rejected by declared bean constraint
-%%   default when omitted: null
-%%   evidence: HasRole.java:45-66
-%% V4 N.target : String = HasAncestor/HasDescendant: non-null String; HasRole: null ∪ String
-%%   presence: required for HasAncestor,HasDescendant; optional for HasRole
-%%   null: rejected for HasAncestor,HasDescendant; accepted for HasRole
+%% V4 N.target : String = HasAncestor/HasDescendant: non-null String
+%%   presence: required for HasAncestor,HasDescendant
+%%   null: rejected for HasAncestor,HasDescendant
 %%   default when omitted: null
 %%   evidence: HasHierarchyRelative.java:84; HasRelationship.java:58
 %% V5 N.maxLevel : Integer = {null} ∪ [1,2147483647]
@@ -185,38 +172,71 @@ flowchart LR
 %% NT: EvsQuery.java:32-50; recursive EvsQuery discriminator
 %% NT.11 ✓ | SAMPLE [HasAncestor]
 %% NT.12 ✓ | SAMPLE [HasDescendant]
-%% NT.13 ✓ | SAMPLE [HasRole]
-%% NT.17 ✓ | QRole: testHasRoleWithoutTypeReturnsBadRequest; QAnc: testHasAncestorWithoutTypeReturnsBadRequest; QDesc: testHasDescendantWithoutTypeReturnsBadRequest
+%% NT.17 ✓ | QAnc: testHasAncestorWithoutTypeReturnsBadRequest; QDesc: testHasDescendantWithoutTypeReturnsBadRequest
 %% B: SearchController.java:705,730-735; EvsQuery.java:61; JacksonConfiguration.java:18
-%% B.4 ✓ | QRole: testHasRoleWithUnknownFieldReturnsBadRequest; QAnc: testHasAncestorWithUnknownFieldReturnsBadRequest; QDesc: testHasDescendantWithUnknownFieldReturnsBadRequest
-%% ROLE: HasRole.java:43-65; SearchController.java:751-759
-%% ROLE.1 ✓ | SAMPLE [HasRole]
-%% ROLE.2 ✓ | QRole: testHasRoleByNameReturnsEveryConceptFoundByCode
-%% ROLE.3 ✓ | QRole: testHasRoleWithoutRoleReturnsBadRequest; testHasRoleWithNullRoleReturnsBadRequest
-%% ROLE.4 ✓ | QRole: testHasRoleWithUnknownRoleReturnsBadRequest; testHasRoleWithRoleNameInWrongCaseReturnsBadRequest; testHasRoleWithAssociationCodeReturnsBadRequest
-%% ROLE.5 ✓ | QRole: testHasRoleWithUnknownRoleErrorNamesRoleAndListsRoles
-%% ROLE.6 ✓ | QRole: testHasRoleWithUnknownRoleInAndReturnsBadRequest
-%% ROLE.7 ✓ | QRole: testHasRoleWithUnknownRoleInOrReturnsBadRequest; testHasRoleWithUnknownRoleInNotReturnsBadRequest
+%% B.1 ✓ | SAMPLE [HasAncestor, HasDescendant]: all declared fields accepted in standalone bodies.
+%% B.4 ✓ | QAnc: testHasAncestorWithUnknownFieldReturnsBadRequest; QDesc: testHasDescendantWithUnknownFieldReturnsBadRequest
 %% TARGET: HasRelationship.java:66,145-154; HasHierarchyRelative.java:84
-%% TARGET.1 ✓ | SAMPLE [HasAncestor, HasDescendant, HasRole]
-%% TARGET.3 ✓ | QRole: testHasRoleWithTargetGivenAsQueryReturnsBadRequest
+%% TARGET.1 ✓ | SAMPLE [HasAncestor, HasDescendant]
 %% TARGET.4_1 ✓ | QAnc: testHasAncestorWithoutTargetReturnsBadRequest; testHasAncestorWithoutTargetErrorNamesField; QDesc: testHasDescendantWithoutTargetReturnsBadRequest; testHasDescendantWithoutTargetErrorNamesField
 %% TARGET.4_2 ✓ | QAnc: testHasAncestorWithNullTargetReturnsBadRequest; QDesc: testHasDescendantWithNullTargetReturnsBadRequest
 %% TARGET.9 ✓ | QAnc: testHasAncestorWithTargetGivenAsQueryReturnsBadRequest; QDesc: testHasDescendantWithTargetGivenAsQueryReturnsBadRequest
 %% TARGET.10 ✓ | QAnc: testHasAncestorWithTargetGivenAsListReturnsBadRequest; QDesc: testHasDescendantWithTargetGivenAsListReturnsBadRequest
-%% TARGET.11 ✓ | QAnc: testHasAncestorWithUnknownTargetReturnsNoConcepts; QDesc: testHasDescendantWithUnknownTargetReturnsNoConcepts; testHasDescendantWithUnknownTargetAndMaxLevelReturnsNoConcepts
+%% TARGET.11 ✓ | QAnc: testHasAncestorWithUnknownTargetReturnsNoConcepts; QDesc: testHasDescendantWithUnknownTargetReturnsNoConcepts
 %% TARGET.12 ✓ | QAnc: testHasAncestorWithEmptyTargetReturnsNoConcepts; QDesc: testHasDescendantWithEmptyTargetReturnsNoConcepts
 %% TARGET.13 ✓ | QAnc: testHasAncestorWithTargetNameInWrongCaseReturnsNoConcepts; QDesc: testHasDescendantWithTargetNameInWrongCaseReturnsNoConcepts
 %% TARGET.14 ✓ | QAnc: testHasAncestorWithLowercaseTargetCodeReturnsNoConcepts; QDesc: testHasDescendantWithLowercaseTargetCodeReturnsNoConcepts
 %% TARGET.15 ✓ | QAnc: testHasAncestorWithMultiWordTargetNameReturnsNoConcepts; QDesc: testHasDescendantWithMultiWordTargetNameReturnsNoConcepts
-%% TARGET.16 ✓ | QAnc: testHasAncestorWithUnknownTargetInAndReturnsNoConcepts; QDesc: testHasDescendantWithUnknownTargetInAndReturnsNoConcepts
-%% TARGET.17 ✓ | QAnc: testHasAncestorWithUnknownTargetInOrReturnsOtherChildMatches; QDesc: testHasDescendantWithUnknownTargetInOrReturnsOtherChildMatches
 %% ML: HasHierarchyRelative.java:59,84-88; HTTP setter bypasses constructor guard but bean @Min applies
 %% ML.1 ✓ | QAnc: testHasAncestorWithMaxLevelBelowMinimumReturnsBadRequest; testHasAncestorWithMaxLevelBelowMinimumErrorNamesField; QDesc: testHasDescendantWithMaxLevelBelowMinimumReturnsBadRequest; testHasDescendantWithMaxLevelBelowMinimumErrorNamesField
 %% ML.2 ✓ | SAMPLE [HasAncestor, HasDescendant]
 %% ML.3 ✓ | QAnc: testHasAncestorWithMaxLevelAboveMinimumReturnsOk; QDesc: testHasDescendantWithMaxLevelAboveMinimumReturnsOk
 %% ML.4_1 ✓ | QAnc: testHasAncestorWithNullMaxLevelReturnsSameConceptsAsOmitted; QDesc: testHasDescendantWithNullMaxLevelReturnsSameConceptsAsOmitted
 %% ML.4_2 ✓ | QAnc: testHasAncestorWithoutMaxLevelReturnsOk; QDesc: testHasDescendantWithoutMaxLevelReturnsOk
-%% ML.5 ✓ | QAnc: testHasAncestorWithLargestMaxLevelReturnsBadRequest; testHasAncestorWithLargestMaxLevelErrorNamesField; QDesc: testHasDescendantWithLargestMaxLevelReturnsSameConceptsAsOmitted
+%% ML.5 ? | HasAncestor extreme maxLevel: removed cap-specific tests; allocation/server outcome unverified.
+%% ML.5_DESC ✓ implicit acceptance | QDesc: testHasDescendantWithLargestMaxLevelReturnsSameConceptsAsOmitted
 %% ML.6 ✓ | QAnc: testHasAncestorWithNonNumericMaxLevelReturnsBadRequest; QDesc: testHasDescendantWithNonNumericMaxLevelReturnsBadRequest
-%% ML.7 ✓ | QAnc: testHasAncestorWithMaxLevelBeyondIntegerRangeReturnsBadRequest; QDesc: testHasDescendantWithMaxLevelBeyondIntegerRangeReturnsBadRequest
+%% ML.7 ✓ HTTP 400 | QAnc: testHasAncestorWithMaxLevelBeyondIntegerRangeReturnsBadRequest; QDesc: testHasDescendantWithMaxLevelBeyondIntegerRangeReturnsBadRequest
+
+
+%% Terms-limit evidence: independent PR #528 based on develop-mcp (5370117f), Java 25:
+%%   QueryConstructionDoesNotRejectOrTruncateValuesTest: 3 cases; OpenSearchLimitReasonTest: 6 passed;
+%%   OpenSearchServiceImplTest: 12 cases; SearchControllerQueryTooBroadTests: 4 passed;
+%%   OpenSearchTermsLimitIntegrationTest: 2 passed with OPENSEARCH_TERMS_TEST_PORT=9201.
+%% Live tests use unique temporary indexes (configured limits 2 and 65537) and delete them in finally.
+%% The status/error-message endpoint tests mock the search service and use real HTTP; they are not
+%% a single live-index-to-HTTP test. Cause/suppressed exception recognition and unrelated error preservation
+%% are tested at the service layer. No separate value-count boundary belongs on a scalar association/target.
+%% Legacy fallback removal is owned separately by PR #526; this map credits no fallback tests.
+%% Resource limit note: no replacement Java expansion budget is introduced. Extreme maxLevel requests
+%% can exhaust heap while generating code|depth tokens before a request is sent to OpenSearch.
+%% Full names for grouped terms-limit evidence:
+%% QueryConstructionDoesNotRejectOrTruncateValuesTest.testJavaPreservesAllTermsValuesAndLeavesCountLimitsToOpenSearch
+%% QueryConstructionDoesNotRejectOrTruncateValuesTest.testJavaPreservesAllDepthTokensAndLeavesCountLimitsToOpenSearch
+%% QueryConstructionDoesNotRejectOrTruncateValuesTest.testJavaPreservesAllStoredAncestorCodesAndLeavesCountLimitsToOpenSearch
+%% OpenSearchServiceImplTest.testOriginalSearchDepthTokensAboveFormerDefaultReachOpenSearch
+%% SearchControllerQueryTooBroadTests.testQueryTooBroadReturnsBadRequest
+%% SearchControllerQueryTooBroadTests.testQueryTooBroadErrorKeepsReason
+%% SearchControllerQueryTooBroadTests.testOriginalSearchTermsLimitReturnsBadRequest
+%% SearchControllerQueryTooBroadTests.testOriginalSearchTermsLimitErrorKeepsReason
+
+%% ML.7 error explanation ✓: QAnc.testHasAncestorWithMaxLevelBeyondIntegerRangeErrorNamesFieldAndRange;
+%% QDesc.testHasDescendantWithMaxLevelBeyondIntegerRangeErrorNamesFieldAndRange.
+%% Both real-HTTP tests assert 400 and message contents: maxLevel, 2147483648, -2147483648, 2147483647.
+%% Owning failure: HttpMessageNotReadableException wrapping JsonMappingException; ErrorHandlerController
+%% preserves the mapping field path alongside the original parse/range message. Exception class is
+%% source evidence; the new endpoint tests verify status and externally visible error details.
+
+%% Paired-path audit (same input/owning layer; shared cases and leaves are intentional):
+%% Required discriminator: NT_D1 / NT_D2. Declared body fields: B_D1 / B_D2.
+%% Required body: B_D1 / B_D3.
+%% Target String binding: TARGET_D1 / TARGET_D2. Hierarchy required target: TARGET_D1 / TARGET_D3.
+%% maxLevel: ML_D2 + ML_D3 / ML_D1 + ML_D5 + ML_D6. Extreme ancestor outcome remains unknown.
+%% Generated terms count: TCA / TCR; query-owner evidence is distinct from live server/endpoint evidence.
+%% Error-message assertions are rejection evidence, not independent input predicates.
+
+%% Scope excludes regression tests or per-field branches that pin incidental library resource defaults.
+
+%% Behavior deduplication with PR #527: its HD-01 retains the stronger complete-code-set and
+%% projection assertions; HD-18 retains the unknown-target/maxLevel empty-page assertions.
+%% Those response assertions remain in behavior tests and are not credited as input-validation coverage.

@@ -1107,6 +1107,8 @@ public class SearchController extends BaseController {
 
       results.setTimeTaken(System.currentTimeMillis() - timerStartDate);
       return results;
+    } catch (final QueryTooBroadException e) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage(), e);
     } catch (ResponseStatusException rse) {
       throw rse;
     } catch (Exception e) {

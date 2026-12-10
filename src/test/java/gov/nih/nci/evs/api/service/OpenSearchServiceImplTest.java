@@ -2,6 +2,7 @@ package gov.nih.nci.evs.api.service;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -11,9 +12,14 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import gov.nih.nci.evs.api.model.Concept;
 import gov.nih.nci.evs.api.model.SearchCriteria;
 import gov.nih.nci.evs.api.model.Terminology;
+import gov.nih.nci.evs.api.model.TerminologyMetadata;
+import gov.nih.nci.evs.api.query.Exact;
+import gov.nih.nci.evs.api.query.QueryTooBroadException;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -22,6 +28,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.opensearch.data.client.orhlc.NativeSearchQuery;
 import org.opensearch.data.core.OpenSearchOperations;
 import org.springframework.data.elasticsearch.core.SearchHit;
 import org.springframework.data.elasticsearch.core.SearchHits;
@@ -30,6 +37,11 @@ import org.springframework.data.elasticsearch.core.query.Query;
 
 /** Checks that concept searches use the indexes of the resolved terminologies. */
 class OpenSearchServiceImplTest {
+
+  private static final String TERMS_LIMIT_REASON =
+      "The number of terms [3] used in the Terms Query request has exceeded the allowed maximum"
+          + " of [2]. This maximum can be set by changing the [index.max_terms_count] index level"
+          + " setting.";
 
   private final OpenSearchOperations operations = mock(OpenSearchOperations.class);
   private final OpenSearchServiceImpl service = new OpenSearchServiceImpl();
@@ -133,6 +145,101 @@ class OpenSearchServiceImplTest {
 
     assertEquals("Each terminology must have a concept index name", exception.getMessage());
     verifyNoInteractions(operations);
+  }
+
+  @Test
+  void querySearchTermsLimitThrowsQueryTooBroadExceptionWithServerReason() {
+    final RuntimeException backendError = new RuntimeException(TERMS_LIMIT_REASON);
+    when(operations.search(any(Query.class), eq(Concept.class), any(IndexCoordinates.class)))
+        .thenThrow(backendError);
+
+    final QueryTooBroadException error =
+        assertThrows(
+            QueryTooBroadException.class,
+            () ->
+                service.findQueryConcepts(
+                    new Exact("breast"), List.of(terminology("26.10d")), criteria()));
+
+    assertEquals(
+        "The query is past an OpenSearch limit: " + TERMS_LIMIT_REASON, error.getMessage());
+    assertSame(backendError, error.getCause());
+  }
+
+  @Test
+  void testOriginalSearchDepthTokensAboveFormerDefaultReachOpenSearch() throws Exception {
+    final int depthCount = 65_537;
+    final String targetCode = "C1";
+    final Terminology terminology = terminology("26.10d");
+    final TerminologyMetadata metadata = new TerminologyMetadata();
+    metadata.setHierarchyFields(true);
+    terminology.setMetadata(metadata);
+    final SearchCriteria criteria = criteria();
+    criteria.setDescendantOf(List.of(targetCode));
+    criteria.setMaxLevel(depthCount);
+    when(operations.count(any(Query.class), eq(Concept.class), any(IndexCoordinates.class)))
+        .thenReturn(1L);
+
+    service.findConcepts(List.of(terminology), criteria);
+
+    final ArgumentCaptor<Query> query = ArgumentCaptor.forClass(Query.class);
+    verify(operations).search(query.capture(), eq(Concept.class), any(IndexCoordinates.class));
+    final NativeSearchQuery search = (NativeSearchQuery) query.getValue();
+    final JsonNode depthTokens =
+        new ObjectMapper().readTree(search.getQuery().toString()).findValue("ancestorDepths");
+    assertEquals(depthCount, depthTokens.size());
+    assertEquals(targetCode + "|" + depthCount, depthTokens.get(depthCount - 1).asText());
+  }
+
+  @Test
+  void originalSearchTermsLimitThrowsQueryTooBroadExceptionWithServerReason() {
+    final RuntimeException backendError = new RuntimeException(TERMS_LIMIT_REASON);
+    when(operations.search(any(Query.class), eq(Concept.class), any(IndexCoordinates.class)))
+        .thenThrow(backendError);
+
+    final QueryTooBroadException error =
+        assertThrows(
+            QueryTooBroadException.class,
+            () -> service.findConcepts(List.of(terminology("26.10d")), criteria()));
+
+    assertEquals(
+        "The query is past an OpenSearch limit: " + TERMS_LIMIT_REASON, error.getMessage());
+    assertSame(backendError, error.getCause());
+  }
+
+  @Test
+  void originalSearchCountTermsLimitThrowsQueryTooBroadException() {
+    final RuntimeException backendError = new RuntimeException(TERMS_LIMIT_REASON);
+    final SearchHits<Concept> hits = mock(SearchHits.class);
+    when(hits.getTotalHits()).thenReturn(10_000L);
+    when(operations.search(any(Query.class), eq(Concept.class), any(IndexCoordinates.class)))
+        .thenReturn(hits);
+    when(operations.count(any(Query.class), eq(Concept.class), any(IndexCoordinates.class)))
+        .thenThrow(backendError);
+
+    final QueryTooBroadException error =
+        assertThrows(
+            QueryTooBroadException.class,
+            () -> service.findConcepts(List.of(terminology("26.10d")), criteria()));
+
+    assertEquals(
+        "The query is past an OpenSearch limit: " + TERMS_LIMIT_REASON, error.getMessage());
+    assertSame(backendError, error.getCause());
+  }
+
+  @Test
+  void querySearchConnectionFailureIsPropagatedUnchanged() {
+    final RuntimeException backendError = new RuntimeException("connection refused");
+    when(operations.search(any(Query.class), eq(Concept.class), any(IndexCoordinates.class)))
+        .thenThrow(backendError);
+
+    final RuntimeException error =
+        assertThrows(
+            RuntimeException.class,
+            () ->
+                service.findQueryConcepts(
+                    new Exact("breast"), List.of(terminology("26.10d")), criteria()));
+
+    assertSame(backendError, error);
   }
 
   private String[] searchedIndices() {
