@@ -313,8 +313,10 @@ The query endpoint requires `HasAssociation.association` to be nonblank and to e
 code or name returned by the selected terminology's metadata. Unknown association types, including
 role codes used as associations, return HTTP 400. The target remains optional: an existing or
 nonexistent concept target is accepted. Omitted, null, empty and whitespace-only targets are
-also accepted. These are standalone input-validation tests; node behavior
-inside logical or set operators remains outside the current test scope.
+also accepted. Standalone input-validation tests remain separate from nested validation. `And`, `Or`, and `Not`
+collect association types recursively so the endpoint validates every requested type, including
+invalid alternatives in `Or` and associations under `Not`. Nested-validation tests assert acceptance
+or rejection and error details; matching behavior and response shape remain outside their scope.
 
 **Roles and associations share one node.** A concept's `roles` and `associations` are both lists of
 entries pairing a type (name and code) with a related concept's code and name, so `HasRelationship` searches
