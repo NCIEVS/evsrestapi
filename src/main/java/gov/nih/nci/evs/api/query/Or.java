@@ -6,6 +6,8 @@ import jakarta.validation.constraints.NotNull;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.opensearch.data.core.OpenSearchOperations;
 import org.opensearch.index.query.BoolQueryBuilder;
 import org.opensearch.index.query.QueryBuilder;
@@ -53,6 +55,14 @@ public class Or extends EvsQuery {
    */
   public void setChildren(final List<EvsQuery> children) {
     this.children = children;
+  }
+
+  /* see superclass */
+  @Override
+  public Set<String> getAssociationTypes() {
+    return getChildren().stream()
+        .flatMap(child -> child.getAssociationTypes().stream())
+        .collect(Collectors.toSet());
   }
 
   /* see superclass */
