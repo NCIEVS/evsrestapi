@@ -9,6 +9,7 @@ import com.fasterxml.jackson.annotation.JsonSubTypes;
 import gov.nih.nci.evs.api.model.SearchCriteriaWithoutTerminology;
 import gov.nih.nci.evs.api.properties.ApplicationProperties;
 import gov.nih.nci.evs.api.query.EvsQuery;
+import gov.nih.nci.evs.api.util.ThreadLocalMapper;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -18,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
@@ -445,6 +447,97 @@ public class SearchControllerQueryParameterTests extends AbstractSearchControlle
         LICENSED_TERMINOLOGY,
         appProperties.getUiLicense(),
         SearchCriteriaWithoutTerminology.MAX_LICENSED_PAGE_SIZE + 1);
+  }
+
+  // HasAssociation input validation: A7 / Has_Target is a non-subset NCIt association.
+
+  @Test
+  public void testHasAssociationWithKnownAssociationCodeReturnsOk() throws Exception {
+    postQuery(getHasAssociationQuery("A7", "C12971")).andExpect(status().isOk());
+  }
+
+  @Test
+  public void testHasAssociationWithKnownAssociationNameReturnsOk() throws Exception {
+    postQuery(getHasAssociationQuery("Has_Target", "C12971")).andExpect(status().isOk());
+  }
+
+  @Test
+  public void testHasAssociationWithoutAssociationReturnsBadRequest() throws Exception {
+    postQuery("{\"type\":\"HasAssociation\",\"target\":\"C12971\"}")
+        .andExpect(status().isBadRequest());
+  }
+
+  @Test
+  public void testHasAssociationWithNullAssociationReturnsBadRequest() throws Exception {
+    postQuery(getHasAssociationQuery(null, "C12971")).andExpect(status().isBadRequest());
+  }
+
+  @Test
+  public void testHasAssociationWithEmptyAssociationReturnsBadRequest() throws Exception {
+    postQuery(getHasAssociationQuery("", "C12971")).andExpect(status().isBadRequest());
+  }
+
+  @Test
+  public void testHasAssociationWithWhitespaceAssociationReturnsBadRequest() throws Exception {
+    postQuery(getHasAssociationQuery("   ", "C12971")).andExpect(status().isBadRequest());
+  }
+
+  @Test
+  public void testHasAssociationWithUnknownAssociationReturnsBadRequest() throws Exception {
+    postQuery(getHasAssociationQuery("UNKNOWN_ASSOCIATION", "C12971"))
+        .andExpect(status().isBadRequest());
+  }
+
+  @Test
+  public void testHasAssociationWithRoleCodeReturnsBadRequest() throws Exception {
+    postQuery(getHasAssociationQuery("R101", "C12971")).andExpect(status().isBadRequest());
+  }
+
+  @Test
+  public void testHasAssociationWithExistingTargetReturnsOk() throws Exception {
+    postQuery(getHasAssociationQuery("A7", "C12971")).andExpect(status().isOk());
+  }
+
+  @Test
+  public void testHasAssociationWithTargetNameReturnsOk() throws Exception {
+    postQuery(getHasAssociationQuery("A7", "Breast")).andExpect(status().isOk());
+  }
+
+  @Test
+  public void testHasAssociationWithoutTargetReturnsOk() throws Exception {
+    postQuery("{\"type\":\"HasAssociation\",\"association\":\"A7\"}").andExpect(status().isOk());
+  }
+
+  @Test
+  public void testHasAssociationWithNullTargetReturnsOk() throws Exception {
+    postQuery(getHasAssociationQuery("A7", null)).andExpect(status().isOk());
+  }
+
+  @Test
+  public void testHasAssociationWithEmptyTargetReturnsOk() throws Exception {
+    postQuery(getHasAssociationQuery("A7", "")).andExpect(status().isOk());
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"   ", "\t", "\n", "\u2003"})
+  public void testHasAssociationWithWhitespaceTargetReturnsOk(final String target)
+      throws Exception {
+    postQuery(getHasAssociationQuery("A7", target)).andExpect(status().isOk());
+  }
+
+  @Test
+  public void testHasAssociationWithNonexistentTargetReturnsOk() throws Exception {
+    postQuery(getHasAssociationQuery("A7", "C9999999")).andExpect(status().isOk());
+  }
+
+  /** Returns a standalone association query, retaining explicit null values on the wire. */
+  private static String getHasAssociationQuery(final String association, final String target) {
+    return ThreadLocalMapper.get()
+        .createObjectNode()
+        .put("type", "HasAssociation")
+        .put("association", association)
+        .put("target", target)
+        .toString();
   }
 
   /**

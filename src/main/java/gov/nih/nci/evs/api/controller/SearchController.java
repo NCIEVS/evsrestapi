@@ -43,9 +43,11 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import org.apache.jena.query.QueryException;
 import org.apache.jena.query.QueryFactory;
@@ -726,6 +728,7 @@ public class SearchController extends BaseController {
         parseAndValidateTerminologiesFromSearchCriteria(searchCriteria, license);
 
     checkQueryRoles(query, terminologies);
+    checkQueryAssociations(query, terminologies);
 
     final ConceptResultList results;
     try {
@@ -756,6 +759,45 @@ public class SearchController extends BaseController {
         query.checkRoles(terminologyLabel, fetchRoleNameByCode(terminology));
       } catch (final UnknownRoleException e) {
         throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage(), e);
+      }
+    }
+  }
+
+  /** Rejects association types absent from any searched terminology. */
+  private void checkQueryAssociations(final EvsQuery query, final List<Terminology> terminologies)
+      throws Exception {
+    final Set<String> associationTypes = query.getAssociationTypes();
+    if (associationTypes.isEmpty()) {
+      return;
+    }
+
+    for (final Terminology terminology : terminologies) {
+      checkAssociationTypes(associationTypes, terminology);
+    }
+  }
+
+  /** Checks exact association codes and names using the terminology's existing metadata. */
+  private void checkAssociationTypes(
+      final Set<String> associationTypes, final Terminology terminology) throws Exception {
+    final Set<String> knownAssociationTypes = new HashSet<>();
+    osQueryService
+        .getAssociations(terminology, new IncludeParam("minimal"))
+        .forEach(
+            association -> {
+              knownAssociationTypes.add(association.getCode());
+              knownAssociationTypes.add(association.getName());
+            });
+
+    for (final String associationType : associationTypes) {
+      if (!knownAssociationTypes.contains(associationType)) {
+        throw new ResponseStatusException(
+            HttpStatus.BAD_REQUEST,
+            "association: '"
+                + associationType
+                + "' isn't an association of "
+                + terminology.getTerminology()
+                + " "
+                + terminology.getVersion());
       }
     }
   }

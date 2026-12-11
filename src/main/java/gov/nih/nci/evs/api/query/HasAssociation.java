@@ -1,6 +1,7 @@
 package gov.nih.nci.evs.api.query;
 
-import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.NotBlank;
+import java.util.Set;
 
 /**
  * Matches concepts that have an association of the given type, optionally pointing to the given
@@ -43,7 +44,7 @@ public final class HasAssociation extends HasRelationship {
    *
    * @return the association name or code
    */
-  @NotNull
+  @NotBlank
   public String getAssociation() {
     return getRelationshipType();
   }
@@ -55,6 +56,12 @@ public final class HasAssociation extends HasRelationship {
    */
   public void setAssociation(final String association) {
     setRelationshipType(association);
+  }
+
+  /* see superclass */
+  @Override
+  public Set<String> getAssociationTypes() {
+    return Set.of(getAssociation());
   }
 
   /* see superclass */
