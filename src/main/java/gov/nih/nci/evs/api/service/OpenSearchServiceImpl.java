@@ -10,9 +10,7 @@ import gov.nih.nci.evs.api.model.MappingResultList;
 import gov.nih.nci.evs.api.model.Path;
 import gov.nih.nci.evs.api.model.Paths;
 import gov.nih.nci.evs.api.model.SearchCriteria;
-import gov.nih.nci.evs.api.model.SearchCriteriaWithoutTerminology;
 import gov.nih.nci.evs.api.model.Terminology;
-import gov.nih.nci.evs.api.properties.ApplicationProperties;
 import gov.nih.nci.evs.api.query.EvsQuery;
 import gov.nih.nci.evs.api.query.QueryTooBroadException;
 import gov.nih.nci.evs.api.support.es.EVSPageable;
@@ -84,12 +82,6 @@ public class OpenSearchServiceImpl implements OpenSearchService {
   /** The Opensearch query service *. */
   @Autowired OpensearchQueryService osQueryService;
 
-  /** The application properties. */
-  @Autowired ApplicationProperties applicationProperties;
-
-  /** Default max codes expanded by the hierarchy search fallback. */
-  private static final int DEFAULT_HIERARCHY_FALLBACK_MAX_CODES = 65536;
-
   /** Number of ids per ids query clause in the hierarchy search fallback. */
   private static final int IDS_CHUNK_SIZE = 10000;
 
@@ -98,15 +90,17 @@ public class OpenSearchServiceImpl implements OpenSearchService {
 
   /**
    * Text OpenSearch puts in its reason when a search breaks one of its limits: too many clauses
-   * ({@code indices.query.bool.max_clause_count}), counted per query or across nested queries, and
-   * paging too far ({@code index.max_result_window}).
+   * ({@code indices.query.bool.max_clause_count}), counted per query or across nested queries,
+   * paging too far ({@code index.max_result_window}), and too many terms ({@code
+   * index.max_terms_count}).
    */
   private static final List<String> OPENSEARCH_LIMIT_MARKERS =
       List.of(
           "maxClauseCount",
           "too_many_clauses",
           "too_many_nested_clauses",
-          "Result window is too large");
+          "Result window is too large",
+          "index.max_terms_count");
 
   /** OpenSearch's default limit on the hits a search counts, at which its total stops. */
   private static final long COUNTED_HIT_LIMIT = 10_000L;
@@ -137,7 +131,7 @@ public class OpenSearchServiceImpl implements OpenSearchService {
       final List<Terminology> terminologies,
       final SearchCriteria searchCriteria) {
     final SearchHits<Concept> hits =
-        fetchWithinOpenSearchLimits(
+        fetchWithOpenSearchLimitTranslation(
             () ->
                 query.fetchConcepts(
                     operations,
@@ -150,20 +144,18 @@ public class OpenSearchServiceImpl implements OpenSearchService {
   }
 
   /**
-   * Runs a search, reporting a breach of an OpenSearch limit as a {@link QueryTooBroadException}
-   * carrying OpenSearch's reason, since the client can fix it by narrowing the query. Most limits
-   * are checked before the search; this catches the ones that can't be, e.g. how many clauses a
-   * query builds, and an index paging less far than {@link
-   * SearchCriteriaWithoutTerminology#MAX_RESULT_WINDOW}.
+   * Fetches a search or count result, translating recognized OpenSearch limit rejections into
+   * {@link QueryTooBroadException} with the server's reason. Other runtime failures propagate
+   * unchanged.
    *
-   * @param <T> the search result type
-   * @param search the search
-   * @return the search result
-   * @throws QueryTooBroadException if the search breaches an OpenSearch limit
+   * @param <T> the operation result type
+   * @param operation the OpenSearch operation
+   * @return the operation result
+   * @throws QueryTooBroadException if OpenSearch rejects the operation for a recognized limit
    */
-  private static <T> T fetchWithinOpenSearchLimits(final Supplier<T> search) {
+  private static <T> T fetchWithOpenSearchLimitTranslation(final Supplier<T> operation) {
     try {
-      return search.get();
+      return operation.get();
     } catch (final RuntimeException e) {
       final String limitReason = getOpenSearchLimitReason(e);
       final boolean isOpenSearchLimitBreach = limitReason != null;
@@ -242,7 +234,8 @@ public class OpenSearchServiceImpl implements OpenSearchService {
     final boolean hasTotalAtCountedHitLimit = results.getTotal() >= COUNTED_HIT_LIMIT;
     if (hasTotalAtCountedHitLimit) {
       results.setTotal(
-          fetchWithinOpenSearchLimits(() -> query.fetchConceptCount(operations, terminologies)));
+          fetchWithOpenSearchLimitTranslation(
+              () -> query.fetchConceptCount(operations, terminologies)));
     }
 
     return results;
@@ -352,14 +345,18 @@ public class OpenSearchServiceImpl implements OpenSearchService {
     }
 
     // query on operations
-    final SearchHits<Concept> hits = operations.search(searchQuery.build(), Concept.class, indices);
+    final SearchHits<Concept> hits =
+        fetchWithOpenSearchLimitTranslation(
+            () -> operations.search(searchQuery.build(), Concept.class, indices));
 
     // logger.debug("result count: {}", hits.getTotalHits());
 
     final ConceptResultList result = new ConceptResultList();
 
     if (hits.getTotalHits() >= 10000) {
-      result.setTotal(operations.count(searchQuery.build(), Concept.class, indices));
+      result.setTotal(
+          fetchWithOpenSearchLimitTranslation(
+              () -> operations.count(searchQuery.build(), Concept.class, indices)));
     } else {
       result.setTotal(hits.getTotalHits());
     }
@@ -1503,8 +1500,7 @@ public class OpenSearchServiceImpl implements OpenSearchService {
       if (!indexed) {
         addIdsClauses(
             branch,
-            expandDescendants(
-                terminology, "descendantOf", descendantOf, searchCriteria.getMaxLevel()),
+            expandDescendants(terminology, descendantOf, searchCriteria.getMaxLevel()),
             false);
       } else if (searchCriteria.getMaxLevel() == null) {
         branch.should(QueryBuilders.termsQuery("ancestors.code", descendantOf));
@@ -1528,10 +1524,7 @@ public class OpenSearchServiceImpl implements OpenSearchService {
       if (indexed) {
         boolQuery.mustNot(QueryBuilders.termsQuery("ancestors.code", notDescendantOf));
       } else {
-        addIdsClauses(
-            boolQuery,
-            expandDescendants(terminology, "notDescendantOf", notDescendantOf, null),
-            true);
+        addIdsClauses(boolQuery, expandDescendants(terminology, notDescendantOf, null), true);
       }
       if (includeSelf) {
         boolQuery.mustNot(QueryBuilders.idsQuery().addIds(notDescendantOf.toArray(new String[0])));
@@ -1580,23 +1573,18 @@ public class OpenSearchServiceImpl implements OpenSearchService {
    * stored descendant level comes from a depth-first walk and can be larger).
    *
    * @param terminology the terminology
-   * @param name the parameter name
    * @param codes the anchor codes
    * @param maxLevel the max level, or null for all descendants
    * @return the descendant codes
    */
   private Set<String> expandDescendants(
-      final Terminology terminology,
-      final String name,
-      final List<String> codes,
-      final Integer maxLevel) {
+      final Terminology terminology, final List<String> codes, final Integer maxLevel) {
     final Set<String> result = new HashSet<>();
     if (maxLevel == null) {
       for (final String code : codes) {
         for (final Concept descendant : osQueryService.getDescendants(code, terminology)) {
           result.add(descendant.getCode());
         }
-        checkHierarchyFallbackSize(name, result);
       }
       return result;
     }
@@ -1618,29 +1606,9 @@ public class OpenSearchServiceImpl implements OpenSearchService {
           }
         }
       }
-      checkHierarchyFallbackSize(name, result);
       frontier = next;
     }
     return result;
-  }
-
-  /**
-   * Checks that a fallback expansion is within the configured limit.
-   *
-   * @param name the parameter name
-   * @param codes the expanded codes
-   */
-  private void checkHierarchyFallbackSize(final String name, final Set<String> codes) {
-    final int maxCodes = getHierarchyFallbackMaxCodes();
-    if (codes.size() > maxCodes) {
-      throw new ResponseStatusException(
-          HttpStatus.BAD_REQUEST,
-          "Parameter '"
-              + name
-              + "' branch is too large for this index version (more than "
-              + maxCodes
-              + " concepts). The terminology must be reindexed to support it.");
-    }
   }
 
   /**
@@ -1662,17 +1630,6 @@ public class OpenSearchServiceImpl implements OpenSearchService {
         query.should(QueryBuilders.idsQuery().addIds(chunk));
       }
     }
-  }
-
-  /**
-   * Returns the configured fallback limit, or the default when not configured.
-   *
-   * @return the max codes
-   */
-  private int getHierarchyFallbackMaxCodes() {
-    final Integer configured =
-        applicationProperties == null ? null : applicationProperties.getHierarchyFallbackMaxCodes();
-    return configured == null ? DEFAULT_HIERARCHY_FALLBACK_MAX_CODES : configured;
   }
 
   /**

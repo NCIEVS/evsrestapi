@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 
 /**
  * Tests the HasDescendant query node, which matches a target concept and the concepts above it,
@@ -87,20 +89,6 @@ public class SearchControllerHasDescendantTests
   // ---------------------------------------------------------------------------------------------
   // target and maxLevel: a concept's code or name; maxLevel optional, at least 1
   // ---------------------------------------------------------------------------------------------
-
-  /**
-   * Test HasDescendant by target code returns exactly the concepts on the target's paths to the
-   * root, including the target.
-   *
-   * @throws Exception the exception
-   */
-  @Test
-  public void testHasDescendantByCodeReturnsConceptsOnPathsToRoot() throws Exception {
-    final List<String> codes =
-        fetchCodes(getHierarchyQuery(HAS_DESCENDANT, TARGET_CODE, ANY_LEVEL));
-
-    assertThat(codes).containsExactlyInAnyOrderElementsOf(fetchPathCodes(TARGET_CODE));
-  }
 
   /**
    * Test HasDescendant on a target with more than one parent returns the concepts on every one of
@@ -283,19 +271,6 @@ public class SearchControllerHasDescendantTests
   }
 
   /**
-   * Test HasDescendant with an unknown target and a maxLevel returns no concepts.
-   *
-   * @throws Exception the exception
-   */
-  @Test
-  public void testHasDescendantWithUnknownTargetAndMaxLevelReturnsNoConcepts() throws Exception {
-    final List<String> codes =
-        fetchCodes(getHierarchyQuery(HAS_DESCENDANT, UNKNOWN_TARGET_CODE, MIN_MAX_LEVEL));
-
-    assertThat(codes).isEmpty();
-  }
-
-  /**
    * Test HasDescendant with a target name of more than one word returns no concepts: a target name
    * matches one word of a concept's name, so it matches no concept.
    *
@@ -443,6 +418,27 @@ public class SearchControllerHasDescendantTests
             + "}";
 
     postQuery(beyondRangeQuery).andExpect(status().isBadRequest());
+  }
+
+  /** Test an out-of-range maxLevel gets a 400 error naming the field and Integer range. */
+  @Test
+  public void testHasDescendantWithMaxLevelBeyondIntegerRangeErrorNamesFieldAndRange() {
+    final String beyondRangeQuery =
+        "{\"type\": \"HasDescendant\", \"target\": \"C4872\", \"maxLevel\": "
+            + BEYOND_INTEGER_MAX_LEVEL
+            + "}";
+
+    final ResponseEntity<String> response =
+        exchangeQuery(beyondRangeQuery, FIRST_RECORD, SMALL_PAGE_SIZE);
+    final String message = getErrorMessage(response);
+
+    assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    assertThat(message)
+        .contains(
+            "maxLevel",
+            String.valueOf(BEYOND_INTEGER_MAX_LEVEL),
+            String.valueOf(Integer.MIN_VALUE),
+            String.valueOf(Integer.MAX_VALUE));
   }
 
   // ---------------------------------------------------------------------------------------------

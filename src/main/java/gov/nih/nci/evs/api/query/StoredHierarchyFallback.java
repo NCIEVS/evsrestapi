@@ -102,7 +102,6 @@ final class StoredHierarchyFallback {
     for (final Concept anchor :
         fetchConcepts(operations, terminology, anchorCodes, DESCENDANTS_FIELD)) {
       codes.addAll(getCodes(anchor.getDescendants()));
-      checkSize(codes);
     }
 
     return codes;
@@ -129,7 +128,6 @@ final class StoredHierarchyFallback {
     Set<String> levelCodes = new HashSet<>(anchorCodes);
     for (int level = FIRST_LEVEL; level <= maxLevel; level++) {
       levelCodes = fetchUnseenChildCodes(operations, terminology, levelCodes, codes);
-      checkSize(codes);
     }
 
     return codes;
@@ -260,20 +258,5 @@ final class StoredHierarchyFallback {
     }
 
     return batches;
-  }
-
-  /**
-   * Rejects expansions too large to match in one {@code terms} query.
-   *
-   * @param codes the codes found so far
-   */
-  private static void checkSize(final Set<String> codes) {
-    final boolean isTooLarge = codes.size() > MatchAnyOf.MAX_VALUES;
-    if (isTooLarge) {
-      throw new IllegalArgumentException(
-          "Branch is too large for an index without ancestor fields (more than "
-              + MatchAnyOf.MAX_VALUES
-              + " concepts); reindex the terminology to support it");
-    }
   }
 }

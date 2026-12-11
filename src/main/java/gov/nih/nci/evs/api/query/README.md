@@ -390,9 +390,10 @@ terminology's index), and `InSubset` (which reads each terminology's
 `subsetMember` metadata). So the same tree can run against any terminologies, and a node can run a
 child against different ones.
 
-**Limit:** one `terms` query accepts at most 65,536 codes (OpenSearch's default
-`index.max_terms_count`). A hierarchy lookup finding more targets or relatives than that fails,
-instead of cutting the codes short and silently returning wrong results.
+**Limit:** OpenSearch enforces each target index's `index.max_terms_count` setting when it
+executes a `terms` query. The search service translates a terms-limit rejection into
+`QueryTooBroadException`, which the query endpoint returns as HTTP 400 with the server's reason.
+Query building and hierarchy expansion do not impose a separate terms-count cap or truncate codes.
 
 **Reindex:** `roles`, `inverseRoles`, `associations`, and `inverseAssociations` are nested.
 Concept indexes loaded before that mapping need a reindex for `HasRole`, `HasInverseRole`,
