@@ -16,7 +16,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.TestInstance;
-import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.junit.jupiter.api.condition.EnabledIf;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.params.Parameter;
+import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -27,8 +31,13 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 /** Rejects invalid selectors previously included in HasAssociation matching groups. */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
+@Execution(ExecutionMode.SAME_THREAD)
+@ParameterizedClass(name = "{0}")
+@MethodSource("getTerminologyAccessCases")
 class SearchControllerHasAssociationInputValidationTests
     extends AbstractSearchControllerQueryTests {
+
+  @Parameter HasAssociationTerminologyAccess terminologyAccess;
 
   private static final String UNKNOWN_ASSOCIATION = "__EVS_UNKNOWN_ASSOCIATION__";
   private static final String UNKNOWN_TARGET = "__EVS_UNKNOWN_TARGET__";
@@ -36,6 +45,17 @@ class SearchControllerHasAssociationInputValidationTests
   @Autowired private OpensearchQueryService terminologyData;
   @Autowired private TerminologyUtils terminologyUtils;
 
+  boolean getHasConfiguredTerminologyAccess() {
+    return terminologyAccess.getIsConfigured();
+  }
+
+  static Stream<HasAssociationTerminologyAccess> getTerminologyAccessCases() {
+    return HasAssociationTerminologyAccess.getCases();
+  }
+
+  @EnabledIf(
+      value = "getHasConfiguredTerminologyAccess",
+      disabledReason = "Configure genuine MEDDRA_LICENSE_KEY for MedDRA")
   @ParameterizedTest(name = "{index}: {0}")
   @MethodSource("getInvalidAssociationCases")
   void testHasAssociationWithInvalidAssociationWithoutTargetReturnsBadRequest(
@@ -43,6 +63,9 @@ class SearchControllerHasAssociationInputValidationTests
     assertRejectedAssociation(getHasAssociationQuery(association));
   }
 
+  @EnabledIf(
+      value = "getHasConfiguredTerminologyAccess",
+      disabledReason = "Configure genuine MEDDRA_LICENSE_KEY for MedDRA")
   @ParameterizedTest(name = "{index}: {0}")
   @MethodSource("getSuppliedTargetCases")
   void testHasAssociationWithUnknownAssociationAndSuppliedTargetReturnsBadRequest(
@@ -72,13 +95,14 @@ class SearchControllerHasAssociationInputValidationTests
 
   protected Stream<Arguments> getSuppliedTargetCases() throws Exception {
     final Terminology terminology = fetchSelectedTerminology();
-    assertThat(terminologyData.checkConceptExists(getExistingTargetCode(), terminology)).isTrue();
+    assertThat(terminologyData.checkConceptExists(terminologyAccess.getTargetCode(), terminology))
+        .isTrue();
     assertThat(terminologyData.checkConceptExists(UNKNOWN_TARGET, terminology)).isFalse();
     assertAbsentFromMetadata(UNKNOWN_ASSOCIATION, fetchDeclaredAssociations());
 
     return Stream.of(
         Arguments.of("explicit null target", (String) null),
-        Arguments.of("existing target", getExistingTargetCode()),
+        Arguments.of("existing target", terminologyAccess.getTargetCode()),
         Arguments.of("nonexistent target", UNKNOWN_TARGET));
   }
 
@@ -88,7 +112,7 @@ class SearchControllerHasAssociationInputValidationTests
 
   private String getSelectedAssociationName(final List<Concept> associations) {
     return associations.stream()
-        .filter(association -> getAssociationCode().equals(association.getCode()))
+        .filter(association -> terminologyAccess.getAssociationCode().equals(association.getCode()))
         .findFirst()
         .orElseThrow(() -> new AssertionError("Selected association is absent from real metadata"))
         .getName();
@@ -104,8 +128,9 @@ class SearchControllerHasAssociationInputValidationTests
 
   private Terminology fetchSelectedTerminology() throws Exception {
     final Terminology terminology =
-        terminologyUtils.getIndexedTerminology(getRequestedTerminology(), terminologyData, true);
-    verifyLicenseConfiguration(terminology);
+        terminologyUtils.getIndexedTerminology(
+            terminologyAccess.getRequestedTerminology(), terminologyData, true);
+    terminologyAccess.verifyLicenseConfiguration(terminology);
 
     return terminology;
   }
@@ -136,65 +161,13 @@ class SearchControllerHasAssociationInputValidationTests
         .put("association", association);
   }
 
-  protected String getRequestedTerminology() {
-    return System.getenv().getOrDefault("NCIT_TERMINOLOGY", "ncit");
-  }
-
-  protected String getAssociationCode() {
-    return "A14";
-  }
-
-  protected String getExistingTargetCode() {
-    return "C9292";
-  }
-
-  protected void verifyLicenseConfiguration(final Terminology terminology) {
-    assertThat(terminology.getMetadata().getLicenseText()).isNull();
-  }
-
   private void addLicenseHeaderWhenPresent(final MockHttpServletRequestBuilder request) {
-    final String license = getLicense();
+    final String license = terminologyAccess.getLicense();
     final boolean hasLicense = license != null;
     if (!hasLicense) {
       return;
     }
 
     request.header("X-EVSRESTAPI-License-Key", license);
-  }
-
-  protected String getLicense() {
-    return null;
-  }
-}
-
-/** Uses real MedDRA metadata and genuine credentials, with no UI license bypass. */
-@EnabledIfEnvironmentVariable(named = "MEDDRA_LICENSE_KEY", matches = ".+")
-class SearchControllerHasAssociationLicensedInputValidationTests
-    extends SearchControllerHasAssociationInputValidationTests {
-
-  @Override
-  protected String getRequestedTerminology() {
-    return System.getenv().getOrDefault("MEDDRA_TERMINOLOGY", "mdr");
-  }
-
-  @Override
-  protected String getAssociationCode() {
-    return System.getenv().getOrDefault("MEDDRA_ASSOCIATION_CODE", "RQ");
-  }
-
-  @Override
-  protected String getExistingTargetCode() {
-    return System.getenv().getOrDefault("MEDDRA_TARGET_CODE", "10000647");
-  }
-
-  @Override
-  protected void verifyLicenseConfiguration(final Terminology terminology) {
-    assertThat(terminology.getMetadata().getLicenseText()).isNotBlank();
-    assertThat(terminology.getMetadata().getLicenseCheck()).isNotBlank().isNotEqualTo("DISABLED");
-  }
-
-  @Override
-  protected String getLicense() {
-    return System.getenv("MEDDRA_LICENSE_KEY");
   }
 }
