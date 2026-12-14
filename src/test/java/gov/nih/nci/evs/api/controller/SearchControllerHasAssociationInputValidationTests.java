@@ -2,76 +2,51 @@ package gov.nih.nci.evs.api.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import gov.nih.nci.evs.api.model.Concept;
 import gov.nih.nci.evs.api.model.IncludeParam;
 import gov.nih.nci.evs.api.model.Terminology;
-import gov.nih.nci.evs.api.service.OpensearchQueryService;
-import gov.nih.nci.evs.api.util.TerminologyUtils;
 import gov.nih.nci.evs.api.util.ThreadLocalMapper;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.api.condition.EnabledIf;
-import org.junit.jupiter.api.parallel.Execution;
-import org.junit.jupiter.api.parallel.ExecutionMode;
-import org.junit.jupiter.params.BeforeParameterizedClassInvocation;
 import org.junit.jupiter.params.Parameter;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.boot.webmvc.test.autoconfigure.MockMvcPrint;
-import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /**
  * Validates HasAssociation inputs under actual unrestricted NCIt and genuine licensed MedDRA
  * access.
  */
-@AutoConfigureMockMvc(print = MockMvcPrint.NONE)
-@TestInstance(TestInstance.Lifecycle.PER_CLASS)
-@Execution(ExecutionMode.SAME_THREAD)
 @ParameterizedClass(name = "{0}")
 @MethodSource("getTerminologyAccessCases")
 class SearchControllerHasAssociationInputValidationTests
-    extends AbstractSearchControllerQueryTests {
+    extends AbstractSearchControllerQueryNodeTests {
 
-  @Parameter HasAssociationTerminologyAccess terminologyAccess;
+  @Parameter QueryTestTerminology terminologyAccess;
 
   private static final String UNKNOWN_ASSOCIATION = "__EVS_UNKNOWN_ASSOCIATION__";
   private static final String UNKNOWN_TARGET = "__EVS_UNKNOWN_TARGET__";
 
-  private Terminology selectedTerminology;
-
-  @Autowired private OpensearchQueryService terminologyData;
-  @Autowired private TerminologyUtils terminologyUtils;
-
-  @BeforeParameterizedClassInvocation(injectArguments = false)
-  void prepareSelectedTerminology() throws Exception {
-    selectedTerminology = null;
-    if (!getHasConfiguredTerminologyAccess()) {
-      return;
-    }
-
-    selectedTerminology = fetchSelectedTerminology();
+  @Override
+  protected QueryTestTerminology getTerminologyAccess() {
+    return terminologyAccess;
   }
 
-  boolean getHasConfiguredTerminologyAccess() {
-    return terminologyAccess.getIsConfigured();
+  private QueryNodeTestData.AssociationData getAssociationData() {
+    return getExpectedData().association();
   }
 
-  static Stream<HasAssociationTerminologyAccess> getTerminologyAccessCases() {
-    return HasAssociationTerminologyAccess.getCases();
+  static Stream<QueryTestTerminology> getTerminologyAccessCases() {
+    return QueryTestTerminology.getCases();
   }
 
   @EnabledIf(
@@ -116,14 +91,14 @@ class SearchControllerHasAssociationInputValidationTests
 
   protected Stream<Arguments> getSuppliedTargetCases() throws Exception {
     final Terminology terminology = selectedTerminology;
-    assertThat(terminologyData.checkConceptExists(terminologyAccess.getTargetCode(), terminology))
+    assertThat(terminologyData.checkConceptExists(getAssociationData().targetCode(), terminology))
         .isTrue();
     assertThat(terminologyData.checkConceptExists(UNKNOWN_TARGET, terminology)).isFalse();
     assertAbsentFromMetadata(UNKNOWN_ASSOCIATION, fetchDeclaredAssociations());
 
     return Stream.of(
         Arguments.of("explicit null target", (String) null),
-        Arguments.of("existing target", terminologyAccess.getTargetCode()),
+        Arguments.of("existing target", getAssociationData().targetCode()),
         Arguments.of("nonexistent target", UNKNOWN_TARGET));
   }
 
@@ -135,13 +110,15 @@ class SearchControllerHasAssociationInputValidationTests
   void testHasAssociationWithDeclaredAssociationReturnsOk(final String association)
       throws Exception {
     assertAcceptedQuery(
-        getHasAssociationQuery(association).put("target", terminologyAccess.getTargetCode()));
+        getHasAssociationQuery(association).put("target", getAssociationData().targetCode()));
   }
 
   protected Stream<String> getDeclaredAssociationSelectors() throws Exception {
     final String name = getSelectedAssociationName(fetchDeclaredAssociations());
 
-    return Stream.of(terminologyAccess.getAssociationCode(), name).distinct();
+    assertThat(name).isEqualTo(getAssociationData().name());
+
+    return getAssociationData().selectors().stream();
   }
 
   @EnabledIf(
@@ -149,7 +126,7 @@ class SearchControllerHasAssociationInputValidationTests
       disabledReason = "Configure genuine MEDDRA_LICENSE_KEY for MedDRA")
   @Test
   void testHasAssociationWithoutAssociationReturnsBadRequest() throws Exception {
-    final ObjectNode query = getHasAssociationQueryWithTarget(terminologyAccess.getTargetCode());
+    final ObjectNode query = getHasAssociationQueryWithTarget(getAssociationData().targetCode());
     query.remove("association");
 
     assertRejectedAssociation(query);
@@ -161,7 +138,7 @@ class SearchControllerHasAssociationInputValidationTests
   @Test
   void testHasAssociationWithNullAssociationReturnsBadRequest() throws Exception {
     assertRejectedAssociation(
-        getHasAssociationQuery(null).put("target", terminologyAccess.getTargetCode()));
+        getHasAssociationQuery(null).put("target", getAssociationData().targetCode()));
   }
 
   @EnabledIf(
@@ -170,7 +147,7 @@ class SearchControllerHasAssociationInputValidationTests
   @Test
   void testHasAssociationWithEmptyAssociationReturnsBadRequest() throws Exception {
     assertRejectedAssociation(
-        getHasAssociationQuery("").put("target", terminologyAccess.getTargetCode()));
+        getHasAssociationQuery("").put("target", getAssociationData().targetCode()));
   }
 
   @EnabledIf(
@@ -179,7 +156,7 @@ class SearchControllerHasAssociationInputValidationTests
   @Test
   void testHasAssociationWithWhitespaceAssociationReturnsBadRequest() throws Exception {
     assertRejectedAssociation(
-        getHasAssociationQuery("   ").put("target", terminologyAccess.getTargetCode()));
+        getHasAssociationQuery("   ").put("target", getAssociationData().targetCode()));
   }
 
   @EnabledIf(
@@ -191,7 +168,7 @@ class SearchControllerHasAssociationInputValidationTests
 
     assertRejectedAssociation(
         getHasAssociationQuery("UNKNOWN_ASSOCIATION")
-            .put("target", terminologyAccess.getTargetCode()));
+            .put("target", getAssociationData().targetCode()));
   }
 
   @EnabledIf(
@@ -202,7 +179,7 @@ class SearchControllerHasAssociationInputValidationTests
     assertAbsentFromMetadata("R101", fetchDeclaredAssociations());
 
     assertRejectedAssociation(
-        getHasAssociationQuery("R101").put("target", terminologyAccess.getTargetCode()));
+        getHasAssociationQuery("R101").put("target", getAssociationData().targetCode()));
   }
 
   @EnabledIf(
@@ -212,10 +189,10 @@ class SearchControllerHasAssociationInputValidationTests
   void testHasAssociationWithExistingTargetReturnsOk() throws Exception {
     assertThat(
             terminologyData.checkConceptExists(
-                terminologyAccess.getTargetCode(), selectedTerminology))
+                getAssociationData().targetCode(), selectedTerminology))
         .isTrue();
 
-    assertAcceptedQuery(getHasAssociationQueryWithTarget(terminologyAccess.getTargetCode()));
+    assertAcceptedQuery(getHasAssociationQueryWithTarget(getAssociationData().targetCode()));
   }
 
   @EnabledIf(
@@ -223,7 +200,7 @@ class SearchControllerHasAssociationInputValidationTests
       disabledReason = "Configure genuine MEDDRA_LICENSE_KEY for MedDRA")
   @Test
   void testHasAssociationWithTargetNameWordReturnsOk() throws Exception {
-    assertAcceptedQuery(getHasAssociationQueryWithTarget(terminologyAccess.getTargetNameWord()));
+    assertAcceptedQuery(getHasAssociationQueryWithTarget(getAssociationData().targetWord()));
   }
 
   @EnabledIf(
@@ -231,7 +208,7 @@ class SearchControllerHasAssociationInputValidationTests
       disabledReason = "Configure genuine MEDDRA_LICENSE_KEY for MedDRA")
   @Test
   void testHasAssociationWithoutTargetReturnsOk() throws Exception {
-    assertAcceptedQuery(getHasAssociationQuery(terminologyAccess.getAssociationCode()));
+    assertAcceptedQuery(getHasAssociationQuery(getAssociationData().code()));
   }
 
   @EnabledIf(
@@ -275,7 +252,7 @@ class SearchControllerHasAssociationInputValidationTests
 
   private String getSelectedAssociationName(final List<Concept> associations) {
     return associations.stream()
-        .filter(association -> terminologyAccess.getAssociationCode().equals(association.getCode()))
+        .filter(association -> getAssociationData().code().equals(association.getCode()))
         .findFirst()
         .orElseThrow(() -> new AssertionError("Selected association is absent from real metadata"))
         .getName();
@@ -287,15 +264,6 @@ class SearchControllerHasAssociationInputValidationTests
         .noneMatch(
             association ->
                 selector.equals(association.getCode()) || selector.equals(association.getName()));
-  }
-
-  private Terminology fetchSelectedTerminology() throws Exception {
-    final Terminology terminology =
-        terminologyUtils.getIndexedTerminology(
-            terminologyAccess.getRequestedTerminology(), terminologyData, true);
-    terminologyAccess.verifyLicenseConfiguration(terminology);
-
-    return terminology;
   }
 
   private void assertRejectedAssociation(final ObjectNode query) throws Exception {
@@ -317,19 +285,11 @@ class SearchControllerHasAssociationInputValidationTests
   }
 
   private ResultActions postHasAssociationQuery(final ObjectNode query) throws Exception {
-    final MockHttpServletRequestBuilder request =
-        post(QUERY_URL, selectedTerminology.getTerminologyVersion())
-            .param("pageSize", "10")
-            .param("include", "minimal")
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(query.toString());
-    addLicenseHeaderWhenPresent(request);
-
-    return mvc.perform(request);
+    return postNodeQuery(query, "minimal", 0, 10);
   }
 
   private ObjectNode getHasAssociationQueryWithTarget(final String target) {
-    return getHasAssociationQuery(terminologyAccess.getAssociationCode()).put("target", target);
+    return getHasAssociationQuery(getAssociationData().code()).put("target", target);
   }
 
   private ObjectNode getHasAssociationQuery(final String association) {
@@ -337,15 +297,5 @@ class SearchControllerHasAssociationInputValidationTests
         .createObjectNode()
         .put("type", "HasAssociation")
         .put("association", association);
-  }
-
-  private void addLicenseHeaderWhenPresent(final MockHttpServletRequestBuilder request) {
-    final String license = terminologyAccess.getLicense();
-    final boolean hasLicense = license != null;
-    if (!hasLicense) {
-      return;
-    }
-
-    request.header("X-EVSRESTAPI-License-Key", license);
   }
 }
