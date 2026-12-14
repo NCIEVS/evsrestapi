@@ -1,6 +1,5 @@
 package gov.nih.nci.evs.api.controller;
 
-import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -16,10 +15,10 @@ class SearchControllerHasAssociationUnlicensedNonmatchingAssociationWithNonmatch
   @MethodSource("getMatchingCases")
   void testNonmatchingAssociationWithNonmatchingTargetReturnsNoConcepts(
       final AssociationInput association, final TargetInput target) throws Exception {
-    assertMatchingConcepts(association, target, List.of());
+    assertMatchingConcepts(association, target);
   }
 
-  private static Stream<Arguments> getMatchingCases() {
+  private Stream<Arguments> getMatchingCases() {
     return getCases(getNonmatchingAssociations(), getNonmatchingTargets());
   }
 }
