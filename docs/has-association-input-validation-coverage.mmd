@@ -1,6 +1,6 @@
 %% Scope: standalone HasAssociation input validation; subset-membership use and composition tests excluded.
 %% Skill: claude-skills/main c1a76c3. Incidental library resource defaults are not pinned.
-%% One parameterized endpoint suite: 30 NCIt + 29 MedDRA = 59 planned endpoint cases.
+%% Two concrete terminology endpoint suites: 30 NCIt + 29 MedDRA = 59 planned endpoint cases.
 %% Four terminology-independent production HTTP-converter unit tests remain shared.
 %% Validation = SearchControllerHasAssociationInputValidationTests.
 flowchart LR
@@ -9,13 +9,13 @@ flowchart LR
   %% Field-discovery snapshot: 10c442622bce; required field contracts were clarified by the user.
   %% Existing/nonexistent target -> HTTP 200 remains user-confirmed; subset-membership use excluded.
   %% Fixture: NCIt A14 / Neoplasm_Has_Special_Category; MedDRA RQ / RQ, verified in loaded terminology metadata and indexed associations.
-  %% Covered: 16 parameterized endpoint methods (30 NCIt / 29 MedDRA cases) and four structured-value binding unit cases.
+  %% Covered: 16 inherited endpoint methods (30 NCIt / 29 MedDRA cases) and four structured-value binding unit cases.
   %% Probe: CheckScalarCoercion.main, current mapper/node source, Jackson 2.21.8 and Spring 7.0.10.
   %% Converter-layer acceptance is not evidence of HTTP 200 or downstream association validation.
   %% Required chain: entry -> input + predicate -> domain branch -> concrete case -> test.
   %% Type cases use String membership/nonmembership; redundant blank/text/coercion condition nodes removed.
   %% Alias Validation = SearchControllerHasAssociationInputValidationTests; binding tests use production MVC converter configuration.
-  E --> ACCESS["Terminology/access class parameter<br/>NCIt: no license header<br/>MedDRA: genuine MEDDRA_LICENSE_KEY; enabled real enforcement<br/>Missing credentials disable only MedDRA methods"]
+  E --> ACCESS["Separate terminology test classes<br/>NCIt: no license header<br/>MedDRA: genuine MEDDRA_LICENSE_KEY; enabled real enforcement<br/>Missing credentials disable only MedDRA classes"]
   E --> AS["body.association : String<br/>Required: nonblank association belonging to the terminology<br/>Default null; @NotBlank plus endpoint metadata membership validation<br/>Each leaf identifies its tested endpoint or binding layer"]
   E --> HAT["body.target : String or null<br/>target ∈ String ∪ {null}<br/>Optional; default null<br/>Empty and whitespace-only targets are accepted"]
   AS --> HAD1
@@ -125,9 +125,9 @@ flowchart LR
   HANOTE["Association omitted / null / blank / unknown → HTTP 400, covered by endpoint tests.<br/>Existing / nonexistent target concepts and omitted / null targets → HTTP 200.<br/>Non-subset fixture: NCIt A14 / Neoplasm_Has_Special_Category; MedDRA RQ / RQ.<br/>Subset-membership use remains excluded from this diagram.<br/>Object/array rejection covered by production-converter unit tests.<br/>Number/boolean coercion remains manual converter evidence only.<br/>Blank and whitespace-only supplied targets → HTTP 200, covered by endpoint tests."]
   HALEG["Green: expected acceptance at the stated guard<br/>Red: expected rejection at the stated guard<br/>Neutral: unresolved or impossible<br/>✓ explicit · ✓ implicit · planned / no test · ? unknown · N/A<br/>Colors describe outcomes; labels describe coverage."]
   AS --> INVALID_DOMAIN["Invalid association domain from real metadata<br/>unknown; case variant; prefix; substring; misspelling;<br/>padded name; empty; one space; wildcard literal<br/>target omitted → HTTP 400 (9 cases per terminology)"]
-  INVALID_DOMAIN --> INVALID_DOMAIN_TEST["✓ explicit · NCIt endpoint<br/>SearchControllerHasAssociationInputValidationTests:<br/>testHasAssociationWithInvalidAssociationWithoutTargetReturnsBadRequest<br/>Same class: NCIt / MedDRA access parameter<br/>MedDRA requires genuine MEDDRA_LICENSE_KEY"]
+  INVALID_DOMAIN --> INVALID_DOMAIN_TEST["✓ explicit · NCIt endpoint<br/>AbstractHasAssociationInputValidationTests:<br/>testHasAssociationWithInvalidAssociationWithoutTargetReturnsBadRequest<br/>Separate NCIt / MedDRA concrete classes<br/>MedDRA requires genuine MEDDRA_LICENSE_KEY"]
   AS --> TARGET_INDEPENDENCE["association = __EVS_UNKNOWN_ASSOCIATION__<br/>target = null, existing code, nonexistent code<br/>→ HTTP 400 (3 cases per terminology)"]
-  TARGET_INDEPENDENCE --> TARGET_INDEPENDENCE_TEST["✓ explicit · NCIt endpoint<br/>SearchControllerHasAssociationInputValidationTests:<br/>testHasAssociationWithUnknownAssociationAndSuppliedTargetReturnsBadRequest<br/>Same class: NCIt / MedDRA access parameter<br/>MedDRA requires genuine MEDDRA_LICENSE_KEY"]
+  TARGET_INDEPENDENCE --> TARGET_INDEPENDENCE_TEST["✓ explicit · NCIt endpoint<br/>AbstractHasAssociationInputValidationTests:<br/>testHasAssociationWithUnknownAssociationAndSuppliedTargetReturnsBadRequest<br/>Separate NCIt / MedDRA concrete classes<br/>MedDRA requires genuine MEDDRA_LICENSE_KEY"]
   class INVALID_DOMAIN,INVALID_DOMAIN_TEST,TARGET_INDEPENDENCE,TARGET_INDEPENDENCE_TEST unhappy;
   %% HAS_ASSOCIATION_END
   class HTC7,HTT7,HTC7_WS,HTT7_WS happy;
@@ -138,7 +138,7 @@ flowchart LR
   class HANN,HAMY,HA_STRING,HA_STRING_TEST,HT_STRING,HT_STRING_TEST happy;
 
 %% HasAssociation endpoint coverage now lives entirely in SearchControllerHasAssociationInputValidationTests.
-%% The same 16 test methods execute under two real terminology/access class parameters.
+%% Two concrete classes inherit the same 16 methods with local NCIt / MedDRA inputs.
 %% NCIt uses A14 / Neoplasm_Has_Special_Category and C9292 / solid (melanoma target).
 %% MedDRA defaults use RQ / RQ and 10000647 / acute. Genuine credentials and usable real data required.
 %% Accepted association selector requests are deduplicated: two NCIt, one MedDRA.
@@ -179,7 +179,7 @@ flowchart LR
 %% Selected code/name and invalid candidate absence are checked against actual terminology metadata.
 %% Nonblank invalid selectors must produce the membership error, not merely an unrelated HTTP 400.
 %% One @ParameterizedClass now consumes QueryTestTerminology.getCases(): NCIt / MedDRA.
-%% Both invalid-domain and supplied-target tests use the same assertions for either class parameter.
+%% Both invalid-domain and supplied-target tests use the same assertions for both concrete terminology suites.
 %% Total planned rejection cases: 2 access conditions x (9 x 1 + 1 x 3) = 24.
 %% Method-level credential conditions disable only MedDRA tests before metadata argument generation.
 %% MedDRA execution remains pending genuine credential/endpoint configuration; not counted as passed.
@@ -187,5 +187,5 @@ flowchart LR
 %% Stacked on shared include/expectation foundation PR #545.
 %% QueryTestTerminology and AbstractSearchControllerQueryNodeTests now own actual access,
 %% fixed-fixture witness/release guards, and credential-safe requests. Inputs come from reviewed
-%% query-expectations JSON. No association reference reader or runtime match reconstruction is used.
+%% the concrete Java validation classes. No association reference reader or runtime match reconstruction is used.
 %% Shared include/non-include coverage is in the foundation, not multiplied into this matrix.
