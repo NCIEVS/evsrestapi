@@ -124,9 +124,9 @@ flowchart LR
   HANOTE["Association omitted / null / blank / unknown → HTTP 400, covered by endpoint tests.<br/>Existing / nonexistent target concepts and omitted / null targets → HTTP 200.<br/>Non-subset fixture: NCIt A7 / Has_Target.<br/>Subset-membership use remains excluded from this diagram.<br/>Object/array rejection covered by production-converter unit tests.<br/>Number/boolean coercion remains manual converter evidence only.<br/>Blank and whitespace-only supplied targets → HTTP 200, covered by endpoint tests."]
   HALEG["Green: expected acceptance at the stated guard<br/>Red: expected rejection at the stated guard<br/>Neutral: unresolved or impossible<br/>✓ explicit · ✓ implicit · planned / no test · ? unknown · N/A<br/>Colors describe outcomes; labels describe coverage."]
   AS --> INVALID_DOMAIN["Invalid association domain from real metadata<br/>unknown; case variant; prefix; substring; misspelling;<br/>padded name; empty; one space; wildcard literal<br/>target omitted → HTTP 400 (9 cases per terminology)"]
-  INVALID_DOMAIN --> INVALID_DOMAIN_TEST["✓ explicit · NCIt endpoint<br/>SearchControllerHasAssociationInputValidationTests:<br/>testHasAssociationWithInvalidAssociationWithoutTargetReturnsBadRequest<br/>MedDRA inherited suite requires genuine MEDDRA_LICENSE_KEY"]
+  INVALID_DOMAIN --> INVALID_DOMAIN_TEST["✓ explicit · NCIt endpoint<br/>SearchControllerHasAssociationInputValidationTests:<br/>testHasAssociationWithInvalidAssociationWithoutTargetReturnsBadRequest<br/>Same class: NCIt / MedDRA access parameter<br/>MedDRA requires genuine MEDDRA_LICENSE_KEY"]
   AS --> TARGET_INDEPENDENCE["association = __EVS_UNKNOWN_ASSOCIATION__<br/>target = null, existing code, nonexistent code<br/>→ HTTP 400 (3 cases per terminology)"]
-  TARGET_INDEPENDENCE --> TARGET_INDEPENDENCE_TEST["✓ explicit · NCIt endpoint<br/>SearchControllerHasAssociationInputValidationTests:<br/>testHasAssociationWithUnknownAssociationAndSuppliedTargetReturnsBadRequest<br/>MedDRA inherited suite requires genuine MEDDRA_LICENSE_KEY"]
+  TARGET_INDEPENDENCE --> TARGET_INDEPENDENCE_TEST["✓ explicit · NCIt endpoint<br/>SearchControllerHasAssociationInputValidationTests:<br/>testHasAssociationWithUnknownAssociationAndSuppliedTargetReturnsBadRequest<br/>Same class: NCIt / MedDRA access parameter<br/>MedDRA requires genuine MEDDRA_LICENSE_KEY"]
   class INVALID_DOMAIN,INVALID_DOMAIN_TEST,TARGET_INDEPENDENCE,TARGET_INDEPENDENCE_TEST unhappy;
   %% HAS_ASSOCIATION_END
   class HTC7,HTT7,HTC7_WS,HTT7_WS happy;
@@ -170,8 +170,12 @@ flowchart LR
 %% association fixed to UNKNOWN and enumerate 3 supplied target representatives. This checks
 %% target independence without reproducing the invalid-association x target behavior product.
 %% Per terminology: (9 x 1 omitted target) + (1 unknown association x 3 supplied targets) = 12.
-%% NCIt: A14 / Neoplasm_Has_Special_Category; existing target C9292.
+%% NCIt: A14 / Neoplasm_Has_Special_Category; existing target C9292 (Solid Neoplasm, melanoma target).
 %% MedDRA defaults: RQ / RQ; existing target 10000647; metadata and credential enforcement enabled.
 %% Selected code/name and invalid candidate absence are checked against actual terminology metadata.
 %% Nonblank invalid selectors must produce the membership error, not merely an unrelated HTTP 400.
+%% One @ParameterizedClass now consumes HasAssociationTerminologyAccess.getCases(): NCIt / MedDRA.
+%% Both invalid-domain and supplied-target tests use the same assertions for either class parameter.
+%% Total planned rejection cases: 2 access conditions x (9 x 1 + 1 x 3) = 24.
+%% Method-level credential conditions disable only MedDRA tests before metadata argument generation.
 %% MedDRA execution remains pending genuine credential/endpoint configuration; not counted as passed.
