@@ -1,4 +1,4 @@
-# Send only the files needed for the in-container Gradle build.
+# Exclude everything first, then include only the inputs needed by the Dockerfile.
 *
 !Dockerfile
 !build.gradle
@@ -6,3 +6,7 @@
 !gradle.properties
 !src/main/
 !src/main/**
+!evsrestapi-core/build.gradle
+!evsrestapi-core/dependency-versions.gradle
+!evsrestapi-core/src/main/
+!evsrestapi-core/src/main/**

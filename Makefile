@@ -76,13 +76,17 @@ rundocker:
 test:
 	$(GRADLEW) spotlessCheck test
 
+# PR checks run without graph/OpenSearch services or loaded terminology data.
 unit-test:
 	$(GRADLEW) spotlessCheck unitTest
 
 integration-test:
-	$(GRADLEW) spotlessCheck integrationTest
+	$(GRADLEW) spotlessCheck :integrationTest
 
-.PHONY: test unit-test integration-test
+# Preserve the existing migration-branch command names.
+test-unit: unit-test
+
+test-integration: integration-test
 
 releasetag:
 	git tag -a "${VERSION}-RC-`/bin/date +%Y-%m-%d`" -m "Release ${VERSION}-RC-`/bin/date +%Y-%m-%d`"
@@ -103,8 +107,8 @@ rmtag:
 version:
 	@echo $(APP_VERSION)
 
-devreset: build
-	./src/main/bin/devreset.sh ../data/UnitTestData > log 2>&1 &
+library:
+	$(GRADLEW) :evsrestapi-core:jar :evsrestapi-core:spotlessCheck
 
 # Report all HIGH and CRITICAL dependency vulnerabilities with installed and fixed versions.
 # The complete HTML report is written to report.html. Generated dependency locks are always removed.

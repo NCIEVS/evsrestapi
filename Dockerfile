@@ -9,6 +9,7 @@ WORKDIR /workspace
 COPY --chown=gradle:gradle build.gradle settings.gradle gradle.properties ./
 
 COPY --chown=gradle:gradle src/main ./src/main
+COPY --chown=gradle:gradle evsrestapi-core ./evsrestapi-core
 RUN gradle --no-daemon bootWar -x test -x javadoc
 
 # Run the Linux deployment image as an unprivileged user.

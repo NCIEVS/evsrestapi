@@ -39,10 +39,13 @@ import java.util.List;
 import java.util.Map;
 import org.apache.jena.query.QueryException;
 import org.apache.jena.query.QueryFactory;
-import org.apache.jena.sparql.syntax.ElementService;
-import org.apache.jena.sparql.syntax.ElementSubQuery;
-import org.apache.jena.sparql.syntax.ElementVisitorBase;
-import org.apache.jena.sparql.syntax.ElementWalker;
+import org.apache.jena.sparql.algebra.Algebra;
+import org.apache.jena.sparql.algebra.OpVisitorBase;
+import org.apache.jena.sparql.algebra.op.OpOrder;
+import org.apache.jena.sparql.algebra.op.OpService;
+import org.apache.jena.sparql.algebra.walker.WalkerVisitor;
+import org.apache.jena.sparql.expr.ExprAggregator;
+import org.apache.jena.sparql.expr.ExprVisitorBase;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -1139,19 +1142,27 @@ public class SearchController extends BaseController {
   /** Returns true when the parsed query contains a SERVICE clause at any depth. */
   static boolean containsService(final String query) {
     final boolean[] found = {false};
-    ElementWalker.walk(
-        QueryFactory.create(query).getQueryPattern(),
-        new ElementVisitorBase() {
+    final OpVisitorBase visitor =
+        new OpVisitorBase() {
           @Override
-          public void visit(final ElementService service) {
+          public void visit(final OpService service) {
             found[0] = true;
           }
+        };
+    // Include graph patterns inside expressions, such as EXISTS. Jena's default walker
+    // skips sort expressions and aggregate arguments, so visit those explicitly too.
+    new WalkerVisitor(visitor, new ExprVisitorBase(), null, null) {
+      @Override
+      public void visit(final OpOrder order) {
+        super.visit(order);
+        order.getConditions().forEach(condition -> walk(condition.getExpression()));
+      }
 
-          @Override
-          public void visit(final ElementSubQuery subQuery) {
-            ElementWalker.walk(subQuery.getQuery().getQueryPattern(), this);
-          }
-        });
+      @Override
+      public void visitAggregators(final List<ExprAggregator> aggregators) {
+        aggregators.forEach(aggregate -> walk(aggregate.getAggregator().getExprList()));
+      }
+    }.walk(Algebra.compile(QueryFactory.create(query)));
     return found[0];
   }
 

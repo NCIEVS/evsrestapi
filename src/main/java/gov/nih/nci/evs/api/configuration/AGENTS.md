@@ -25,9 +25,12 @@ OpenSearch clients, response highlighting, scheduling, and property binding.
 
 ## Core Files
 
+`OpensearchConfiguration`, `EvsOpenSearchRestTemplate` and
+`EvsOpenSearchRequestLoggingInterceptor` and `OpenSearchLegacyCompatibilityInterceptor` share this
+package but live in `evsrestapi-core`, so the operations loader gets the same client, retries,
+request logging and OpenSearch 1.3 timeout translation.
+
 - `PropertiesConfiguration.java`
-- `OpensearchConfiguration.java`
-- `EvsOpenSearchRestTemplate.java`
 - `FHIRConfig.java`
 - `CacheConfiguration.java`
 - `JacksonConfiguration.java`
