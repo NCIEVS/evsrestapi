@@ -1,6 +1,7 @@
 %% Scope: standalone HasAssociation input validation; subset-membership use and composition tests excluded.
 %% Skill: claude-skills/main c1a76c3. Incidental library resource defaults are not pinned.
-%% 15 endpoint test methods (18 cases) plus four production HTTP-converter unit tests.
+%% Original QParam: 15 endpoint methods (18 cases), plus four production HTTP-converter unit tests.
+%% Added real-metadata regression suite: 12 NCIt cases and 12 credential-gated MedDRA cases.
 %% QParam = SearchControllerQueryParameterTests.
 flowchart LR
   E["SearchController.search<br/>POST /api/v1/concept/{terminology}/search<br/>Standalone HasAssociation fields"]
@@ -122,6 +123,11 @@ flowchart LR
   HTVT1["✓ explicit · HTTP converter probe<br/>CheckScalarCoercion.main<br/>No committed regression test; HTTP status unverified"]
   HANOTE["Association omitted / null / blank / unknown → HTTP 400, covered by endpoint tests.<br/>Existing / nonexistent target concepts and omitted / null targets → HTTP 200.<br/>Non-subset fixture: NCIt A7 / Has_Target.<br/>Subset-membership use remains excluded from this diagram.<br/>Object/array rejection covered by production-converter unit tests.<br/>Number/boolean coercion remains manual converter evidence only.<br/>Blank and whitespace-only supplied targets → HTTP 200, covered by endpoint tests."]
   HALEG["Green: expected acceptance at the stated guard<br/>Red: expected rejection at the stated guard<br/>Neutral: unresolved or impossible<br/>✓ explicit · ✓ implicit · planned / no test · ? unknown · N/A<br/>Colors describe outcomes; labels describe coverage."]
+  AS --> INVALID_DOMAIN["Invalid association domain from real metadata<br/>unknown; case variant; prefix; substring; misspelling;<br/>padded name; empty; one space; wildcard literal<br/>target omitted → HTTP 400 (9 cases per terminology)"]
+  INVALID_DOMAIN --> INVALID_DOMAIN_TEST["✓ explicit · NCIt endpoint<br/>SearchControllerHasAssociationInputValidationTests:<br/>testHasAssociationWithInvalidAssociationWithoutTargetReturnsBadRequest<br/>MedDRA inherited suite requires genuine MEDDRA_LICENSE_KEY"]
+  AS --> TARGET_INDEPENDENCE["association = __EVS_UNKNOWN_ASSOCIATION__<br/>target = null, existing code, nonexistent code<br/>→ HTTP 400 (3 cases per terminology)"]
+  TARGET_INDEPENDENCE --> TARGET_INDEPENDENCE_TEST["✓ explicit · NCIt endpoint<br/>SearchControllerHasAssociationInputValidationTests:<br/>testHasAssociationWithUnknownAssociationAndSuppliedTargetReturnsBadRequest<br/>MedDRA inherited suite requires genuine MEDDRA_LICENSE_KEY"]
+  class INVALID_DOMAIN,INVALID_DOMAIN_TEST,TARGET_INDEPENDENCE,TARGET_INDEPENDENCE_TEST unhappy;
   %% HAS_ASSOCIATION_END
   class HTC7,HTT7,HTC7_WS,HTT7_WS happy;
   classDef happy fill:#E1F5EE,stroke:#0F6E56,color:#085041;
@@ -158,3 +164,14 @@ flowchart LR
 
 %% HasAssociation target is optional: no nonblank target constraint is imposed.
 %% Empty, three spaces, TAB, LF, Unicode EM SPACE (U+2003), omitted and null all return HTTP 200.
+
+%% Invalid-state behavior groups #536-#538 and #542-#544 are superseded by validation coverage.
+%% Enumerate the 9 invalid association domain members once with the target omitted, then hold
+%% association fixed to UNKNOWN and enumerate 3 supplied target representatives. This checks
+%% target independence without reproducing the invalid-association x target behavior product.
+%% Per terminology: (9 x 1 omitted target) + (1 unknown association x 3 supplied targets) = 12.
+%% NCIt: A14 / Neoplasm_Has_Special_Category; existing target C9292.
+%% MedDRA defaults: RQ / RQ; existing target 10000647; metadata and credential enforcement enabled.
+%% Selected code/name and invalid candidate absence are checked against actual terminology metadata.
+%% Nonblank invalid selectors must produce the membership error, not merely an unrelated HTTP 400.
+%% MedDRA execution remains pending genuine credential/endpoint configuration; not counted as passed.
