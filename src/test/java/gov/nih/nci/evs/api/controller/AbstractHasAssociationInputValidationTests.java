@@ -11,8 +11,8 @@ import gov.nih.nci.evs.api.model.Terminology;
 import gov.nih.nci.evs.api.util.ThreadLocalMapper;
 import java.util.List;
 import java.util.stream.Stream;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -30,10 +30,15 @@ abstract class AbstractHasAssociationInputValidationTests
   private static final String UNKNOWN_TARGET = "__EVS_UNKNOWN_TARGET__";
 
   protected abstract String getAssociationCode();
+
   protected abstract String getAssociationName();
+
   protected abstract String getTargetCode();
+
   protected abstract String getTargetWord();
+
   protected abstract List<String> getAssociationSelectors();
+
   protected abstract List<String> getInvalidAssociationSelectors();
 
   @BeforeAll
@@ -68,8 +73,7 @@ abstract class AbstractHasAssociationInputValidationTests
 
   protected Stream<Arguments> getSuppliedTargetCases() throws Exception {
     final Terminology terminology = selectedTerminology;
-    assertThat(terminologyData.checkConceptExists(getTargetCode(), terminology))
-        .isTrue();
+    assertThat(terminologyData.checkConceptExists(getTargetCode(), terminology)).isTrue();
     assertThat(terminologyData.checkConceptExists(UNKNOWN_TARGET, terminology)).isFalse();
     assertAbsentFromMetadata(UNKNOWN_ASSOCIATION, fetchDeclaredAssociations());
 
@@ -83,8 +87,7 @@ abstract class AbstractHasAssociationInputValidationTests
   @MethodSource("getDeclaredAssociationSelectors")
   void testHasAssociationWithDeclaredAssociationReturnsOk(final String association)
       throws Exception {
-    assertAcceptedQuery(
-        getHasAssociationQuery(association).put("target", getTargetCode()));
+    assertAcceptedQuery(getHasAssociationQuery(association).put("target", getTargetCode()));
   }
 
   protected Stream<String> getDeclaredAssociationSelectors() throws Exception {
@@ -105,20 +108,17 @@ abstract class AbstractHasAssociationInputValidationTests
 
   @Test
   void testHasAssociationWithNullAssociationReturnsBadRequest() throws Exception {
-    assertRejectedAssociation(
-        getHasAssociationQuery(null).put("target", getTargetCode()));
+    assertRejectedAssociation(getHasAssociationQuery(null).put("target", getTargetCode()));
   }
 
   @Test
   void testHasAssociationWithEmptyAssociationReturnsBadRequest() throws Exception {
-    assertRejectedAssociation(
-        getHasAssociationQuery("").put("target", getTargetCode()));
+    assertRejectedAssociation(getHasAssociationQuery("").put("target", getTargetCode()));
   }
 
   @Test
   void testHasAssociationWithWhitespaceAssociationReturnsBadRequest() throws Exception {
-    assertRejectedAssociation(
-        getHasAssociationQuery("   ").put("target", getTargetCode()));
+    assertRejectedAssociation(getHasAssociationQuery("   ").put("target", getTargetCode()));
   }
 
   @Test
@@ -126,24 +126,19 @@ abstract class AbstractHasAssociationInputValidationTests
     assertAbsentFromMetadata("UNKNOWN_ASSOCIATION", fetchDeclaredAssociations());
 
     assertRejectedAssociation(
-        getHasAssociationQuery("UNKNOWN_ASSOCIATION")
-            .put("target", getTargetCode()));
+        getHasAssociationQuery("UNKNOWN_ASSOCIATION").put("target", getTargetCode()));
   }
 
   @Test
   void testHasAssociationWithRoleCodeReturnsBadRequest() throws Exception {
     assertAbsentFromMetadata("R101", fetchDeclaredAssociations());
 
-    assertRejectedAssociation(
-        getHasAssociationQuery("R101").put("target", getTargetCode()));
+    assertRejectedAssociation(getHasAssociationQuery("R101").put("target", getTargetCode()));
   }
 
   @Test
   void testHasAssociationWithExistingTargetReturnsOk() throws Exception {
-    assertThat(
-            terminologyData.checkConceptExists(
-                getTargetCode(), selectedTerminology))
-        .isTrue();
+    assertThat(terminologyData.checkConceptExists(getTargetCode(), selectedTerminology)).isTrue();
 
     assertAcceptedQuery(getHasAssociationQueryWithTarget(getTargetCode()));
   }
