@@ -124,7 +124,7 @@ metadata can replace the fixture versions and requires preparing the test fixtur
 ### Build, scan, and run the docker image
 
 * `make docker` builds the WAR inside a Linux/AMD64 Docker build stage and creates `evsrestapi:<version>` without using a local Gradle installation.
-* The image starts the executable WAR, which runs the REST API entry point; the executable JAR is reserved for loader and reindex operations.
+* The image starts the executable server WAR. Loader and reindex executables are built in [evsrestapi-operations](https://github.com/NCIEVS/evsrestapi-operations).
 * `make scandocker` prints HIGH/CRITICAL image findings, writes `report-docker.html`, and exits non-zero if any HIGH/CRITICAL findings remain or the scan cannot run. `make scan` prints HIGH/CRITICAL dependency findings and writes `report.html`. GitHub Actions enforces HIGH/CRITICAL findings in CI.
 * `make rundocker` runs the image in the foreground with the `local` Spring profile. The container always listens on port 8080; it is published on host port 8082 to match local development.
 * It assumes Jena/Fuseki (port 3030, `NCIT2`) and OpenSearch (port 9201) are already running on the Docker host and reaches them via `host.docker.internal` (the host-gateway mapping is added so this also works on Linux).
@@ -144,7 +144,7 @@ to the container's `evsapi` user. Mount the directory read-only and import it as
 For example, after creating the secret files and building image `evsrestapi:2.6.0`:
 
 ```bash
-docker run --rm --name evsrestapi -p 8082:8082 \
+docker run --rm --name evsrestapi -p 8082:8080 \
   --add-host host.docker.internal:host-gateway \
   -e SPRING_PROFILES_ACTIVE=local \
   -e ES_HOST=host.docker.internal -e "ES_PORT=${ES_PORT:-9201}" \
