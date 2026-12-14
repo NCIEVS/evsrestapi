@@ -1,7 +1,6 @@
 package gov.nih.nci.evs.api.query;
 
 import gov.nih.nci.evs.api.model.Terminology;
-import gov.nih.nci.evs.api.model.TerminologyMetadata;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -18,15 +17,9 @@ import org.opensearch.index.query.QueryBuilder;
  * shortest distance, so a concept that is a direct child of X on one path and deeper on another
  * counts as depth 1.
  *
- * <p>The target codes are looked up first (see {@link HierarchyQuery#fetchTargetCodes}).
- * Terminologies indexed with ancestor fields then match with one query on {@code ancestors.code}
- * (or {@code ancestorDepths} for a depth limit). Older indexes fall back to reading the stored
- * hierarchy (see {@link StoredHierarchyFallback}).
- *
  * <p>The {@code ancestors} field only holds codes, so the target codes are looked up first (see
- * {@link HasHierarchyRelative#fetchTargetCodes}). Terminologies indexed with ancestor fields then
- * match with one query on {@code ancestors} (or {@code ancestorDepths} for a depth limit). Older
- * indexes fall back to reading the stored hierarchy (see {@link StoredHierarchyFallback}).
+ * {@link HasHierarchyRelative#fetchTargetCodes}). They then match with one query on {@code
+ * ancestors} (or {@code ancestorDepths} for a depth limit).
  *
  * @see HasDescendant
  */
@@ -83,13 +76,7 @@ public class HasAncestor extends HasHierarchyRelative {
       final OpenSearchOperations operations,
       final Terminology terminology,
       final Set<String> targetCodes) {
-    final boolean hasAncestorFields = getHasAncestorFields(terminology);
-    if (hasAncestorFields) {
-      return getBelowTargetsQuery(operations, terminology, targetCodes);
-    }
-
-    // TODO: Remove the fallback once every terminology is reindexed with ancestor fields
-    return fetchBelowTargetsFallbackQuery(operations, terminology, targetCodes);
+    return getBelowTargetsQuery(operations, terminology, targetCodes);
   }
 
   /**
@@ -158,46 +145,5 @@ public class HasAncestor extends HasHierarchyRelative {
 
     return new MatchAnyOf(ANCESTOR_DEPTHS_FIELD, getDepthTokens(targetCodes, getMaxLevel()))
         .fetchOpenSearchQuery(operations, List.of(terminology));
-  }
-
-  /**
-   * Returns the condition for concepts below the targets in an index without ancestor fields, by
-   * expanding the targets from the stored hierarchy.
-   *
-   * <p>TODO: Remove once every terminology is reindexed with ancestor fields.
-   *
-   * @param operations the OpenSearch operations
-   * @param terminology the terminology
-   * @param targetCodes the target codes
-   * @return the condition
-   */
-  private QueryBuilder fetchBelowTargetsFallbackQuery(
-      final OpenSearchOperations operations,
-      final Terminology terminology,
-      final Set<String> targetCodes) {
-    final Set<String> descendantCodes =
-        StoredHierarchyFallback.fetchDescendantCodes(
-            operations, terminology, targetCodes, getMaxLevel());
-
-    return getCodeInQuery(operations, terminology, descendantCodes);
-  }
-
-  /**
-   * Indicates whether a terminology's index has the {@code ancestors} and {@code ancestorDepths}
-   * fields.
-   *
-   * <p>TODO: Remove with the fallback; every index will have them.
-   *
-   * @param terminology the terminology
-   * @return true if the fields are indexed
-   */
-  private static boolean getHasAncestorFields(final Terminology terminology) {
-    final TerminologyMetadata metadata = terminology.getMetadata();
-    final boolean hasMetadata = metadata != null;
-    if (!hasMetadata) {
-      return false;
-    }
-
-    return Boolean.TRUE.equals(metadata.getHierarchyFields());
   }
 }

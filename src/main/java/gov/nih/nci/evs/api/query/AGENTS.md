@@ -20,7 +20,8 @@ queries, and how to add a new node.
 - The hierarchy nodes call the target "target", not "anchor". They look up target codes first
   (`HasHierarchyRelative.fetchTargetCodes`) only until ancestors and descendants are reindexed as nested
   entries. Don't add other searches that run before the main query.
-- `StoredPaths` and `StoredHierarchyFallback` belong to the reindexing work; leave them as they are.
+- `StoredPaths` belongs to the reindexing work; leave it as it is. Every index has the ancestor
+  fields, so don't add fallbacks for indexes without them.
 - Nodes don't sort. `fetchConcepts` sorts by `_score` descending, `_index` ascending, then `code`
   ascending. Callers that want another order can build a search around `fetchOpenSearchQuery` and
   add their own sorts. Don't add sort hooks to nodes.

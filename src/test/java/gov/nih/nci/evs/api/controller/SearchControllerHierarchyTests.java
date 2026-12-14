@@ -122,6 +122,23 @@ public class SearchControllerHierarchyTests {
   }
 
   /**
+   * Test that the largest maxLevel a number can hold is rejected as a bad request naming maxLevel:
+   * it needs more depth tokens than one OpenSearch terms query may hold.
+   *
+   * @throws Exception the exception
+   */
+  @Test
+  public void testDescendantOfLargestMaxLevelReturnsBadRequest() throws Exception {
+    final String largestMaxLevel = String.valueOf(Integer.MAX_VALUE);
+
+    assertBadRequest(
+        get("/api/v1/concept/ncit/search")
+            .param("descendantOf", ANCHOR)
+            .param("maxLevel", largestMaxLevel),
+        "Parameter 'maxLevel' is too large");
+  }
+
+  /**
    * Test maxLevel with codes containing ':' and a polyhierarchy concept reachable at several
    * depths. GO:0098754 is a direct child of GO:0008150 that is also deeper on another path.
    *

@@ -10,9 +10,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   `includeSelf` parameters on concept search endpoints (including SPARQL-filtered search), so
   results can be restricted to a hierarchy branch on the server with exact totals and paging
 - Concepts are indexed with `ancestors` and `ancestorDepths` fields, and terminology metadata
-  records `hierarchyFields` when they are present. Reindex terminologies to use them
-- Query-time fallback for terminologies indexed before these fields existed, limited by
-  `nci.evs.application.hierarchyFallbackMaxCodes` (default 65536)
+  records `hierarchyFields` when they are present. Terminologies must be reindexed for
+  hierarchy search
 ### Changed
 - TBD
 

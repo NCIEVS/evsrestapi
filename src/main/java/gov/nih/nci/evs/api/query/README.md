@@ -190,7 +190,7 @@ classDiagram
 | `MatchAnyOf` | The package-private leaf nodes are built from: a field equal to any of a set of values, as one `terms` query (case sensitive, whole value). Rejects more than 65,536 values, OpenSearch's default limit. |
 | `NameOrCodeMatch` | Package-private. A name field or a code field equal to any of a set of names or codes: two `MatchAnyOf`s, either one enough. Used for a relationship's type and target, a property's or qualifier's type, and the hierarchy targets. |
 | `HasHierarchyRelative` | Base type for hierarchy nodes. The targets are the concepts whose name or code is `target`. When the concept's own fields can't answer the query yet, it looks up the target codes first (`fetchTargetCodes`), then, for each terminology version, matches the targets' relatives only in that terminology's index (see [Hierarchy queries](#hierarchy-queries)). Handles `maxLevel` (shortest distance, at least 1). Subclasses implement `fetchRelativesQuery`. A target that matches no concept matches nothing. |
-| `HasAncestor` | Matches concepts below the targets, optionally within `maxLevel` levels, and the targets themselves. `ancestors` holds codes only, so it always looks up the target codes first. Terminologies with `ancestors`/`ancestorDepths` then match with one query on those fields; older indexes fall back to the stored hierarchy (`StoredHierarchyFallback`, to be removed after reindexing). Convenience constructors take a code. |
+| `HasAncestor` | Matches concepts below the targets, optionally within `maxLevel` levels, and the targets themselves. `ancestors` holds codes only, so it always looks up the target codes first. It then matches with one query on `ancestors` (or `ancestorDepths` with `maxLevel`). Convenience constructors take a code. |
 | `HasDescendant` | The upward counterpart: matches concepts above the targets, optionally within `maxLevel` levels, and the targets themselves. Without `maxLevel` it's one query on the concept's stored `descendants` names and codes. With `maxLevel` it looks up the target codes and reads their stored paths to root (`StoredPaths`). |
 | `RawBoolQueries` | The raw `bool` combining helpers (`getAllOfQuery`, `getAnyOfQuery`, `getMatchNothingQuery`) used until the logical operator nodes land; each maps onto `And`, `Or`, or `Not`. |
 | `And`, `Or`, `Not` | Logical queries. They hold child `EvsQuery` nodes instead of names, codes, and values. See [Logical queries](#logical-queries). Exploratory on this branch: merged from `eas/logical-operators`, tested only by `LogicalQueryTest` and the subset lessons. |
@@ -362,7 +362,7 @@ looks the target codes up first, one terminology at a time:
 
 | Node | Without `maxLevel` | With `maxLevel` |
 |---|---|---|
-| `HasAncestor` | looks up target codes, then `ancestors` (or `StoredHierarchyFallback` on older indexes) | looks up target codes, then `ancestorDepths` tokens |
+| `HasAncestor` | looks up target codes, then `ancestors` | looks up target codes, then `ancestorDepths` tokens |
 | `HasDescendant` | one query on `descendants.name` / `descendants.code` | looks up target codes, then `StoredPaths` |
 
 `ancestors` holds codes only, so a name match needs the lookup. `descendants` entries hold names
