@@ -16,10 +16,10 @@ class SearchControllerHasAssociationLicensedValidAssociationWithoutTargetTests
   @MethodSource("getMatchingCases")
   void testValidAssociationWithoutTargetReturnsExpectedSources(
       final AssociationInput association, final TargetInput target) throws Exception {
-    assertMatchingConcepts(association, target, SOURCES_WITH_ASSOCIATION);
+    assertMatchingConcepts(association, target);
   }
 
-  private static Stream<Arguments> getMatchingCases() {
+  private Stream<Arguments> getMatchingCases() {
     return getCases(getValidAssociations(), getAbsentTargets());
   }
 }
