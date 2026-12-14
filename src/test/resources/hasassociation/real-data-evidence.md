@@ -46,14 +46,14 @@ A read-only complete scan of its 5048 actual concept records found 5858 RQ entri
 This local sample contains no melanoma-named concept. It is not a complete MedDRA release, and
 these observations must not be generalized to every MedDRA version. The chosen default witnesses
 are real fallback records; configure an independently verified melanoma pair when suitable licensed
-data is available. Negative selectors and the unrelated target are rechecked in the selected release.
+data is available. Nonmatching target selectors and the unrelated target are rechecked in the selected release.
 
 The MedDRA target's actual synonyms in this sample repeat its preferred name; no synonym-only
 word is invented. The corresponding negative case instead uses the verified unrelated real target.
 
 The actual local MedDRA association mapping is an older object mapping, which cannot satisfy this
 node's required nested query. Licensed test execution remains pending a current correctly indexed
-real MedDRA release and a genuine secret source for MEDDRA_LICENSE_KEY. All six licensed PRs stay
+real MedDRA release and a genuine secret source for MEDDRA_LICENSE_KEY. The three active licensed behavior PRs stay
 as drafts with these explicit data/configuration prerequisites. The tests do not mock enforcement,
 install synthetic licensed metadata, bypass the license, or silently repair mappings.
 
@@ -69,3 +69,12 @@ The independent reference paths are metadata, direct ID reads, original NCIt OWL
 association tables and (where graph-loader tables are unavailable) complete raw-source scrolls.
 None uses HasAssociation search responses as expected data. They share some loader/storage lineage;
 this does not claim an independent complete audit of each original distribution.
+
+## Input-validation reconciliation
+
+The six invalid-association behavior PRs (#536-#538 and #542-#544) are superseded by PR #530.
+Their old HTTP 200/empty expectation must not be merged: association strings absent from the
+selected metadata are rejected with HTTP 400 before matching. The active six behavior groups
+contain 30 NCIt and 15 MedDRA default cases (45 total), all using declared association selectors.
+The original 165 NCIt and 150 MedDRA counts describe the superseded plan, not current coverage.
+Empty, whitespace-only and nonexistent target strings remain accepted inputs under PR #530.

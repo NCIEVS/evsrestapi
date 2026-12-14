@@ -1,6 +1,6 @@
 # HasAssociation matching against actual terminology data
 
-These twelve PR groups test the real indexed NCIt and MedDRA terminologies. Tests do not create,
+These six active behavior PR groups test the real indexed NCIt and MedDRA terminologies. Tests do not create,
 seed, copy, replace, reindex, or delete any terminology index. There is no synthetic vocabulary,
 mock catalog, mocked query execution, fake license service, or UI-bypass credential.
 
@@ -28,8 +28,9 @@ The actual query endpoint runs SearchController, OpenSearchServiceImpl and HasAs
 real services. Its search response is never used to choose expected concept IDs.
 
 1. Resolve an actual loaded terminology once, then pin every query to its explicit release.
-2. Read the association catalog from that release's real object index. Verify both the selected
-   association and every proposed nonmatching association string against the complete catalog.
+2. Read the association catalog from that release's real object index and verify the selected
+   association code and name against the complete catalog. Invalid association strings belong
+   exclusively to input-validation coverage in PR #530.
 3. Fetch the witness and target directly by ID, independently of HasAssociation. Verify the
    requested association and target occur on the same source entry. Verify the target's preferred
    name, selected word, and any synonym witness. Verify the field is nested with standard-analyzed
@@ -89,16 +90,35 @@ Without the port, all groups are explicitly disabled. Without genuine credential
 methods are explicitly disabled. With variables supplied, missing real data/mapping/metadata or
 failed genuine validation fails setup. There is no synthetic fallback.
 
-## Real-data-specific domains and counts
+## Valid-input behavior domains and counts
 
-NCIt retains 165 cases: association code/name are distinct; 4 without target, 4 with valid target,
-22 with nonmatching target, 18 nonmatching association/no target, 18 nonmatching association/valid
-target, and 99 both nonmatching.
+Only association selectors declared by the selected terminology's metadata enter these behavior
+suites. Unknown, case-variant, prefix, substring, misspelled, padded, empty, whitespace, and wildcard
+association strings are invalid inputs: PR #530 tests their rejection with HTTP 400 before search.
+PRs #536-#538 and #542-#544 are superseded; their empty-result behavior is not part of the plan.
 
-For the verified MedDRA RQ metadata, code and name are both `RQ`, so the positive selector is one
-literal, not two artificially distinct requests: 2, 2, 11, 18, 18, 99 cases, totaling 150. An actual
-configured association with different code/name would supply two positive forms automatically.
-Across the twelve groups, the default real-data plan therefore contains 315 distinct cases.
+| Terminology/license condition | Association domain | Target domain | Cross product |
+|---|---|---|---|
+| NCIt / unrestricted | A14; Neoplasm_Has_Special_Category | omitted; explicit null | 2 x 2 = 4 |
+| NCIt / unrestricted | A14; Neoplasm_Has_Special_Category | C9292; solid | 2 x 2 = 4 |
+| NCIt / unrestricted | A14; Neoplasm_Has_Special_Category | 11 accepted strings that match no target | 2 x 11 = 22 |
+| MedDRA / genuine license | RQ (metadata code and name are identical) | omitted; explicit null | 1 x 2 = 2 |
+| MedDRA / genuine license | RQ | 10000647; acute | 1 x 2 = 2 |
+| MedDRA / genuine license | RQ | 11 accepted strings that match no target | 1 x 11 = 11 |
+
+The six behavior PRs contain **30 NCIt + 15 MedDRA = 45 default cases**. Terminology and license
+condition are fixed within each group, not multiplied again. Actual metadata code/name values
+are deduplicated; reconfigure and recount if a different verified MedDRA association is selected.
+
+The 11 nonmatching-target values cover: whole preferred name, uppercase word, nonexistent code,
+prefix, substring, misspelling, synonym-only word (NCIt) or unrelated real code (MedDRA), padded
+word, empty string, one space, and wildcard literal. These are valid String inputs, not rejected
+states: target existence and nonblank target content are deliberately not required by PR #530.
+Each candidate is independently verified to match no association target in the selected data.
+
+Request settings are fixed: include=minimal, pageSize=10, with the offset chosen from the
+independently expected witness position (or zero if absent). Dedicated paging boundaries,
+result-size variation, highlighting, and license lifecycle checks remain in shared suites.
 
 A real-data difference is explicit: the verified MedDRA target has only preferred-name synonyms.
 Its additional nonmatching-target case uses a different real concept code, independently looked
@@ -109,6 +129,7 @@ The local MedDRA sample's old associations mapping is an object, not nested. Tho
 remain drafts pending an appropriately indexed actual release and genuine credentials. These
 matching tests do not change that mapping or reindex user data.
 
-Pending validation PR #530 changes the accepted nonmatching-association contract; these groups
-continue asserting current develop-mcp HTTP 200/empty behavior and require deliberate reconciliation
-if that validation PR merges. Paging/highlighting expansion remains in shared suites.
+Input-validation PR #530 owns invalid association states and must reject them before matching.
+These six active groups exercise only valid association selectors and remain compatible with
+that validation. Historical 165/150-case runs included now-retired invalid-association products;
+they are not the current behavior counts.
