@@ -15,21 +15,27 @@ import gov.nih.nci.evs.api.util.ThreadLocalMapper;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.api.condition.EnabledIf;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.params.BeforeParameterizedClassInvocation;
 import org.junit.jupiter.params.Parameter;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-/** Rejects invalid selectors previously included in HasAssociation matching groups. */
+/**
+ * Validates HasAssociation inputs under actual unrestricted NCIt and genuine licensed MedDRA
+ * access.
+ */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @Execution(ExecutionMode.SAME_THREAD)
 @ParameterizedClass(name = "{0}")
@@ -42,8 +48,20 @@ class SearchControllerHasAssociationInputValidationTests
   private static final String UNKNOWN_ASSOCIATION = "__EVS_UNKNOWN_ASSOCIATION__";
   private static final String UNKNOWN_TARGET = "__EVS_UNKNOWN_TARGET__";
 
+  private Terminology selectedTerminology;
+
   @Autowired private OpensearchQueryService terminologyData;
   @Autowired private TerminologyUtils terminologyUtils;
+
+  @BeforeParameterizedClassInvocation(injectArguments = false)
+  void prepareSelectedTerminology() throws Exception {
+    selectedTerminology = null;
+    if (!getHasConfiguredTerminologyAccess()) {
+      return;
+    }
+
+    selectedTerminology = fetchSelectedTerminology();
+  }
 
   boolean getHasConfiguredTerminologyAccess() {
     return terminologyAccess.getIsConfigured();
@@ -94,7 +112,7 @@ class SearchControllerHasAssociationInputValidationTests
   }
 
   protected Stream<Arguments> getSuppliedTargetCases() throws Exception {
-    final Terminology terminology = fetchSelectedTerminology();
+    final Terminology terminology = selectedTerminology;
     assertThat(terminologyData.checkConceptExists(terminologyAccess.getTargetCode(), terminology))
         .isTrue();
     assertThat(terminologyData.checkConceptExists(UNKNOWN_TARGET, terminology)).isFalse();
@@ -106,8 +124,150 @@ class SearchControllerHasAssociationInputValidationTests
         Arguments.of("nonexistent target", UNKNOWN_TARGET));
   }
 
+  @EnabledIf(
+      value = "getHasConfiguredTerminologyAccess",
+      disabledReason = "Configure genuine MEDDRA_LICENSE_KEY for MedDRA")
+  @ParameterizedTest(name = "{index}: association={0}")
+  @MethodSource("getDeclaredAssociationSelectors")
+  void testHasAssociationWithDeclaredAssociationReturnsOk(final String association)
+      throws Exception {
+    assertAcceptedQuery(
+        getHasAssociationQuery(association).put("target", terminologyAccess.getTargetCode()));
+  }
+
+  protected Stream<String> getDeclaredAssociationSelectors() throws Exception {
+    final String name = getSelectedAssociationName(fetchDeclaredAssociations());
+
+    return Stream.of(terminologyAccess.getAssociationCode(), name).distinct();
+  }
+
+  @EnabledIf(
+      value = "getHasConfiguredTerminologyAccess",
+      disabledReason = "Configure genuine MEDDRA_LICENSE_KEY for MedDRA")
+  @Test
+  void testHasAssociationWithoutAssociationReturnsBadRequest() throws Exception {
+    final ObjectNode query = getHasAssociationQueryWithTarget(terminologyAccess.getTargetCode());
+    query.remove("association");
+
+    assertRejectedAssociation(query);
+  }
+
+  @EnabledIf(
+      value = "getHasConfiguredTerminologyAccess",
+      disabledReason = "Configure genuine MEDDRA_LICENSE_KEY for MedDRA")
+  @Test
+  void testHasAssociationWithNullAssociationReturnsBadRequest() throws Exception {
+    assertRejectedAssociation(
+        getHasAssociationQuery(null).put("target", terminologyAccess.getTargetCode()));
+  }
+
+  @EnabledIf(
+      value = "getHasConfiguredTerminologyAccess",
+      disabledReason = "Configure genuine MEDDRA_LICENSE_KEY for MedDRA")
+  @Test
+  void testHasAssociationWithEmptyAssociationReturnsBadRequest() throws Exception {
+    assertRejectedAssociation(
+        getHasAssociationQuery("").put("target", terminologyAccess.getTargetCode()));
+  }
+
+  @EnabledIf(
+      value = "getHasConfiguredTerminologyAccess",
+      disabledReason = "Configure genuine MEDDRA_LICENSE_KEY for MedDRA")
+  @Test
+  void testHasAssociationWithWhitespaceAssociationReturnsBadRequest() throws Exception {
+    assertRejectedAssociation(
+        getHasAssociationQuery("   ").put("target", terminologyAccess.getTargetCode()));
+  }
+
+  @EnabledIf(
+      value = "getHasConfiguredTerminologyAccess",
+      disabledReason = "Configure genuine MEDDRA_LICENSE_KEY for MedDRA")
+  @Test
+  void testHasAssociationWithUnknownAssociationReturnsBadRequest() throws Exception {
+    assertAbsentFromMetadata("UNKNOWN_ASSOCIATION", fetchDeclaredAssociations());
+
+    assertRejectedAssociation(
+        getHasAssociationQuery("UNKNOWN_ASSOCIATION")
+            .put("target", terminologyAccess.getTargetCode()));
+  }
+
+  @EnabledIf(
+      value = "getHasConfiguredTerminologyAccess",
+      disabledReason = "Configure genuine MEDDRA_LICENSE_KEY for MedDRA")
+  @Test
+  void testHasAssociationWithRoleCodeReturnsBadRequest() throws Exception {
+    assertAbsentFromMetadata("R101", fetchDeclaredAssociations());
+
+    assertRejectedAssociation(
+        getHasAssociationQuery("R101").put("target", terminologyAccess.getTargetCode()));
+  }
+
+  @EnabledIf(
+      value = "getHasConfiguredTerminologyAccess",
+      disabledReason = "Configure genuine MEDDRA_LICENSE_KEY for MedDRA")
+  @Test
+  void testHasAssociationWithExistingTargetReturnsOk() throws Exception {
+    assertThat(
+            terminologyData.checkConceptExists(
+                terminologyAccess.getTargetCode(), selectedTerminology))
+        .isTrue();
+
+    assertAcceptedQuery(getHasAssociationQueryWithTarget(terminologyAccess.getTargetCode()));
+  }
+
+  @EnabledIf(
+      value = "getHasConfiguredTerminologyAccess",
+      disabledReason = "Configure genuine MEDDRA_LICENSE_KEY for MedDRA")
+  @Test
+  void testHasAssociationWithTargetNameWordReturnsOk() throws Exception {
+    assertAcceptedQuery(getHasAssociationQueryWithTarget(terminologyAccess.getTargetNameWord()));
+  }
+
+  @EnabledIf(
+      value = "getHasConfiguredTerminologyAccess",
+      disabledReason = "Configure genuine MEDDRA_LICENSE_KEY for MedDRA")
+  @Test
+  void testHasAssociationWithoutTargetReturnsOk() throws Exception {
+    assertAcceptedQuery(getHasAssociationQuery(terminologyAccess.getAssociationCode()));
+  }
+
+  @EnabledIf(
+      value = "getHasConfiguredTerminologyAccess",
+      disabledReason = "Configure genuine MEDDRA_LICENSE_KEY for MedDRA")
+  @Test
+  void testHasAssociationWithNullTargetReturnsOk() throws Exception {
+    assertAcceptedQuery(getHasAssociationQueryWithTarget(null));
+  }
+
+  @EnabledIf(
+      value = "getHasConfiguredTerminologyAccess",
+      disabledReason = "Configure genuine MEDDRA_LICENSE_KEY for MedDRA")
+  @Test
+  void testHasAssociationWithEmptyTargetReturnsOk() throws Exception {
+    assertAcceptedQuery(getHasAssociationQueryWithTarget(""));
+  }
+
+  @EnabledIf(
+      value = "getHasConfiguredTerminologyAccess",
+      disabledReason = "Configure genuine MEDDRA_LICENSE_KEY for MedDRA")
+  @Test
+  void testHasAssociationWithNonexistentTargetReturnsOk() throws Exception {
+    assertThat(terminologyData.checkConceptExists(UNKNOWN_TARGET, selectedTerminology)).isFalse();
+
+    assertAcceptedQuery(getHasAssociationQueryWithTarget(UNKNOWN_TARGET));
+  }
+
+  @EnabledIf(
+      value = "getHasConfiguredTerminologyAccess",
+      disabledReason = "Configure genuine MEDDRA_LICENSE_KEY for MedDRA")
+  @ParameterizedTest(name = "{index}: whitespace target={0}")
+  @ValueSource(strings = {"   ", "\t", "\n", "\u2003"})
+  void testHasAssociationWithWhitespaceTargetReturnsOk(final String target) throws Exception {
+    assertAcceptedQuery(getHasAssociationQueryWithTarget(target));
+  }
+
   private List<Concept> fetchDeclaredAssociations() throws Exception {
-    return terminologyData.getAssociations(fetchSelectedTerminology(), new IncludeParam("minimal"));
+    return terminologyData.getAssociations(selectedTerminology, new IncludeParam("minimal"));
   }
 
   private String getSelectedAssociationName(final List<Concept> associations) {
@@ -136,22 +296,37 @@ class SearchControllerHasAssociationInputValidationTests
   }
 
   private void assertRejectedAssociation(final ObjectNode query) throws Exception {
-    final Terminology terminology = fetchSelectedTerminology();
+    final ResultActions response =
+        postHasAssociationQuery(query).andExpect(status().isBadRequest());
+    if (!getHasNonblankAssociation(query)) {
+      return;
+    }
+
+    response.andExpect(status().reason(containsString("isn't an association of")));
+  }
+
+  private boolean getHasNonblankAssociation(final ObjectNode query) {
+    return query.path("association").isTextual() && !query.path("association").asText().isBlank();
+  }
+
+  private void assertAcceptedQuery(final ObjectNode query) throws Exception {
+    postHasAssociationQuery(query).andExpect(status().isOk());
+  }
+
+  private ResultActions postHasAssociationQuery(final ObjectNode query) throws Exception {
     final MockHttpServletRequestBuilder request =
-        post(QUERY_URL, terminology.getTerminologyVersion())
+        post(QUERY_URL, selectedTerminology.getTerminologyVersion())
             .param("pageSize", "10")
             .param("include", "minimal")
             .contentType(MediaType.APPLICATION_JSON)
             .content(query.toString());
     addLicenseHeaderWhenPresent(request);
 
-    final ResultActions response = mvc.perform(request).andExpect(status().isBadRequest());
-    final boolean hasNonblankAssociation = !query.path("association").asText().isBlank();
-    if (!hasNonblankAssociation) {
-      return;
-    }
+    return mvc.perform(request);
+  }
 
-    response.andExpect(status().reason(containsString("isn't an association of")));
+  private ObjectNode getHasAssociationQueryWithTarget(final String target) {
+    return getHasAssociationQuery(terminologyAccess.getAssociationCode()).put("target", target);
   }
 
   private ObjectNode getHasAssociationQuery(final String association) {
