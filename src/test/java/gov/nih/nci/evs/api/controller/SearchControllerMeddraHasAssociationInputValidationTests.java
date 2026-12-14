@@ -1,10 +1,16 @@
 package gov.nih.nci.evs.api.controller;
+
 import java.util.List;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
 /** Actual Meddra association inputs; the shared suite asserts explicit HTTP 200/400 contracts. */
-@EnabledIfEnvironmentVariable(named = "MEDDRA_LICENSE_KEY", matches = ".*\\S.*", disabledReason = "Requires genuine MedDRA credentials and independently reviewed licensed release data")
-class SearchControllerMeddraHasAssociationInputValidationTests extends AbstractHasAssociationInputValidationTests {
+@EnabledIfEnvironmentVariable(
+    named = "MEDDRA_LICENSE_KEY",
+    matches = ".*\\S.*",
+    disabledReason =
+        "Requires genuine MedDRA credentials and independently reviewed licensed release data")
+class SearchControllerMeddraHasAssociationInputValidationTests
+    extends AbstractHasAssociationInputValidationTests {
   @Override
   protected QueryTestTerminology getTerminologyAccess() {
     return QueryTestTerminology.MEDDRA;
@@ -39,5 +45,4 @@ class SearchControllerMeddraHasAssociationInputValidationTests extends AbstractH
   protected List<String> getInvalidAssociationSelectors() {
     return List.of("__EVS_UNKNOWN_ASSOCIATION__", "rq", "R", "Q", "RQx", " RQ ", "", " ", "RQ*");
   }
-
 }
