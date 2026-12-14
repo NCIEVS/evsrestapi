@@ -450,32 +450,6 @@ abstract class AbstractHasAssociationMatchingTests {
         new AssociationInput("metadata name", association.getName()));
   }
 
-  protected List<AssociationInput> getNonmatchingAssociations() {
-    final String name = association.getName();
-    final List<AssociationInput> values =
-        List.of(
-            new AssociationInput("absent from metadata", "__EVS_UNKNOWN_ASSOCIATION__"),
-            new AssociationInput("case variant", name.toLowerCase(Locale.ROOT)),
-            new AssociationInput("prefix", name.substring(0, name.length() - 1)),
-            new AssociationInput("substring", name.substring(1)),
-            new AssociationInput("misspelling", name + "x"),
-            new AssociationInput("padded name", " " + name + " "),
-            new AssociationInput("empty string", ""),
-            new AssociationInput("whitespace", " "),
-            new AssociationInput("wildcard literal", name + "*"));
-    assertThat(values)
-        .allSatisfy(
-            value ->
-                assertThat(associations)
-                    .as("negative selector must not be any actual metadata code/name")
-                    .noneMatch(
-                        known ->
-                            value.value().equals(known.getCode())
-                                || value.value().equals(known.getName())));
-
-    return values;
-  }
-
   protected static List<TargetInput> getAbsentTargets() {
     return List.of(new OmittedTarget(), new PresentTarget("explicit null", null));
   }
