@@ -123,15 +123,12 @@ metadata can replace the fixture versions and requires preparing the test fixtur
 
 ### Build, scan, and run the docker image
 
-- `make docker` builds the WAR inside a Linux/AMD64 Gradle build stage and creates
-  `evsrestapi:<version>` without a local Gradle installation. The image runs the
-  executable server WAR as the unprivileged `evsapi` user.
-- `make scan` and `make scandocker` print HIGH/CRITICAL findings and write complete
-  reports to `report.html` and `report-docker.html`, respectively.
-- `make dockerpush DOCKER_IMAGE=registry/image:tag` pushes the already-built image.
-- `make rundocker` runs on port 8082 with the `local` Spring profile. It connects to
-  OpenSearch on host port 9201 and Fuseki on host port 3030 through
-  `host.docker.internal`, with the host-gateway mapping needed on Linux.
+* `make docker` builds the WAR inside a Linux/AMD64 Docker build stage and creates `evsrestapi:<version>` without using a local Gradle installation.
+* The image starts the executable WAR, which runs the REST API entry point; the executable JAR is reserved for loader and reindex operations.
+* `make scandocker` prints HIGH/CRITICAL image findings, writes `report-docker.html`, and exits non-zero if any HIGH/CRITICAL findings remain or the scan cannot run. `make scan` prints HIGH/CRITICAL dependency findings and writes `report.html`. GitHub Actions enforces HIGH/CRITICAL findings in CI.
+* `make rundocker` runs the image in the foreground with the `local` Spring profile. The container always listens on port 8080; it is published on host port 8082 to match local development.
+* It assumes Jena/Fuseki (port 3030, `NCIT2`) and OpenSearch (port 9201) are already running on the Docker host and reaches them via `host.docker.internal` (the host-gateway mapping is added so this also works on Linux).
+* Other settings intended for local runs (e.g. `MAIL_*`, `RECAPTCHA_KEY`, `CONFIG_BASE_URI`, `NCI_EVS_ADMIN_KEY`) are not passed by `make rundocker`; add `-e NAME=value` to the `docker run` command when needed.
 
 For different ports, backend settings, or credentials, use a direct `docker run`
 with the equivalent profile and service configuration. Non-sensitive values can
