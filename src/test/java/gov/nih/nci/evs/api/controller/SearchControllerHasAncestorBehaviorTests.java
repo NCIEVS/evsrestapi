@@ -274,6 +274,206 @@ public class SearchControllerHasAncestorBehaviorTests
 
   // Paging: fromRecord x pageSize; code target, no maxLevel, include minimal.
 
+  /** A target with no children matches only itself, at any maxLevel. */
+  @DisplayName("HA-53 HasAncestor childless target, maxLevel 2")
+  @Test
+  public void testHasAncestorWithChildlessTargetAndMaxLevelTwoReturnsOnlyTarget() throws Exception {
+    final String edgeCode = fetchChildlessCode();
+
+    final List<String> codes = fetchCodes(getHierarchyQuery(HAS_ANCESTOR, edgeCode, TWO_LEVELS));
+
+    assertThat(codes).containsExactly(edgeCode);
+  }
+
+  /** A target with no children matches only itself, at any maxLevel. */
+  @DisplayName("HA-54 HasAncestor childless target, maxLevel 10")
+  @Test
+  public void testHasAncestorWithChildlessTargetAndMaxLevelTenReturnsOnlyTarget() throws Exception {
+    final String edgeCode = fetchChildlessCode();
+
+    final List<String> codes = fetchCodes(getHierarchyQuery(HAS_ANCESTOR, edgeCode, TEN_LEVELS));
+
+    assertThat(codes).containsExactly(edgeCode);
+  }
+
+  /**
+   * A target given as a capitalized name (names match lowercase words) matches nothing at maxLevel
+   * 2.
+   */
+  @DisplayName(
+      "HA-55 HasAncestor with a capitalized name (names match lowercase words), maxLevel 2")
+  @Test
+  public void testHasAncestorWithWrongCaseNameAndMaxLevelTwoReturnsEmptyPage() throws Exception {
+    final JsonNode response =
+        HierarchyBehaviorAssertions.fetchResponse(
+            mvc,
+            HAS_ANCESTOR,
+            WRONG_CASE_NAME,
+            TWO_LEVELS,
+            FIRST_RECORD,
+            MINIMAL_INCLUDE,
+            LARGE_PAGE_SIZE);
+
+    HierarchyBehaviorAssertions.assertEmptyPage(response);
+  }
+
+  /**
+   * A target given as a capitalized name (names match lowercase words) matches nothing at maxLevel
+   * 10.
+   */
+  @DisplayName(
+      "HA-56 HasAncestor with a capitalized name (names match lowercase words), maxLevel 10")
+  @Test
+  public void testHasAncestorWithWrongCaseNameAndMaxLevelTenReturnsEmptyPage() throws Exception {
+    final JsonNode response =
+        HierarchyBehaviorAssertions.fetchResponse(
+            mvc,
+            HAS_ANCESTOR,
+            WRONG_CASE_NAME,
+            TEN_LEVELS,
+            FIRST_RECORD,
+            MINIMAL_INCLUDE,
+            LARGE_PAGE_SIZE);
+
+    HierarchyBehaviorAssertions.assertEmptyPage(response);
+  }
+
+  /** A target given as a lowercase code (codes match exactly) matches nothing at maxLevel 2. */
+  @DisplayName("HA-57 HasAncestor with a lowercase code (codes match exactly), maxLevel 2")
+  @Test
+  public void testHasAncestorWithLowercaseCodeAndMaxLevelTwoReturnsEmptyPage() throws Exception {
+    final JsonNode response =
+        HierarchyBehaviorAssertions.fetchResponse(
+            mvc,
+            HAS_ANCESTOR,
+            LOWERCASE_CODE,
+            TWO_LEVELS,
+            FIRST_RECORD,
+            MINIMAL_INCLUDE,
+            LARGE_PAGE_SIZE);
+
+    HierarchyBehaviorAssertions.assertEmptyPage(response);
+  }
+
+  /** A target given as a lowercase code (codes match exactly) matches nothing at maxLevel 10. */
+  @DisplayName("HA-58 HasAncestor with a lowercase code (codes match exactly), maxLevel 10")
+  @Test
+  public void testHasAncestorWithLowercaseCodeAndMaxLevelTenReturnsEmptyPage() throws Exception {
+    final JsonNode response =
+        HierarchyBehaviorAssertions.fetchResponse(
+            mvc,
+            HAS_ANCESTOR,
+            LOWERCASE_CODE,
+            TEN_LEVELS,
+            FIRST_RECORD,
+            MINIMAL_INCLUDE,
+            LARGE_PAGE_SIZE);
+
+    HierarchyBehaviorAssertions.assertEmptyPage(response);
+  }
+
+  /** A target given as a multi-word name matches nothing at maxLevel 2. */
+  @DisplayName("HA-59 HasAncestor with a multi-word name, maxLevel 2")
+  @Test
+  public void testHasAncestorWithMultiWordNameAndMaxLevelTwoReturnsEmptyPage() throws Exception {
+    final JsonNode response =
+        HierarchyBehaviorAssertions.fetchResponse(
+            mvc,
+            HAS_ANCESTOR,
+            MULTI_WORD_NAME,
+            TWO_LEVELS,
+            FIRST_RECORD,
+            MINIMAL_INCLUDE,
+            LARGE_PAGE_SIZE);
+
+    HierarchyBehaviorAssertions.assertEmptyPage(response);
+  }
+
+  /** A target given as a multi-word name matches nothing at maxLevel 10. */
+  @DisplayName("HA-60 HasAncestor with a multi-word name, maxLevel 10")
+  @Test
+  public void testHasAncestorWithMultiWordNameAndMaxLevelTenReturnsEmptyPage() throws Exception {
+    final JsonNode response =
+        HierarchyBehaviorAssertions.fetchResponse(
+            mvc,
+            HAS_ANCESTOR,
+            MULTI_WORD_NAME,
+            TEN_LEVELS,
+            FIRST_RECORD,
+            MINIMAL_INCLUDE,
+            LARGE_PAGE_SIZE);
+
+    HierarchyBehaviorAssertions.assertEmptyPage(response);
+  }
+
+  /** A target given as a code no concept has matches nothing at maxLevel 2. */
+  @DisplayName("HA-61 HasAncestor with a code no concept has, maxLevel 2")
+  @Test
+  public void testHasAncestorWithUnknownCodeAndMaxLevelTwoReturnsEmptyPage() throws Exception {
+    final JsonNode response =
+        HierarchyBehaviorAssertions.fetchResponse(
+            mvc,
+            HAS_ANCESTOR,
+            UNKNOWN_CODE,
+            TWO_LEVELS,
+            FIRST_RECORD,
+            MINIMAL_INCLUDE,
+            LARGE_PAGE_SIZE);
+
+    HierarchyBehaviorAssertions.assertEmptyPage(response);
+  }
+
+  /** A target given as a code no concept has matches nothing at maxLevel 10. */
+  @DisplayName("HA-62 HasAncestor with a code no concept has, maxLevel 10")
+  @Test
+  public void testHasAncestorWithUnknownCodeAndMaxLevelTenReturnsEmptyPage() throws Exception {
+    final JsonNode response =
+        HierarchyBehaviorAssertions.fetchResponse(
+            mvc,
+            HAS_ANCESTOR,
+            UNKNOWN_CODE,
+            TEN_LEVELS,
+            FIRST_RECORD,
+            MINIMAL_INCLUDE,
+            LARGE_PAGE_SIZE);
+
+    HierarchyBehaviorAssertions.assertEmptyPage(response);
+  }
+
+  /** A target given as an empty target matches nothing at maxLevel 2. */
+  @DisplayName("HA-63 HasAncestor with an empty target, maxLevel 2")
+  @Test
+  public void testHasAncestorWithEmptyTargetAndMaxLevelTwoReturnsEmptyPage() throws Exception {
+    final JsonNode response =
+        HierarchyBehaviorAssertions.fetchResponse(
+            mvc,
+            HAS_ANCESTOR,
+            EMPTY_TARGET,
+            TWO_LEVELS,
+            FIRST_RECORD,
+            MINIMAL_INCLUDE,
+            LARGE_PAGE_SIZE);
+
+    HierarchyBehaviorAssertions.assertEmptyPage(response);
+  }
+
+  /** A target given as an empty target matches nothing at maxLevel 10. */
+  @DisplayName("HA-64 HasAncestor with an empty target, maxLevel 10")
+  @Test
+  public void testHasAncestorWithEmptyTargetAndMaxLevelTenReturnsEmptyPage() throws Exception {
+    final JsonNode response =
+        HierarchyBehaviorAssertions.fetchResponse(
+            mvc,
+            HAS_ANCESTOR,
+            EMPTY_TARGET,
+            TEN_LEVELS,
+            FIRST_RECORD,
+            MINIMAL_INCLUDE,
+            LARGE_PAGE_SIZE);
+
+    HierarchyBehaviorAssertions.assertEmptyPage(response);
+  }
+
   /** The page is the matching slice of the full ordered result list. */
   @DisplayName("HA-21 HasAncestor fromRecord zero, pageSize 1")
   @Test
