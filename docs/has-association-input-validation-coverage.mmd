@@ -178,8 +178,14 @@ flowchart LR
 %% MedDRA defaults: RQ / RQ; existing target 10000647; metadata and credential enforcement enabled.
 %% Selected code/name and invalid candidate absence are checked against actual terminology metadata.
 %% Nonblank invalid selectors must produce the membership error, not merely an unrelated HTTP 400.
-%% One @ParameterizedClass now consumes HasAssociationTerminologyAccess.getCases(): NCIt / MedDRA.
+%% One @ParameterizedClass now consumes QueryTestTerminology.getCases(): NCIt / MedDRA.
 %% Both invalid-domain and supplied-target tests use the same assertions for either class parameter.
 %% Total planned rejection cases: 2 access conditions x (9 x 1 + 1 x 3) = 24.
 %% Method-level credential conditions disable only MedDRA tests before metadata argument generation.
 %% MedDRA execution remains pending genuine credential/endpoint configuration; not counted as passed.
+
+%% Stacked on shared include/expectation foundation PR #545.
+%% QueryTestTerminology and AbstractSearchControllerQueryNodeTests now own actual access,
+%% fixed-fixture witness/release guards, and credential-safe requests. Inputs come from reviewed
+%% query-expectations JSON. No association reference reader or runtime match reconstruction is used.
+%% Shared include/non-include coverage is in the foundation, not multiplied into this matrix.
