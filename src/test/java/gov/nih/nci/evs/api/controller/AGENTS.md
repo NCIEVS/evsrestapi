@@ -41,13 +41,14 @@ coverage.
 Controller tests use fixtures from `src/test/resources`, especially `samples`,
 `mapsetControllerParamTestSamples`, `historyControllerParamTestSamples`, and `formSamples`.
 
-## Shared query-test infrastructure
+## Shared query-test requests
 
-- Node behavior/validation suites reuse AbstractSearchControllerQueryNodeTests for actual MVC
-  execution, terminology/access setup, release/witness guards and fixed expected-page comparisons.
-- QueryNodeTestData contains only reviewed release/witness metadata and the ExpectedPage value type.
-  QueryTestTerminology supplies actual NCIt / genuine-license MedDRA conditions directly; shared
-  infrastructure must not import include fixtures, include models or include-specific assertions.
-- Keep literal input domains and fixed expected pages beside the behavior test. Each cross product
-  supplies its expected page explicitly; do not reconstruct answers from the query under test.
-- Read src/test/resources/query-expectations/AGENTS.md before changing reviewed data or credentials.
+- Node suites reuse AbstractSearchControllerQueryNodeTests only for direct MVC requests and fixed
+  response assertions. QueryTestTerminology holds explicit versioned request identifiers, expected
+  response versions and the credential environment-variable name.
+- Endpoint tests must not prefetch terminology metadata/concepts or pre-validate licenses. Send the
+  verified inputs and genuine credential header and assert the endpoint's normal response.
+- ExpectedPage is a standalone value type. Keep literal input domains and expected pages beside
+  the behavior tests; each cross product supplies its expected page explicitly.
+- Independently review fixtures against original source data when selecting/updating them. This
+  review is provenance work, not runtime preparation or a metadata test before each request.

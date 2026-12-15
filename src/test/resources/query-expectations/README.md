@@ -1,32 +1,24 @@
-# Shared query-test infrastructure
+# Direct query requests and fixed expected responses
 
-AbstractSearchControllerQueryNodeTests executes actual Spring MVC query requests, selects the
-indexed terminology/release, checks real access and witness metadata, and compares literal pages.
-It has no include dataset, node example registry, include-field evidence or projection assertions.
+AbstractSearchControllerQueryNodeTests sends actual MVC endpoint requests and compares their
+responses with fixed expected pages. QueryTestTerminology provides the explicit request identifiers
+ncit_25.12e and mdr_28_0, the expected response versions, and the MedDRA credential-variable name.
+ExpectedPage is a standalone Java record containing offset, page size, total and ordered codes.
 
-QueryNodeTestData holds terminology, version, witnessCode and witnessName, plus the ExpectedPage
-value type (offset, size, total, ordered codes). QueryTestTerminology supplies those fixed baseline
-facts directly. Behavior suites keep their query inputs and fixed expected pages in Java beside
-the assertions; no test reconstructs answers from a response or a second matching implementation.
+Tests send verified inputs directly. The endpoint resolves terminology, validates association
+selectors and authorizes requests. There are no test-side catalog/concept reads, witness checks,
+license verification calls, release lookup steps or metadata prerequisite assertions.
 
-## Fixed baselines and access
+Use ES_HOST / ES_PORT / ES_SCHEME for the actual service. Supply genuine MEDDRA_LICENSE_KEY through
+the actual operator/CI secret provider. Missing credentials skip licensed positive invocations;
+configured credentials are passed to the endpoint and its response determines success or failure.
+Requests use the reviewed versioned identifiers directly rather than configurable latest aliases.
 
-- NCIt: ncit 25.12e, C3224 / Melanoma, unrestricted.
-- MedDRA: available actual mdr 28_0 sample, 10000096 / Abdominal syndrome acute; genuine license.
+The fixed NCIt release is 25.12e. The MedDRA 28_0 answers describe the available actual sample,
+not a complete official release. Independently review actual correctly indexed licensed data and
+its expected answers before claiming genuine licensed execution. One-time source verification is
+recorded as provenance; it is not repeated as metadata tests before requests. Returned concept
+versions remain part of the fixed response assertions.
 
-Configure ES_HOST / ES_PORT / ES_SCHEME and optional indexed aliases NCIT_TERMINOLOGY /
-MEDDRA_TERMINOLOGY. Genuine MEDDRA_LICENSE_KEY and its actual operator/CI secret location remain
-external configuration. Missing credentials skip only licensed invocations. Test setup verifies
-actual restricted metadata and enforcement and rejects the UI bypass; request dumps are disabled.
-The MedDRA sample is not a complete official release and has no melanoma witness. Independently
-review actual correctly indexed/enforced licensed-release inputs/pages before claiming execution.
-
-The resolved release and witness must match the reviewed baseline. A drift failure requires
-independent source review, never automatic expectation regeneration. The original source records
-and checked-in Java page constants remain the evidence for each consuming behavior suite.
-
-## Consumers
-
-The HasAssociation behavior and validation PRs depend directly on this shared infrastructure.
-The include suite is a sibling consumer and adds its own model, NCIt evidence and include hooks.
-Generic cross/union composition remains in the independent testhelpers PR #548.
+Generic cross/union composition is in #548. Include projection coverage is a sibling consumer;
+its evidence and assertions live with that suite.
