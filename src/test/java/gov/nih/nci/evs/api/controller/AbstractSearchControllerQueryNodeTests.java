@@ -127,5 +127,4 @@ abstract class AbstractSearchControllerQueryNodeTests extends AbstractSearchCont
                 assertThat(concept.path("version").asText())
                     .isEqualTo(getExpectedData().version()));
   }
-
 }
