@@ -184,8 +184,8 @@ flowchart LR
 %% Method-level credential conditions disable only MedDRA tests before metadata argument generation.
 %% MedDRA execution remains pending genuine credential/endpoint configuration; not counted as passed.
 
-%% Stacked on shared include/expectation foundation PR #545.
+%% Stacked on shared query-test infrastructure PR #547.
 %% QueryTestTerminology and AbstractSearchControllerQueryNodeTests now own actual access,
 %% fixed-fixture witness/release guards, and credential-safe requests. Inputs come from reviewed
 %% the concrete Java validation classes. No association reference reader or runtime match reconstruction is used.
-%% Shared include/non-include coverage is in the foundation, not multiplied into this matrix.
+%% Sibling PR #545 owns shared include/non-include coverage.
