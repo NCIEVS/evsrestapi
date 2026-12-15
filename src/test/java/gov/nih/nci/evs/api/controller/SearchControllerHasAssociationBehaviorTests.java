@@ -54,6 +54,15 @@ class SearchControllerHasAssociationBehaviorTests extends AbstractSearchControll
     return terminologyAccess;
   }
 
+  /*
+   * Tuple order: (terminology, association, target, expectedPage).
+   * A_N = {A14, Neoplasm_Has_Special_Category}; A_M = {RQ}.
+   * O = {omitted, null}; each P below is the fixed ExpectedPage constant named in the product.
+   * C = ({NCIT} × A_N × O × {NCIT_PAGE})
+   *   ∪ ({MEDDRA} × A_M × O × {MEDDRA_UNRESTRICTED_PAGE}).
+   * |C| = 1 × 2 × 2 × 1 + 1 × 1 × 2 × 1 = 6.
+   * The expected page is part of every row; the union does not cross unrelated pages with inputs.
+   */
   @ParameterizedTest(name = "{index}: terminology={0}; association={1}; target={2}; page={3}")
   @MethodSource("getAssociationCasesWithExpectedPages")
   void testHasAssociationReturnsReviewedExpectedPage(
