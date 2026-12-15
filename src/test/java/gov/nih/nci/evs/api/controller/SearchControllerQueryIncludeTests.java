@@ -56,7 +56,7 @@ class SearchControllerQueryIncludeTests extends AbstractSearchControllerQueryInc
     return query;
   }
 
-  private JsonNode fetchIncludeWitness(final ObjectNode query, final String include)
+  private JsonNode fetchIncludeConcept(final ObjectNode query, final String include)
       throws Exception {
     final ExpectedPage page = getIncludeData().includePage();
     final JsonNode result = fetchNodeQuery(query, include, page.fromRecord(), page.pageSize());
@@ -71,7 +71,7 @@ class SearchControllerQueryIncludeTests extends AbstractSearchControllerQueryInc
   @ParameterizedTest(name = "{0}")
   @MethodSource("getIncludeCases")
   void testRequestedIncludeReturnsReviewedData(final IncludeEvidence evidence) throws Exception {
-    final JsonNode concept = fetchIncludeWitness(getIncludeQuery(), evidence.field());
+    final JsonNode concept = fetchIncludeConcept(getIncludeQuery(), evidence.field());
 
     verifyIncludedData(concept, evidence);
   }
@@ -79,14 +79,14 @@ class SearchControllerQueryIncludeTests extends AbstractSearchControllerQueryInc
   @ParameterizedTest(name = "{0}")
   @MethodSource("getIncludeCases")
   void testUnrequestedIncludeOmitsData(final IncludeEvidence evidence) throws Exception {
-    final JsonNode concept = fetchIncludeWitness(getIncludeQuery(), "minimal");
+    final JsonNode concept = fetchIncludeConcept(getIncludeQuery(), "minimal");
 
     verifyExcludedData(concept, evidence);
   }
 
   @Test
   void testRequestedHighlightsReturnReviewedMarkup() throws Exception {
-    final JsonNode concept = fetchIncludeWitness(getIncludeQuery(), "minimal,highlights");
+    final JsonNode concept = fetchIncludeConcept(getIncludeQuery(), "minimal,highlights");
 
     assertThat(concept.path("highlight").asText()).isEqualTo(example.highlight());
     assertThat(concept.has("highlights")).isFalse();
@@ -94,7 +94,7 @@ class SearchControllerQueryIncludeTests extends AbstractSearchControllerQueryInc
 
   @Test
   void testUnrequestedHighlightsAreAbsent() throws Exception {
-    final JsonNode concept = fetchIncludeWitness(getIncludeQuery(), "minimal");
+    final JsonNode concept = fetchIncludeConcept(getIncludeQuery(), "minimal");
 
     assertThat(concept.has("highlight")).isFalse();
     assertThat(concept.has("highlights")).isFalse();
@@ -103,7 +103,7 @@ class SearchControllerQueryIncludeTests extends AbstractSearchControllerQueryInc
   @ParameterizedTest(name = "{0}")
   @ValueSource(strings = {"summary", "full", "*"})
   void testIncludeBundleReturnsItsReviewedProjection(final String include) throws Exception {
-    final JsonNode concept = fetchIncludeWitness(getIncludeQuery(), include);
+    final JsonNode concept = fetchIncludeConcept(getIncludeQuery(), include);
     getIncludeEvidence().forEach(evidence -> verifyBundleField(concept, evidence, include));
 
     final boolean shouldHighlight = !"summary".equals(include);
