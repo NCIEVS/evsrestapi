@@ -29,4 +29,4 @@ and checked-in Java page constants remain the evidence for each consuming behavi
 
 The HasAssociation behavior and validation PRs depend directly on this shared infrastructure.
 The include suite is a sibling consumer and adds its own model, NCIt evidence and include hooks.
-Generic cross/union composition remains in the independent testhelpers PR #546.
+Generic cross/union composition remains in the independent testhelpers PR #548.
