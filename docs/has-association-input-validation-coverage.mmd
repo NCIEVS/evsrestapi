@@ -137,7 +137,7 @@ flowchart LR
   class HAD2,HAC3,HAT3,HAC4,HAT4,HAC5,HAT5,HAC6,HAT6,HTC5,HTT5,HTC6,HTT6,HAB,HAC7,HAT7,HAC9,HAT9,HAM,HAC8,HAT8,HAC10,HAT10 unhappy;
   class HANN,HAMY,HA_STRING,HA_STRING_TEST,HT_STRING,HT_STRING_TEST happy;
 
-%% HasAssociation endpoint coverage now lives entirely in SearchControllerHasAssociationInputValidationTests.
+%% HasAssociation endpoint coverage uses separate NCIt and MedDRA validation classes.
 %% Two concrete classes inherit the same 16 methods with local NCIt / MedDRA inputs.
 %% NCIt uses A14 / Neoplasm_Has_Special_Category and C9292 / solid (melanoma target).
 %% MedDRA defaults use RQ / RQ and 10000647 / acute. Genuine credentials and usable real data required.
@@ -178,14 +178,15 @@ flowchart LR
 %% MedDRA defaults: RQ / RQ; existing target 10000647; metadata and credential enforcement enabled.
 %% Selected code/name and invalid candidate absence are checked against actual terminology metadata.
 %% Nonblank invalid selectors must produce the membership error, not merely an unrelated HTTP 400.
-%% One @ParameterizedClass now consumes QueryTestTerminology.getCases(): NCIt / MedDRA.
+%% Separate concrete classes supply fixed NCIt / MedDRA domains to inherited tests.
 %% Both invalid-domain and supplied-target tests use the same assertions for both concrete terminology suites.
 %% Total planned rejection cases: 2 access conditions x (9 x 1 + 1 x 3) = 24.
-%% Method-level credential conditions disable only MedDRA tests before metadata argument generation.
+%% Missing genuine credentials disable only the MedDRA class; argument generation reads local constants.
 %% MedDRA execution remains pending genuine credential/endpoint configuration; not counted as passed.
 
 %% Stacked on shared query-test infrastructure PR #549.
-%% QueryTestTerminology and AbstractSearchControllerQueryNodeTests now own actual access,
-%% fixed-fixture witness/release guards, and credential-safe requests. Inputs come from reviewed
-%% the concrete Java validation classes. No association reference reader or runtime match reconstruction is used.
+%% QueryTestTerminology and AbstractSearchControllerQueryNodeTests supply fixed versioned request
+%% identifiers and credential headers. The endpoint performs metadata validation and authorization.
+%% Inputs come from the reviewed concrete Java validation classes. No runtime metadata or witness
+%% prechecks, association reference reader or match reconstruction is used.
 %% Sibling PR #555 owns shared include/non-include coverage.
