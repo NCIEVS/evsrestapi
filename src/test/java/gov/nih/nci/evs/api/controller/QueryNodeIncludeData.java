@@ -8,14 +8,22 @@ import java.util.Map;
 
 /** Reviewed include projections and node examples, separate from shared request infrastructure. */
 record QueryNodeIncludeData(
-    ExpectedPage includePage, List<IncludeEvidence> includes,
-    List<NodeExample> nodes, Map<String, String> unavailableIncludes) {
+    ExpectedPage includePage,
+    List<IncludeEvidence> includes,
+    List<NodeExample> nodes,
+    Map<String, String> unavailableIncludes) {
 
   record IncludeEvidence(String field, String pointer, JsonNode expected) {
-    @Override public String toString() { return field; }
+    @Override
+    public String toString() {
+      return field;
+    }
   }
 
   record NodeExample(String type, ObjectNode query, String highlight) {
-    @Override public String toString() { return type; }
+    @Override
+    public String toString() {
+      return type;
+    }
   }
 }

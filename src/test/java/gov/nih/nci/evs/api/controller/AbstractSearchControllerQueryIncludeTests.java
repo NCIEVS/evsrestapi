@@ -13,7 +13,8 @@ import org.skyscreamer.jsonassert.JSONAssert;
 import org.skyscreamer.jsonassert.JSONCompareMode;
 
 /** Include-only evidence, witness projection and overridable inclusion/exclusion assertions. */
-abstract class AbstractSearchControllerQueryIncludeTests extends AbstractSearchControllerQueryNodeTests {
+abstract class AbstractSearchControllerQueryIncludeTests
+    extends AbstractSearchControllerQueryNodeTests {
 
   protected abstract QueryNodeIncludeData getIncludeData();
 
