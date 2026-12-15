@@ -4,27 +4,34 @@ Expectations were reviewed on December 14, 2026, independently of the HasAssocia
 Runtime tests pass literal pages/counts as the fourth domain in each provider cross product. They do not calculate expected
 matches using loader data or source records. Independent source review establishes these fixed values; requests have no metadata prechecks. See ../query-expectations/README.md for full fixture rules and limitations.
 
-## NCIt: preferred melanoma example
+## NCIt: target-sensitive melanoma example
 
-The original official inferred OWL reports versionInfo **25.12e**. Its SHA-256 is
-`3dd1276a319111f2585461ff0e3768d6ef09bc1bc1af91803e426e9eb4ae5120`.
-Independent inspection/enumeration confirms:
+Reviewed on December 15, 2026, against original official inferred OWL versionInfo **25.12e**,
+SHA-256 `3dd1276a319111f2585461ff0e3768d6ef09bc1bc1af91803e426e9eb4ae5120`.
+The source annotation property A32 has preferred name/label Is_Value_For_GDC_Property.
+Melanoma C3224 directly has A32 targets C176985, C177621 and C178243. The selected target
+C178243 is Family Cancer History Relative Primary Diagnosis Question.
 
-- A14 is Neoplasm_Has_Special_Category, a normal association rather than subset membership.
-- Melanoma C3224 has A14 to Solid Neoplasm C9292. Target synonyms include Solid Tumor.
-- There are 105 distinct A14 source concepts, all pointing to C9292.
-- The ordered offset-17, size-10 page is C3224, C3230, C3264, C3267, C3268, C3270, C3359,
-  C3403, C3411, C3422. This list and total are fixed beside the Java tests.
-- The independently stored loader table agrees. Actual source/target records confirm the link.
-- Breast C12971 is an actual concept and has no A14 assertion in the original OWL.
+Independent enumeration of the original OWL gives:
 
-Earlier independent official API checks in **26.11e** also confirm the stable witness:
-[association metadata](https://api-evsrest.nci.nih.gov/api/v1/metadata/ncit_26.11e/associations),
-[Melanoma](https://api-evsrest.nci.nih.gov/api/v1/concept/ncit_26.11e/C3224?include=associations),
-[Solid Neoplasm](https://api-evsrest.nci.nih.gov/api/v1/concept/ncit_26.11e/C9292?include=inverseAssociations,synonyms),
-and [the separate loader table](https://api-evsrest.nci.nih.gov/api/v1/concept/ncit_26.11e/associations/A14?fromRecord=0&pageSize=1000).
-That newer release has 104 rows, not 105. This is real drift: the test must fail when the resolved
-release differs from its verified 25.12e baseline. It must not silently calculate a replacement answer.
+- No target restriction: 10,260 distinct A32 source concepts.
+- Exact C178243 target: 52 source concepts.
+- The lowercase name word family: 57 source concepts across five targets (C177622, C178243,
+  C200469, C29878 and C81180).
+- All 10,260 source-to-target edge sets exactly agree with a separate read of stored NCIt concept
+  records. This source review does not call the HasAssociation endpoint or reuse its query builder.
+- A32 has no edge to actual concept C9292 / Solid Neoplasm, which supplies the unrelated-target
+  nonmatch. Full names, case variants, prefix/substring/misspelling, padding, blanks and wildcard
+  literals are nonmatches for these fixed inputs.
+
+Fixed pages use lexical code order (all scores are zero for the nested constant-score matching),
+and explicitly contain Melanoma. The unrestricted page starts at 6334. Both narrowed pages start
+at 10, so their distinct totals and code sequences cannot be explained by different offsets.
+The literal ordered codes are Java constants beside the test.
+
+This replaces A14's behavior fixture: A14 exists, but all 105 reviewed sources target C9292,
+so it did not distinguish omitted/null from a matching target. A14 remains valid for standalone
+input-validation coverage in #550. No container-node behavior or metadata prechecks were added.
 
 ## MedDRA: actual sample, genuine endpoint execution pending
 
@@ -54,9 +61,3 @@ affecting the stored page/count; it does not prove every record outside that pag
 Shared multi-node include coverage is deferred outside this focused-node work.
 Invalid-association behavior products remain retired in favor of input-validation PR #550.
 
-Fixed-answer sensitivity verification: temporarily using the wrong relationship field caused
-all four NCIt no-target cases to fail; temporarily ignoring targets caused all 22 NCIt
-nonmatching-target cases to fail. Both mutations were restored. The combined simplified foundation, behavior,
- validation, nested-validation and binding selection passed 611 checks. MedDRA reported tests/templates
- were disabled for missing genuine credentials (44 planned endpoint cases). No mutated production
- files or temporary companion classes are committed.

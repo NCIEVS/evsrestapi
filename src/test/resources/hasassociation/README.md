@@ -1,51 +1,51 @@
 # Combined HasAssociation provider with fixed expected pages
 
-SearchControllerHasAssociationBehaviorTests owns one parameterized method and a Java provider,
-getAssociationCasesWithExpectedPages. Each cross product has four domains: terminology,
-association selector, target JSON fields and a singleton fixed expected page. The shared
-`testhelpers.ParameterizedCases` helper supplies union to concatenate the products and cross to
-generate each combination. Expected answers are literal
-Java constants; tests never recalculate them from an endpoint or source-data reader.
+The Java provider supplies (terminology, association selector, target fields, fixed expected page).
+Each cross product includes a singleton ExpectedPage domain; union joins groups with different
+answers. Expectations are literal Java constants, never calculated from endpoint responses.
 
-## Review stack and counts
+## Review stack
 
-- #552 introduces the common suite with 6 absent-target cases (4 NCIt + 2 MedDRA), based on shared infrastructure #549.
-- #553 extends that same provider to 12 cases (8 NCIt + 4 MedDRA) by adding matching targets.
-- #554 extends the provider to 45 cases (30 NCIt + 15 MedDRA) by adding nonmatching targets.
-
-This branch currently has 6 cases (4 NCIt + 2 MedDRA), grouped by 2 fixed
-expected pages. Descendant PRs modify the same provider; they do not add duplicate test classes.
-Merge each parent before its child, then retarget to develop-mcp as the stack is merged.
+#552 introduces six omitted/null-target cases; #553 adds six matching-target cases (12 cumulative);
+#554 adds 33 nonmatching-target cases (45 cumulative). These extend one suite rather than duplicate it.
+This branch has 6 cases (4 NCIt + 2 MedDRA), grouped by two pages. Mathematical products and domains are also
+commented immediately above the parameterized test.
 
 ## Final expected-result groups
 
-| Inputs | Cross product | Page (offset, size, total) | Cases |
-|---|---|---|---:|
-| NCIt absent/matching | ncit × {A14, Neoplasm_Has_Special_Category} × {omitted, null, C9292, solid} | (17, 10, 105), NCIT_PAGE | 8 |
-| MedDRA absent | mdr × RQ × {omitted, null} | (34, 10, 3672), MEDDRA_UNRESTRICTED_PAGE | 2 |
-| MedDRA matching code | mdr × RQ × 10000647 | (1, 10, 4), MEDDRA_CODE_PAGE | 1 |
-| MedDRA matching word | mdr × RQ × acute | (1, 10, 29), MEDDRA_WORD_PAGE | 1 |
-| Both nonmatching products | (ncit × 2 selectors × 11 strings) union (mdr × RQ × 11 strings) | (0, 10, 0), EMPTY_PAGE | 33 |
+| Input product (each also × its singleton page) | Page (offset, size, total) | Cases |
+|---|---|---:|
+| NCIt × {A32, Is_Value_For_GDC_Property} × {omitted, null} | NCIT_UNRESTRICTED_PAGE (6334, 10, 10260) | 4 |
+| NCIt × same two selectors × {C178243} | NCIT_CODE_PAGE (10, 10, 52) | 2 |
+| NCIt × same two selectors × {family} | NCIT_WORD_PAGE (10, 10, 57) | 2 |
+| MedDRA × {RQ} × {omitted, null} | MEDDRA_UNRESTRICTED_PAGE (34, 10, 3672) | 2 |
+| MedDRA × {RQ} × {10000647} | MEDDRA_CODE_PAGE (1, 10, 4) | 1 |
+| MedDRA × {RQ} × {acute} | MEDDRA_WORD_PAGE (1, 10, 29) | 1 |
+| (NCIt × 2 selectors × 11 nonmatches) ∪ (MedDRA × RQ × 11 nonmatches) | EMPTY_PAGE (0, 10, 0) | 33 |
 
-Every expected page includes its literal ordered concept codes. Empty target fields produce an
-omitted property; getTargetFields(null) produces explicit JSON null. Other target strings retain
-case, padding, empty and whitespace values. The 11 nonmatching categories are whole name,
-uppercase, unknown code, prefix, substring, misspelling, synonym-only word/unrelated concept,
-padded word, empty string, one space and wildcard literal. See the Java domain lists for values.
+NCIt's three groups have different totals and ordered pages, so ignoring the target cannot pass
+the matching-target cases. Melanoma C3224 is explicitly present in all three fixed NCIt pages.
+Targets are literal exact codes or analyzed name words; the whole preferred name is a nonmatch.
+The 11 NCIt nonmatch strings are defined explicitly beside the provider, including unrelated
+actual concept C9292 / Solid Neoplasm. Strings retain case, padding, empty and whitespace values.
 
-## Actual data and access
+## Independently reviewed real data
 
-NCIt 25.12e uses A14 / Neoplasm_Has_Special_Category, from Melanoma C3224 to C9292 / Solid Neoplasm;
-C12971 / Breast is the actual excluded witness. MedDRA's available 28_0 sample uses RQ / RQ,
-10000096 / Abdominal syndrome acute to 10000647 / Acute abdomen; 20000022 is excluded. The sample
-has no melanoma. Source evidence and limitations are recorded in real-data-evidence.md and
-../query-expectations/README.md. Original OWL/actual source records were independently reviewed.
+NCIt 25.12e: A32 / Is_Value_For_GDC_Property links Melanoma C3224 to C178243 /
+Family Cancer History Relative Primary Diagnosis Question (among other A32 targets).
+The original official OWL contains 10,260 distinct A32 source concepts, 52 targeting C178243 and
+57 targeting a name containing family. All 10,260 stored source-edge sets independently agree
+with the OWL. Literal page codes are beside the tests; detailed provenance is in real-data-evidence.md.
+Standalone validation PR #550 retains its independently verified A14 inputs; it does not assert these pages.
 
-Each invocation sends the verified inputs to the reviewed versioned terminology identifier and
-compares the endpoint response with its fixed expected page. The endpoint performs validation and
-authorization. No metadata, concept-existence, witness or license prechecks run before requests.
-The license header comes directly from genuine MEDDRA_LICENSE_KEY configuration; missing credentials
-skip the licensed positive cases. One-time source verification remains documented as provenance.
+MedDRA's reviewed actual 28_0 sample and its pages remain unchanged. Genuine MEDDRA_LICENSE_KEY
+configuration and a usable licensed dataset remain pending. The available sample is not a full
+distribution and its old object association mapping cannot execute this nested relationship query.
+Tests do not repair data or mappings, invent credentials, or refresh expected results automatically.
+
+Requests go directly to the reviewed versioned terminology. The endpoint validates and authorizes;
+there are no test-side metadata, witness or license prechecks. Missing genuine credentials skip
+licensed cases. This is provenance review, not runtime fixture preparation.
 
 ## Focused-node scope
 

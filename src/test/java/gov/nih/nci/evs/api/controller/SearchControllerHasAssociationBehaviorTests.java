@@ -17,14 +17,8 @@ import org.junit.jupiter.params.provider.MethodSource;
 /** Literal reviewed pages are supplied alongside each terminology-specific input combination. */
 class SearchControllerHasAssociationBehaviorTests extends AbstractSearchControllerQueryNodeTests {
 
-  private static final ExpectedPage NCIT_PAGE =
-      new ExpectedPage(
-          17,
-          10,
-          105,
-          List.of(
-              "C3224", "C3230", "C3264", "C3267", "C3268", "C3270", "C3359", "C3403", "C3411",
-              "C3422"));
+  private static final ExpectedPage NCIT_UNRESTRICTED_PAGE =
+      new ExpectedPage(6334, 10, 10260, List.of("C3224", "C32298", "C3230", "C3231", "C3233", "C3237", "C3239", "C3242", "C3246", "C3247"));
   private static final ExpectedPage MEDDRA_UNRESTRICTED_PAGE =
       new ExpectedPage(
           34,
@@ -51,12 +45,11 @@ class SearchControllerHasAssociationBehaviorTests extends AbstractSearchControll
 
   /*
    * Tuple order: (terminology, association, target, expectedPage).
-   * A_N = {A14, Neoplasm_Has_Special_Category}; A_M = {RQ}.
-   * O = {omitted, null}; each P below is the fixed ExpectedPage constant named in the product.
-   * C = ({NCIT} × A_N × O × {NCIT_PAGE})
+   * A_N = {A32, Is_Value_For_GDC_Property}; A_M = {RQ}; O = {omitted, null}.
+   * C = ({NCIT} × A_N × O × {NCIT_UNRESTRICTED_PAGE})
    *   ∪ ({MEDDRA} × A_M × O × {MEDDRA_UNRESTRICTED_PAGE}).
-   * |C| = 1 × 2 × 2 × 1 + 1 × 1 × 2 × 1 = 6.
-   * The expected page is part of every row; the union does not cross unrelated pages with inputs.
+   * |C| = (1 × 2 × 2 × 1) + (1 × 1 × 2 × 1) = 6.
+   * Each product carries its own fixed page; unrelated input/result groups are not crossed.
    */
   @ParameterizedTest(name = "{index}: terminology={0}; association={1}; target={2}; page={3}")
   @MethodSource("getAssociationCasesWithExpectedPages")
@@ -81,9 +74,9 @@ class SearchControllerHasAssociationBehaviorTests extends AbstractSearchControll
     return union(
         cross(
             List.of(NCIT),
-            List.of("A14", "Neoplasm_Has_Special_Category"),
+            List.of("A32", "Is_Value_For_GDC_Property"),
             List.of(getOmittedTargetFields(), getTargetFields(null)),
-            List.of(NCIT_PAGE)),
+            List.of(NCIT_UNRESTRICTED_PAGE)),
         cross(
             List.of(MEDDRA),
             List.of("RQ"),
