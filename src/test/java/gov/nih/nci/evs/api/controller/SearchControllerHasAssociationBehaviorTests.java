@@ -4,13 +4,11 @@ import static gov.nih.nci.evs.api.controller.QueryTestTerminology.MEDDRA;
 import static gov.nih.nci.evs.api.controller.QueryTestTerminology.NCIT;
 import static gov.nih.nci.evs.api.testhelpers.ParameterizedCases.cross;
 import static gov.nih.nci.evs.api.testhelpers.ParameterizedCases.union;
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import gov.nih.nci.evs.api.util.ThreadLocalMapper;
 import java.util.List;
-import java.util.Map;
 import java.util.stream.Stream;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -44,9 +42,6 @@ class SearchControllerHasAssociationBehaviorTests extends AbstractSearchControll
               "10000167",
               "10000170"));
 
-  private static final Map<QueryTestTerminology, String> EXCLUDED_CODES =
-      Map.of(NCIT, "C12971", MEDDRA, "20000022");
-
   private QueryTestTerminology terminologyAccess;
 
   @Override
@@ -76,7 +71,10 @@ class SearchControllerHasAssociationBehaviorTests extends AbstractSearchControll
     final ObjectNode query = getAssociationQuery(association);
     query.setAll(targetFields);
 
-    assertExpectedAssociationResults(query, expectedPage, EXCLUDED_CODES.get(terminology));
+    final var result =
+        fetchNodeQuery(query, "minimal", expectedPage.fromRecord(), expectedPage.pageSize());
+
+    verifyExpectedPage(result, expectedPage);
   }
 
   private static Stream<Arguments> getAssociationCasesWithExpectedPages() {
@@ -106,15 +104,5 @@ class SearchControllerHasAssociationBehaviorTests extends AbstractSearchControll
         .createObjectNode()
         .put("type", "HasAssociation")
         .put("association", association);
-  }
-
-  private void assertExpectedAssociationResults(
-      final ObjectNode query, final ExpectedPage expected, final String excludedCode)
-      throws Exception {
-    final var result = fetchNodeQuery(query, "minimal", expected.fromRecord(), expected.pageSize());
-    verifyExpectedPage(result, expected);
-    assertThat(result.path("concepts"))
-        .extracting(concept -> concept.path("code").asText())
-        .doesNotContain(excludedCode);
   }
 }

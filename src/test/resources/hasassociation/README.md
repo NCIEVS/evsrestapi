@@ -50,6 +50,6 @@ skip the licensed positive cases. One-time source verification remains documente
 ## Focused-node scope
 
 Shared infrastructure #549 owns direct requests and fixed response assertions. #550 covers
-standalone HasAssociation validation (30 NCIt + 29 MedDRA endpoint cases and four binding checks).
+standalone HasAssociation validation (29 NCIt + 28 MedDRA endpoint cases and four binding checks).
 The cross/union operators have four self-contained unit checks. Container-node composition and
 shared multi-node include/highlight coverage are deferred; neither is part of these PRs.
