@@ -5,7 +5,7 @@ one-concept page, field evidence, node examples and unavailableIncludes. NcitQue
 holds these literal Java values. Requests go directly to the reviewed NCIt release; the returned
 concept code, name and version are asserted as response values. No MedDRA include projection is claimed.
 
-AbstractSearchControllerQueryIncludeTests owns witness anchoring, include evidence lookup and
+AbstractSearchControllerQueryIncludeTests owns include evidence lookup and
 protected verifyIncludedData / verifyExcludedData hooks. SearchControllerQueryIncludeTests supplies
 the NCIt data and parameterizes 16 registered query nodes over 14 field include/exclude choices,
 two representative highlight states and three bundles (summary, full, *).

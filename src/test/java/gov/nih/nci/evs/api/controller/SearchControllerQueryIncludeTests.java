@@ -4,9 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import gov.nih.nci.evs.api.util.ThreadLocalMapper;
 import gov.nih.nci.evs.api.controller.QueryNodeIncludeData.IncludeEvidence;
 import gov.nih.nci.evs.api.controller.QueryNodeIncludeData.NodeExample;
+import gov.nih.nci.evs.api.util.ThreadLocalMapper;
 import java.util.Set;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
