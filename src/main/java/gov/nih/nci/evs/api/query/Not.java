@@ -6,7 +6,6 @@ import jakarta.validation.constraints.NotNull;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import org.opensearch.data.core.OpenSearchOperations;
 import org.opensearch.index.query.QueryBuilder;
 import org.opensearch.index.query.QueryBuilders;
@@ -58,8 +57,9 @@ public class Not extends EvsQuery {
 
   /* see superclass */
   @Override
-  public Set<String> getAssociationTypes() {
-    return getChild().getAssociationTypes();
+  public void checkAssociations(
+      final String terminology, final Map<String, String> associationNameByCode) {
+    child.checkAssociations(terminology, associationNameByCode);
   }
 
   /* see superclass */

@@ -314,7 +314,8 @@ code or name returned by the selected terminology's metadata. Unknown associatio
 role codes used as associations, return HTTP 400. The target remains optional: an existing or
 nonexistent concept target is accepted. Omitted, null, empty and whitespace-only targets are
 also accepted. Standalone input-validation tests remain separate from nested validation. `And`, `Or`, and `Not`
-collect association types recursively so the endpoint validates every requested type, including
+forward `checkAssociations` to their children, following `checkRoles`, so each association node
+validates its own selector against the map supplied by the controller. This rejects
 invalid alternatives in `Or` and associations under `Not`. Nested-validation tests assert acceptance
 or rejection and error details; matching behavior and response shape remain outside their scope.
 
