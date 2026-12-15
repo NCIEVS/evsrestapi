@@ -9,3 +9,6 @@
 - Supply genuine MedDRA credentials from external configuration; do not substitute UI credentials
   or fake license services. Missing credentials may skip the licensed positive cases.
 - Do not seed, mutate or reindex vocabulary to satisfy these tests.
+
+- Include evidence must be nonempty and identify known values. Record unavailable evidence in
+  unavailableIncludes; keep include data/fixtures in this PR's include-only model and classes.

@@ -52,3 +52,11 @@ Controller tests use fixtures from `src/test/resources`, especially `samples`,
   the behavior tests; each cross product supplies its expected page explicitly.
 - Independently review fixtures against original source data when selecting/updating them. This
   review is provenance work, not runtime preparation or a metadata test before each request.
+
+## Shared include suite
+
+- SearchControllerQueryIncludeTests and AbstractSearchControllerQueryIncludeTests own include
+  parameterization, evidence selection and overridable inclusion/exclusion checks.
+- QueryNodeIncludeData / NcitQueryIncludeExpectations contain the fixed NCIt projection evidence
+  and node examples. Every registered node needs an example; document unavailable evidence.
+- Keep include-only types out of shared query infrastructure and association behavior suites.
