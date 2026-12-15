@@ -60,4 +60,3 @@ perform no vocabulary seed, reindex or lifecycle operations. Literal comparison 
 affecting the stored page/count; it does not prove every record outside that page is correct.
 Shared multi-node include coverage is deferred outside this focused-node work.
 Invalid-association behavior products remain retired in favor of input-validation PR #550.
-
