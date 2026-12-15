@@ -10,3 +10,6 @@
 - Genuine MedDRA credentials and actual enforced metadata are required. Keep keys and secret
   locations external; reject the UI bypass, disabled enforcement and fake license services.
 - Do not seed, mutate or reindex vocabulary to satisfy these tests.
+
+- Include evidence must be nonempty and identify known values. Record unavailable evidence in
+  unavailableIncludes; keep include data/fixtures in this PR's include-only model and classes.

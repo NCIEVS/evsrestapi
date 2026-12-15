@@ -51,3 +51,11 @@ Controller tests use fixtures from `src/test/resources`, especially `samples`,
 - Keep literal input domains and fixed expected pages beside the behavior test. Each cross product
   supplies its expected page explicitly; do not reconstruct answers from the query under test.
 - Read src/test/resources/query-expectations/AGENTS.md before changing reviewed data or credentials.
+
+## Shared include suite
+
+- SearchControllerQueryIncludeTests and AbstractSearchControllerQueryIncludeTests own include
+  parameterization, evidence selection and overridable inclusion/exclusion checks.
+- QueryNodeIncludeData / NcitQueryIncludeExpectations contain the fixed NCIt projection evidence
+  and node examples. Every registered node needs an example; document unavailable evidence.
+- Keep include-only types out of shared query infrastructure and association behavior suites.
