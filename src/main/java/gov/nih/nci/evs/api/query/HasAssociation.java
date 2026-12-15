@@ -1,7 +1,7 @@
 package gov.nih.nci.evs.api.query;
 
 import jakarta.validation.constraints.NotBlank;
-import java.util.Set;
+import java.util.Map;
 
 /**
  * Matches concepts that have an association of the given type, optionally pointing to the given
@@ -60,8 +60,14 @@ public final class HasAssociation extends HasRelationship {
 
   /* see superclass */
   @Override
-  public Set<String> getAssociationTypes() {
-    return Set.of(getAssociation());
+  public void checkAssociations(
+      final String terminology, final Map<String, String> associationNameByCode) {
+    final boolean isKnownAssociation =
+        associationNameByCode.containsKey(getAssociation())
+            || associationNameByCode.containsValue(getAssociation());
+    if (!isKnownAssociation) {
+      throw new UnknownAssociationException(getAssociation(), terminology);
+    }
   }
 
   /* see superclass */

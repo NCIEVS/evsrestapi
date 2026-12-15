@@ -11,7 +11,6 @@ import gov.nih.nci.evs.api.model.Terminology;
 import gov.nih.nci.evs.api.util.TerminologyUtils;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import org.opensearch.data.client.orhlc.NativeSearchQueryBuilder;
 import org.opensearch.data.core.OpenSearchOperations;
 import org.opensearch.index.query.QueryBuilder;
@@ -122,10 +121,17 @@ public abstract class EvsQuery {
     return LEAF_DEPTH;
   }
 
-  /** Returns the explicitly requested association types that require terminology validation. */
-  @JsonIgnore
-  public Set<String> getAssociationTypes() {
-    return Set.of();
+  /**
+   * Fails if this query names an association the searched terminology doesn't have. Leaves without
+   * an association have nothing to check; logical nodes forward the check to their children.
+   *
+   * @param terminology the terminology searched, e.g. ncit 25.12e
+   * @param associationNameByCode the terminology's associations, each code with its name
+   * @throws UnknownAssociationException if the association is unknown by both code and name
+   */
+  public void checkAssociations(
+      final String terminology, final Map<String, String> associationNameByCode) {
+    // n/a: no association to check
   }
 
   /**
