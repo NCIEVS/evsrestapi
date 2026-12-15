@@ -43,6 +43,24 @@ class SearchControllerHasAssociationBehaviorTests extends AbstractHasAssociation
               "10000119",
               "10000167",
               "10000170"));
+  private static final ExpectedPage MEDDRA_CODE_PAGE =
+      new ExpectedPage(1, 10, 4, List.of("10000096", "10042784", "10062972"));
+  private static final ExpectedPage MEDDRA_WORD_PAGE =
+      new ExpectedPage(
+          1,
+          10,
+          29,
+          List.of(
+              "10000096",
+              "10000647",
+              "10000807",
+              "10000811",
+              "10000891",
+              "10000928",
+              "10000929",
+              "10000971",
+              "10003011",
+              "10009802"));
 
   private static final Map<QueryTestTerminology, AssociationWitness> ASSOCIATION_WITNESSES =
       Map.of(
@@ -90,13 +108,23 @@ class SearchControllerHasAssociationBehaviorTests extends AbstractHasAssociation
         cross(
             List.of(NCIT),
             List.of("A14", "Neoplasm_Has_Special_Category"),
-            List.of(getOmittedTargetFields(), getTargetFields(null)),
+            List.of(
+                getOmittedTargetFields(),
+                getTargetFields(null),
+                getTargetFields("C9292"),
+                getTargetFields("solid")),
             List.of(NCIT_PAGE)),
         cross(
             List.of(MEDDRA),
             List.of("RQ"),
             List.of(getOmittedTargetFields(), getTargetFields(null)),
-            List.of(MEDDRA_UNRESTRICTED_PAGE)));
+            List.of(MEDDRA_UNRESTRICTED_PAGE)),
+        cross(
+            List.of(MEDDRA), List.of("RQ"),
+            List.of(getTargetFields("10000647")), List.of(MEDDRA_CODE_PAGE)),
+        cross(
+            List.of(MEDDRA), List.of("RQ"),
+            List.of(getTargetFields("acute")), List.of(MEDDRA_WORD_PAGE)));
   }
 
   private static ObjectNode getOmittedTargetFields() {

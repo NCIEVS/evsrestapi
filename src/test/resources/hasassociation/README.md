@@ -13,7 +13,7 @@ Java constants; tests never recalculate them from an endpoint or source-data rea
 - #534 extends that same provider to 12 cases (8 NCIt + 4 MedDRA) by adding matching targets.
 - #535 extends the provider to 45 cases (30 NCIt + 15 MedDRA) by adding nonmatching targets.
 
-This branch currently has 6 cases (4 NCIt + 2 MedDRA), grouped by 2 fixed
+This branch currently has 12 cases (8 NCIt + 4 MedDRA), grouped by 4 fixed
 expected pages. Descendant PRs modify the same provider; they do not add duplicate test classes.
 Merge each parent before its child, then retarget to develop-mcp as the stack is merged.
 
