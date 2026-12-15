@@ -202,6 +202,7 @@ def selfContainedTestPatterns = [
   'gov.nih.nci.evs.api.ApplicationTests',
   'gov.nih.nci.evs.api.model.*',
   'gov.nih.nci.evs.api.code.*',
+  'gov.nih.nci.evs.api.testhelpers.*',
   'gov.nih.nci.evs.api.util.*UnitTest',
   'gov.nih.nci.evs.api.configuration.EvsOpenSearchRestTemplateTest',
   'gov.nih.nci.evs.api.configuration.EvsOpenSearchRequestLoggingInterceptorTest',
