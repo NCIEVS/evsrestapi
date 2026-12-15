@@ -9,7 +9,7 @@ Java constants; tests never recalculate them from an endpoint or source-data rea
 
 ## Review stack and counts
 
-- #533 introduces the common suite with 6 absent-target cases (4 NCIt + 2 MedDRA), based on #545.
+- #533 introduces the common suite with 6 absent-target cases (4 NCIt + 2 MedDRA), based on shared infrastructure #547.
 - #534 extends that same provider to 12 cases (8 NCIt + 4 MedDRA) by adding matching targets.
 - #535 extends the provider to 45 cases (30 NCIt + 15 MedDRA) by adding nonmatching targets.
 
@@ -59,7 +59,8 @@ repair mappings, seed vocabulary or invent credentials.
 
 ## Shared coverage
 
-#545 owns include/exclude, bundles and representative highlighting across 16 nodes (528 endpoint
+Shared infrastructure #547 owns requests, actual access/release setup and fixed-page assertions.
+Sibling #545 owns include/exclude, bundles and representative highlighting across 16 nodes (528 endpoint
 cases plus one registration check). Paging boundary expansion remains separate. #530 rejects
 invalid associations (30 NCIt + 29 MedDRA endpoint cases and four binding checks); #532 covers 18
 NCIt nested-validation cases. None are multiplied into this behavior provider. The cross/union
