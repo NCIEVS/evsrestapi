@@ -4,12 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import gov.nih.nci.evs.api.util.ThreadLocalMapper;
 import gov.nih.nci.evs.api.controller.QueryNodeIncludeData.IncludeEvidence;
 import gov.nih.nci.evs.api.controller.QueryNodeIncludeData.NodeExample;
 import java.util.Set;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.BeforeParameterizedClassInvocation;
 import org.junit.jupiter.params.Parameter;
 import org.junit.jupiter.params.ParameterizedClass;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -20,6 +20,9 @@ import org.junit.jupiter.params.provider.ValueSource;
 @ParameterizedClass(name = "{0}")
 @MethodSource("getNodeExamples")
 class SearchControllerQueryIncludeTests extends AbstractSearchControllerQueryIncludeTests {
+
+  private static final String INCLUDE_CONCEPT_CODE = "C3224";
+  private static final String INCLUDE_CONCEPT_NAME = "Melanoma";
 
   private static final Set<String> SUMMARY_FIELDS = Set.of("synonyms", "definitions", "properties");
   private static final Set<String> FULL_EXCLUSIONS =
@@ -41,17 +44,28 @@ class SearchControllerQueryIncludeTests extends AbstractSearchControllerQueryInc
     return QueryTestTerminology.NCIT;
   }
 
-  @BeforeParameterizedClassInvocation(injectArguments = false)
-  void prepareIncludeTerminology() throws Exception {
-    prepareReviewedTerminology();
-  }
-
   private Stream<IncludeEvidence> getIncludeCases() {
     return getIncludeEvidence().stream();
   }
 
   private ObjectNode getIncludeQuery() {
-    return getQueryAnchoredToWitness(example.query());
+    final ObjectNode query = ThreadLocalMapper.get().createObjectNode().put("type", "And");
+    query.putArray("children").addObject().put("type", "Exact").put("term", INCLUDE_CONCEPT_CODE);
+    query.withArray("children").add(example.query());
+
+    return query;
+  }
+
+  private JsonNode fetchIncludeWitness(final ObjectNode query, final String include)
+      throws Exception {
+    final ExpectedPage page = getIncludeData().includePage();
+    final JsonNode result = fetchNodeQuery(query, include, page.fromRecord(), page.pageSize());
+    verifyExpectedPage(result, page);
+    final JsonNode concept = result.path("concepts").get(0);
+    assertThat(concept.path("code").asText()).isEqualTo(INCLUDE_CONCEPT_CODE);
+    assertThat(concept.path("name").asText()).isEqualTo(INCLUDE_CONCEPT_NAME);
+
+    return concept;
   }
 
   @ParameterizedTest(name = "{0}")

@@ -2,8 +2,8 @@
 
 The include-only suite uses NCIt 25.12e / C3224 Melanoma. QueryNodeIncludeData contains its fixed
 one-concept page, field evidence, node examples and unavailableIncludes. NcitQueryIncludeExpectations
-holds these literal Java values; shared release/witness metadata comes from the independent
-query-test infrastructure. No MedDRA include projection is claimed.
+holds these literal Java values. Requests go directly to the reviewed NCIt release; the returned
+concept code, name and version are asserted as response values. No MedDRA include projection is claimed.
 
 AbstractSearchControllerQueryIncludeTests owns witness anchoring, include evidence lookup and
 protected verifyIncludedData / verifyExcludedData hooks. SearchControllerQueryIncludeTests supplies

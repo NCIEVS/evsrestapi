@@ -3,45 +3,17 @@ package gov.nih.nci.evs.api.controller;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import gov.nih.nci.evs.api.controller.QueryNodeIncludeData.IncludeEvidence;
-import gov.nih.nci.evs.api.controller.QueryNodeTestData.ExpectedPage;
-import gov.nih.nci.evs.api.util.ThreadLocalMapper;
 import java.util.List;
 import java.util.stream.StreamSupport;
 import org.skyscreamer.jsonassert.JSONAssert;
 import org.skyscreamer.jsonassert.JSONCompareMode;
 
-/** Include-only evidence, witness projection and overridable inclusion/exclusion assertions. */
+/** Include evidence and overridable assertions on returned response fields. */
 abstract class AbstractSearchControllerQueryIncludeTests
     extends AbstractSearchControllerQueryNodeTests {
 
   protected abstract QueryNodeIncludeData getIncludeData();
-
-  protected ObjectNode getQueryAnchoredToWitness(final ObjectNode node) {
-    final ObjectNode query = ThreadLocalMapper.get().createObjectNode().put("type", "And");
-    query
-        .putArray("children")
-        .addObject()
-        .put("type", "Exact")
-        .put("term", getExpectedData().witnessCode());
-    query.withArray("children").add(node);
-
-    return query;
-  }
-
-  protected JsonNode fetchIncludeWitness(final ObjectNode query, final String include)
-      throws Exception {
-    final ExpectedPage page = getIncludeData().includePage();
-    final JsonNode result = fetchNodeQuery(query, include, page.fromRecord(), page.pageSize());
-    verifyExpectedPage(result, page);
-    final JsonNode concept = result.path("concepts").get(0);
-    assertThat(concept.path("code").asText()).isEqualTo(getExpectedData().witnessCode());
-    assertThat(concept.path("name").asText()).isEqualTo(getExpectedData().witnessName());
-    assertThat(concept.path("version").asText()).isEqualTo(getExpectedData().version());
-
-    return concept;
-  }
 
   /** Nodes may supply different known, nonempty evidence without duplicating the include suite. */
   protected List<IncludeEvidence> getIncludeEvidence() {
