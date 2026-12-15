@@ -18,7 +18,13 @@ import org.junit.jupiter.params.provider.MethodSource;
 class SearchControllerHasAssociationBehaviorTests extends AbstractSearchControllerQueryNodeTests {
 
   private static final ExpectedPage NCIT_UNRESTRICTED_PAGE =
-      new ExpectedPage(6334, 10, 10260, List.of("C3224", "C32298", "C3230", "C3231", "C3233", "C3237", "C3239", "C3242", "C3246", "C3247"));
+      new ExpectedPage(
+          6334,
+          10,
+          10260,
+          List.of(
+              "C3224", "C32298", "C3230", "C3231", "C3233", "C3237", "C3239", "C3242", "C3246",
+              "C3247"));
   private static final ExpectedPage MEDDRA_UNRESTRICTED_PAGE =
       new ExpectedPage(
           34,
