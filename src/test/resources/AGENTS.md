@@ -29,3 +29,8 @@ model, and utility tests.
 - Keep fixture names descriptive and aligned with the test class or behavior using them.
 - Do not add real credentials or local machine paths.
 - Prefer updating existing fixture families over introducing new one-off directories.
+
+## Reviewed query expectations
+
+- query-expectations/AGENTS.md governs literal actual-data query expectations, release drift,
+  credential configuration and the prohibition on reconstructing answers from the query under test.
