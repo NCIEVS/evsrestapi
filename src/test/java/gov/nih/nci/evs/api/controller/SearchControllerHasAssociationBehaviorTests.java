@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import gov.nih.nci.evs.api.controller.QueryNodeTestData.ExpectedPage;
 import gov.nih.nci.evs.api.util.ThreadLocalMapper;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
@@ -61,6 +62,7 @@ class SearchControllerHasAssociationBehaviorTests extends AbstractHasAssociation
               "10000971",
               "10003011",
               "10009802"));
+  private static final ExpectedPage EMPTY_PAGE = new ExpectedPage(0, 10, 0, List.of());
 
   private static final Map<QueryTestTerminology, AssociationWitness> ASSOCIATION_WITNESSES =
       Map.of(
@@ -124,7 +126,39 @@ class SearchControllerHasAssociationBehaviorTests extends AbstractHasAssociation
             List.of(getTargetFields("10000647")), List.of(MEDDRA_CODE_PAGE)),
         cross(
             List.of(MEDDRA), List.of("RQ"),
-            List.of(getTargetFields("acute")), List.of(MEDDRA_WORD_PAGE)));
+            List.of(getTargetFields("acute")), List.of(MEDDRA_WORD_PAGE)),
+        cross(
+            List.of(NCIT),
+            List.of("A14", "Neoplasm_Has_Special_Category"),
+            getTargetDomain(
+                "Solid Neoplasm",
+                "SOLID",
+                "__EVS_UNKNOWN_TARGET__",
+                "soli",
+                "olid",
+                "solidx",
+                "tumor",
+                " solid ",
+                "",
+                " ",
+                "solid*"),
+            List.of(EMPTY_PAGE)),
+        cross(
+            List.of(MEDDRA),
+            List.of("RQ"),
+            getTargetDomain(
+                "Acute abdomen",
+                "ACUTE",
+                "__EVS_UNKNOWN_TARGET__",
+                "acut",
+                "cute",
+                "acutex",
+                "20000022",
+                " acute ",
+                "",
+                " ",
+                "acute*"),
+            List.of(EMPTY_PAGE)));
   }
 
   private static ObjectNode getOmittedTargetFields() {
@@ -133,6 +167,10 @@ class SearchControllerHasAssociationBehaviorTests extends AbstractHasAssociation
 
   private static ObjectNode getTargetFields(final String target) {
     return ThreadLocalMapper.get().createObjectNode().put("target", target);
+  }
+
+  private static List<ObjectNode> getTargetDomain(final String... targets) {
+    return Arrays.stream(targets).map(target -> getTargetFields(target)).toList();
   }
 
   private record AssociationWitness(
