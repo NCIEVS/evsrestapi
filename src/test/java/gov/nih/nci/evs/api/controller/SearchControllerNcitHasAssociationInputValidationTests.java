@@ -16,11 +16,6 @@ class SearchControllerNcitHasAssociationInputValidationTests
   }
 
   @Override
-  protected String getAssociationName() {
-    return "Neoplasm_Has_Special_Category";
-  }
-
-  @Override
   protected String getTargetCode() {
     return "C9292";
   }

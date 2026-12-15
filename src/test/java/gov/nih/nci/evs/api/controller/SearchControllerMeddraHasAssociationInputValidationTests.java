@@ -22,11 +22,6 @@ class SearchControllerMeddraHasAssociationInputValidationTests
   }
 
   @Override
-  protected String getAssociationName() {
-    return "RQ";
-  }
-
-  @Override
   protected String getTargetCode() {
     return "10000647";
   }

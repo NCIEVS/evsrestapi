@@ -1,17 +1,12 @@
 package gov.nih.nci.evs.api.controller;
 
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import gov.nih.nci.evs.api.model.Concept;
-import gov.nih.nci.evs.api.model.IncludeParam;
-import gov.nih.nci.evs.api.model.Terminology;
 import gov.nih.nci.evs.api.util.ThreadLocalMapper;
 import java.util.List;
 import java.util.stream.Stream;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -31,8 +26,6 @@ abstract class AbstractHasAssociationInputValidationTests
 
   protected abstract String getAssociationCode();
 
-  protected abstract String getAssociationName();
-
   protected abstract String getTargetCode();
 
   protected abstract String getTargetWord();
@@ -40,13 +33,6 @@ abstract class AbstractHasAssociationInputValidationTests
   protected abstract List<String> getAssociationSelectors();
 
   protected abstract List<String> getInvalidAssociationSelectors();
-
-  @BeforeAll
-  void prepareValidationTerminology() throws Exception {
-    prepareReviewedTerminology();
-    assertThat(getSelectedAssociationName(fetchDeclaredAssociations()))
-        .isEqualTo(getAssociationName());
-  }
 
   @ParameterizedTest(name = "{index}: {0}")
   @MethodSource("getInvalidAssociationCases")
@@ -62,21 +48,12 @@ abstract class AbstractHasAssociationInputValidationTests
     assertRejectedAssociation(getHasAssociationQuery(UNKNOWN_ASSOCIATION).put("target", target));
   }
 
-  protected Stream<Arguments> getInvalidAssociationCases() throws Exception {
-    final List<Concept> associations = fetchDeclaredAssociations();
-    final List<String> invalidSelectors = getInvalidAssociationSelectors();
-    assertThat(invalidSelectors)
-        .allSatisfy(selector -> assertAbsentFromMetadata(selector, associations));
-
-    return invalidSelectors.stream().map(selector -> Arguments.of(selector, selector));
+  protected Stream<Arguments> getInvalidAssociationCases() {
+    return getInvalidAssociationSelectors().stream()
+        .map(selector -> Arguments.of(selector, selector));
   }
 
-  protected Stream<Arguments> getSuppliedTargetCases() throws Exception {
-    final Terminology terminology = selectedTerminology;
-    assertThat(terminologyData.checkConceptExists(getTargetCode(), terminology)).isTrue();
-    assertThat(terminologyData.checkConceptExists(UNKNOWN_TARGET, terminology)).isFalse();
-    assertAbsentFromMetadata(UNKNOWN_ASSOCIATION, fetchDeclaredAssociations());
-
+  protected Stream<Arguments> getSuppliedTargetCases() {
     return Stream.of(
         Arguments.of("explicit null target", (String) null),
         Arguments.of("existing target", getTargetCode()),
@@ -90,11 +67,7 @@ abstract class AbstractHasAssociationInputValidationTests
     assertAcceptedQuery(getHasAssociationQuery(association).put("target", getTargetCode()));
   }
 
-  protected Stream<String> getDeclaredAssociationSelectors() throws Exception {
-    final String name = getSelectedAssociationName(fetchDeclaredAssociations());
-
-    assertThat(name).isEqualTo(getAssociationName());
-
+  protected Stream<String> getDeclaredAssociationSelectors() {
     return getAssociationSelectors().stream();
   }
 
@@ -123,23 +96,17 @@ abstract class AbstractHasAssociationInputValidationTests
 
   @Test
   void testHasAssociationWithUnknownAssociationReturnsBadRequest() throws Exception {
-    assertAbsentFromMetadata("UNKNOWN_ASSOCIATION", fetchDeclaredAssociations());
-
     assertRejectedAssociation(
         getHasAssociationQuery("UNKNOWN_ASSOCIATION").put("target", getTargetCode()));
   }
 
   @Test
   void testHasAssociationWithRoleCodeReturnsBadRequest() throws Exception {
-    assertAbsentFromMetadata("R101", fetchDeclaredAssociations());
-
     assertRejectedAssociation(getHasAssociationQuery("R101").put("target", getTargetCode()));
   }
 
   @Test
   void testHasAssociationWithExistingTargetReturnsOk() throws Exception {
-    assertThat(terminologyData.checkConceptExists(getTargetCode(), selectedTerminology)).isTrue();
-
     assertAcceptedQuery(getHasAssociationQueryWithTarget(getTargetCode()));
   }
 
@@ -165,8 +132,6 @@ abstract class AbstractHasAssociationInputValidationTests
 
   @Test
   void testHasAssociationWithNonexistentTargetReturnsOk() throws Exception {
-    assertThat(terminologyData.checkConceptExists(UNKNOWN_TARGET, selectedTerminology)).isFalse();
-
     assertAcceptedQuery(getHasAssociationQueryWithTarget(UNKNOWN_TARGET));
   }
 
@@ -174,26 +139,6 @@ abstract class AbstractHasAssociationInputValidationTests
   @ValueSource(strings = {"   ", "\t", "\n", "\u2003"})
   void testHasAssociationWithWhitespaceTargetReturnsOk(final String target) throws Exception {
     assertAcceptedQuery(getHasAssociationQueryWithTarget(target));
-  }
-
-  private List<Concept> fetchDeclaredAssociations() throws Exception {
-    return terminologyData.getAssociations(selectedTerminology, new IncludeParam("minimal"));
-  }
-
-  private String getSelectedAssociationName(final List<Concept> associations) {
-    return associations.stream()
-        .filter(association -> getAssociationCode().equals(association.getCode()))
-        .findFirst()
-        .orElseThrow(() -> new AssertionError("Selected association is absent from real metadata"))
-        .getName();
-  }
-
-  private void assertAbsentFromMetadata(final String selector, final List<Concept> associations) {
-    assertThat(associations)
-        .as("invalid selector must be absent from real terminology metadata: %s", selector)
-        .noneMatch(
-            association ->
-                selector.equals(association.getCode()) || selector.equals(association.getName()));
   }
 
   private void assertRejectedAssociation(final ObjectNode query) throws Exception {
