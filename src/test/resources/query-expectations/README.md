@@ -20,5 +20,4 @@ its expected answers before claiming genuine licensed execution. One-time source
 recorded as provenance; it is not repeated as metadata tests before requests. Returned concept
 versions remain part of the fixed response assertions.
 
-Generic cross/union composition is in #548. Include projection coverage is a sibling consumer;
-its evidence and assertions live with that suite.
+Generic cross/union composition is in #548. Current consumers cover standalone query nodes only.
