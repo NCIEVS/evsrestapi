@@ -51,7 +51,7 @@ only after independent review. No automatic refresh, fake key, UI bypass or mapp
 Actual terminology data is copied with the original directory mounted read-only. Test helpers
 perform no vocabulary seed, reindex or lifecycle operations. Literal comparison catches changes
 affecting the stored page/count; it does not prove every record outside that page is correct.
-The include evidence is separately tested in the foundation; known missing witnesses remain explicit.
+Shared multi-node include coverage is deferred outside this focused-node work.
 Invalid-association behavior products remain retired in favor of input-validation PR #550.
 
 Fixed-answer sensitivity verification: temporarily using the wrong relationship field caused

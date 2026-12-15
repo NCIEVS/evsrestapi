@@ -47,12 +47,9 @@ authorization. No metadata, concept-existence, witness or license prechecks run 
 The license header comes directly from genuine MEDDRA_LICENSE_KEY configuration; missing credentials
 skip the licensed positive cases. One-time source verification remains documented as provenance.
 
-## Shared coverage
+## Focused-node scope
 
-Shared infrastructure #549 owns direct requests and fixed response assertions.
-Sibling #555 owns include/exclude, bundles and representative highlighting across 16 nodes (528 endpoint
-cases plus one registration check). Paging boundary expansion remains separate. #550 rejects
-invalid associations (30 NCIt + 29 MedDRA endpoint cases and four binding checks); #551 covers 18
-NCIt nested-validation cases. None are multiplied into this behavior provider. The cross/union
-operators have four self-contained unit checks. The final planned stack remains 659 checks:
-615 runnable NCIt/shared checks plus 44 genuine-licensed endpoint cases pending actual access.
+Shared infrastructure #549 owns direct requests and fixed response assertions. #550 covers
+standalone HasAssociation validation (30 NCIt + 29 MedDRA endpoint cases and four binding checks).
+The cross/union operators have four self-contained unit checks. Container-node composition and
+shared multi-node include/highlight coverage are deferred; neither is part of these PRs.
