@@ -4,8 +4,8 @@ import static gov.nih.nci.evs.api.controller.QueryTestTerminology.MEDDRA;
 import static gov.nih.nci.evs.api.controller.QueryTestTerminology.NCIT;
 import static gov.nih.nci.evs.api.testhelpers.ParameterizedCases.cross;
 import static gov.nih.nci.evs.api.testhelpers.ParameterizedCases.union;
-import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import gov.nih.nci.evs.api.util.ThreadLocalMapper;
@@ -93,8 +93,10 @@ class SearchControllerHasAssociationBehaviorTests extends AbstractSearchControll
   }
 
   private ObjectNode getAssociationQuery(final String association) {
-    return ThreadLocalMapper.get().createObjectNode()
-        .put("type", "HasAssociation").put("association", association);
+    return ThreadLocalMapper.get()
+        .createObjectNode()
+        .put("type", "HasAssociation")
+        .put("association", association);
   }
 
   private void assertExpectedAssociationResults(
@@ -103,6 +105,7 @@ class SearchControllerHasAssociationBehaviorTests extends AbstractSearchControll
     final var result = fetchNodeQuery(query, "minimal", expected.fromRecord(), expected.pageSize());
     verifyExpectedPage(result, expected);
     assertThat(result.path("concepts"))
-        .extracting(concept -> concept.path("code").asText()).doesNotContain(excludedCode);
+        .extracting(concept -> concept.path("code").asText())
+        .doesNotContain(excludedCode);
   }
 }
