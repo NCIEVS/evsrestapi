@@ -153,8 +153,7 @@ public abstract class EvsQuery {
    * Runs this query and returns one page of the concepts it matches, ordered by score descending,
    * index ascending, and code ascending. The index and code sorts make equal-score matches stable
    * across pages and terminology indexes. When the include asks for highlights, each hit carries
-   * OpenSearch's highlights of every top-level field the query matched, as the main concept search
-   * does.
+   * OpenSearch's highlights of the {@link #HIGHLIGHTED_FIELDS} the query matched.
    *
    * @param operations the OpenSearch operations
    * @param terminologies the terminologies to search
@@ -184,7 +183,10 @@ public abstract class EvsQuery {
             .withPageable(page);
     final boolean shouldHighlightMatches = include.isHighlights();
     if (shouldHighlightMatches) {
-      search.withHighlightFields(new HighlightBuilder.Field(EVERY_MATCHED_FIELD));
+      search.withHighlightFields(
+          HIGHLIGHTED_FIELDS.stream()
+              .map(HighlightBuilder.Field::new)
+              .toArray(HighlightBuilder.Field[]::new));
     }
     return operations.search(
         search.build(), Concept.class, TerminologyUtils.getIndexCoordinates(terminologies));
@@ -210,6 +212,15 @@ public abstract class EvsQuery {
         count.build(), Concept.class, TerminologyUtils.getIndexCoordinates(terminologies));
   }
 
-  /** Highlights every top-level field the query matched, as the main concept search does. */
-  private static final String EVERY_MATCHED_FIELD = "*";
+  /**
+   * The concept's own fields to highlight: its name (as stored, normalized, and stemmed), code,
+   * synonyms, definitions, and properties, the only highlights {@code ConceptUtils.applyHighlights}
+   * uses. Highlighting every field ({@code *}) would also highlight a matched {@code
+   * descendants.name} or {@code ancestors.name}, which for a concept with many relatives, e.g.
+   * C7057's 50,000+ descendants, is longer than OpenSearch's {@code
+   * index.highlight.max_analyzed_offset} and fails the whole search.
+   */
+  private static final List<String> HIGHLIGHTED_FIELDS =
+      List.of(
+          "name", "normName", "stemName", "code", "synonyms.*", "definitions.*", "properties.*");
 }
