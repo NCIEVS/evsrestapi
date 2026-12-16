@@ -12,9 +12,9 @@ import org.springframework.data.elasticsearch.core.mapping.SimpleElasticsearchMa
 /** Verifies the generated concept mapping required by all relationship query nodes. */
 class RelationshipMappingUnitTest {
 
-  // {roles} × {text name + exact keyword name/code}.
+  // {roles, inverseRoles} × {text name + exact keyword name/code}.
   @ParameterizedTest
-  @ValueSource(strings = {"roles"})
+  @ValueSource(strings = {"roles", "inverseRoles"})
   void testRelationshipMappingPreservesTextAndProvidesExactNameAndCode(
       final String relationshipList) throws Exception {
     final var converter =

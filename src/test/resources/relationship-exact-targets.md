@@ -12,10 +12,11 @@ NCIt data. Repeated restrictions count once per source concept. Pages use lexica
 | Node | Type code / name | Target code / full name | Fixed answer |
 | --- | --- | --- | --- |
 | HasRole | R105 / Disease_Has_Abnormal_Cell | C36873 / Melanoma Cell | 308 concepts; offset 178, size 10, starts C3224 |
+| HasInverseRole | R105 / Disease_Has_Abnormal_Cell | C3224 / Melanoma | C12917, C12922, C36862, C36873 |
 
 Each node contributes {typeCode,typeName} × {targetCode,fullName} × {fixedPage} (4 cases),
 plus {typeCode,typeName} × {wrongCase,partialWord,paddedName} × {EMPTY_PAGE} (6 cases).
-This stage has 10 endpoint cases and 1 generated-mapping cases. Totals and exact ordered pages
+This stage has 20 endpoint cases and 2 generated-mapping cases. Totals and exact ordered pages
 are checked; answers are not derived from endpoint responses.
 
 HasAssociation's equivalent positive and negative endpoint cases already live in #553/#554 and are
