@@ -26,6 +26,8 @@ class SearchControllerRelationshipExactTargetTests extends AbstractSearchControl
               "C40239"));
   private static final ExpectedPage INVERSE_ROLE_PAGE =
       new ExpectedPage(0, 10, 4, List.of("C12917", "C12922", "C36862", "C36873"));
+  private static final ExpectedPage INVERSE_ASSOCIATION_PAGE =
+      new ExpectedPage(0, 10, 3, List.of("C176985", "C177621", "C178243"));
   private static final ExpectedPage EMPTY_PAGE = new ExpectedPage(0, 10, 0, List.of());
 
   @Override
@@ -35,11 +37,11 @@ class SearchControllerRelationshipExactTargetTests extends AbstractSearchControl
 
   /*
    * Tuple: (node, selector field, selector, target, expected page), all against NCIt 25.12e.
-   * Nodes = {HasRole, HasInverseRole}.
+   * Nodes = {HasRole, HasInverseRole, HasInverseAssociation}.
    * C = union over Nodes of:
    *   ({node} × {selectorField} × {typeCode, typeName} × {targetCode, fullTargetName} × {reviewedPage})
    *   ∪ ({node} × {selectorField} × {typeCode, typeName} × {wrongCase, partialWord, paddedName} × {EMPTY_PAGE}).
-   * |C| = 2 × (1 × 1 × 2 × 2 × 1 + 1 × 1 × 2 × 3 × 1) = 20.
+   * |C| = 3 × (1 × 1 × 2 × 2 × 1 + 1 × 1 × 2 × 3 × 1) = 30.
    * Each node adds four matching and six nonmatching cases, with fixed reviewed pages.
    * HasAssociation behavior is covered separately in #553/#554, not repeated here.
    */
@@ -89,6 +91,18 @@ class SearchControllerRelationshipExactTargetTests extends AbstractSearchControl
             List.of("HasInverseRole"),
             List.of("role"),
             List.of("R105", "Disease_Has_Abnormal_Cell"),
+            List.of("melanoma", "Melan", " Melanoma "),
+            List.of(EMPTY_PAGE)),
+        cross(
+            List.of("HasInverseAssociation"),
+            List.of("association"),
+            List.of("A32", "Is_Value_For_GDC_Property"),
+            List.of("C3224", "Melanoma"),
+            List.of(INVERSE_ASSOCIATION_PAGE)),
+        cross(
+            List.of("HasInverseAssociation"),
+            List.of("association"),
+            List.of("A32", "Is_Value_For_GDC_Property"),
             List.of("melanoma", "Melan", " Melanoma "),
             List.of(EMPTY_PAGE)));
   }
