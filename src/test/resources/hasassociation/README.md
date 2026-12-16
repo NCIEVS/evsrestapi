@@ -8,7 +8,7 @@ calculated from source data or the endpoint during a test. Queries are standalon
 
 #552 provides six omitted/null-target cases. #553 adds six matching cases, using full preferred
 names alongside codes (12 cumulative). #554 adds 33 nonmatching cases (45 cumulative).
-This branch has 12 cases grouped by 4 fixed pages.
+This branch has 45 cases (30 NCIt + 15 MedDRA) grouped by 5 fixed pages.
 
 ## Positive products
 

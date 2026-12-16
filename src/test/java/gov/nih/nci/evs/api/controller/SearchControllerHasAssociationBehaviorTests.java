@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import gov.nih.nci.evs.api.util.ThreadLocalMapper;
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -51,6 +52,8 @@ class SearchControllerHasAssociationBehaviorTests extends AbstractSearchControll
               "10000170"));
   private static final ExpectedPage MEDDRA_TARGET_PAGE =
       new ExpectedPage(1, 10, 4, List.of("10000096", "10042784", "10062972"));
+  private static final ExpectedPage EMPTY_PAGE = new ExpectedPage(0, 10, 0, List.of());
+
   private QueryTestTerminology terminologyAccess;
 
   @Override
@@ -64,9 +67,20 @@ class SearchControllerHasAssociationBehaviorTests extends AbstractSearchControll
    *   ∪ ({NCIT} × {A32, Is_Value_For_GDC_Property}
    *        × {C178243, "Family Cancer History Relative Primary Diagnosis Question"} × {NCIT_TARGET_PAGE})
    *   ∪ ({MEDDRA} × {RQ} × {omitted, null} × {MEDDRA_UNRESTRICTED_PAGE})
-   *   ∪ ({MEDDRA} × {RQ} × {10000647, "Acute abdomen"} × {MEDDRA_TARGET_PAGE}).
-   * |C| = 1 × 2 × 2 × 1 + 1 × 2 × 2 × 1 + 1 × 1 × 2 × 1 + 1 × 1 × 2 × 1 = 12.
-   * Each code and full preferred name share the exact same fixed total and ordered result page.
+   *   ∪ ({MEDDRA} × {RQ} × {10000647, "Acute abdomen"} × {MEDDRA_TARGET_PAGE})
+   *   ∪ ({NCIT} × {A32, Is_Value_For_GDC_Property} × ncitNonmatches × {EMPTY_PAGE})
+   *   ∪ ({MEDDRA} × {RQ} × meddraNonmatches × {EMPTY_PAGE}).
+   * ncitNonmatches = {"family", "family cancer history relative primary diagnosis question",
+   *     "__EVS_UNKNOWN_TARGET__", "Family Cancer History Relative Primary Diagnosis",
+   *     "Cancer History Relative Primary Diagnosis Question",
+   *     "Family Cancer History Relative Primary Diagnosis Questionx", "C9292",
+   *     " Family Cancer History Relative Primary Diagnosis Question ", "", " ",
+   *     "Family Cancer History Relative Primary Diagnosis Question*"}.
+   * meddraNonmatches = {"acute", "acute abdomen", "__EVS_UNKNOWN_TARGET__", "Acute",
+   *     "cute abdomen", "Acute abdomenx", "20000022", " Acute abdomen ", "", " ",
+   *     "Acute abdomen*"}.
+   * |C| = 4 + 4 + 2 + 2 + 1 × 2 × 11 × 1 + 1 × 1 × 11 × 1 = 45, across five fixed pages.
+   * Full names share the code's page; words and full-name case/prefix/padding variants are empty.
    */
   @ParameterizedTest(name = "{index}: terminology={0}; association={1}; target={2}; page={3}")
   @MethodSource("getAssociationCasesWithExpectedPages")
@@ -110,7 +124,39 @@ class SearchControllerHasAssociationBehaviorTests extends AbstractSearchControll
             List.of(MEDDRA),
             List.of("RQ"),
             List.of(getTargetFields("10000647"), getTargetFields("Acute abdomen")),
-            List.of(MEDDRA_TARGET_PAGE)));
+            List.of(MEDDRA_TARGET_PAGE)),
+        cross(
+            List.of(NCIT),
+            List.of("A32", "Is_Value_For_GDC_Property"),
+            getTargetDomain(
+                "family",
+                "family cancer history relative primary diagnosis question",
+                "__EVS_UNKNOWN_TARGET__",
+                "Family Cancer History Relative Primary Diagnosis",
+                "Cancer History Relative Primary Diagnosis Question",
+                "Family Cancer History Relative Primary Diagnosis Questionx",
+                "C9292",
+                " Family Cancer History Relative Primary Diagnosis Question ",
+                "",
+                " ",
+                "Family Cancer History Relative Primary Diagnosis Question*"),
+            List.of(EMPTY_PAGE)),
+        cross(
+            List.of(MEDDRA),
+            List.of("RQ"),
+            getTargetDomain(
+                "acute",
+                "acute abdomen",
+                "__EVS_UNKNOWN_TARGET__",
+                "Acute",
+                "cute abdomen",
+                "Acute abdomenx",
+                "20000022",
+                " Acute abdomen ",
+                "",
+                " ",
+                "Acute abdomen*"),
+            List.of(EMPTY_PAGE)));
   }
 
   private static ObjectNode getOmittedTargetFields() {
@@ -119,6 +165,10 @@ class SearchControllerHasAssociationBehaviorTests extends AbstractSearchControll
 
   private static ObjectNode getTargetFields(final String target) {
     return ThreadLocalMapper.get().createObjectNode().put("target", target);
+  }
+
+  private static List<ObjectNode> getTargetDomain(final String... targets) {
+    return Arrays.stream(targets).map(target -> getTargetFields(target)).toList();
   }
 
   private ObjectNode getAssociationQuery(final String association) {
