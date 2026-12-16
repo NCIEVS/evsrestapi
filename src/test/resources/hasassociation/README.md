@@ -1,55 +1,59 @@
-# Combined HasAssociation provider with fixed expected pages
+# HasAssociation exact target names and fixed expected pages
 
-The Java provider supplies (terminology, association selector, target fields, fixed expected page).
-Each cross product includes a singleton ExpectedPage domain; union joins groups with different
-answers. Expectations are literal Java constants, never calculated from endpoint responses.
+The provider supplies (terminology, association selector, target fields, fixed expected page).
+Each code and its full preferred name share one singleton page domain; no expected answer is
+calculated from source data or the endpoint during a test. Queries are standalone HasAssociation.
 
-## Review stack
+## Stack and counts
 
-#552 introduces six omitted/null-target cases; #553 adds six matching-target cases (12 cumulative);
-#554 adds 33 nonmatching-target cases (45 cumulative). These extend one suite rather than duplicate it.
-This branch has 6 cases (4 NCIt + 2 MedDRA), grouped by two pages. Mathematical products and domains are also
-commented immediately above the parameterized test.
+#552 provides six omitted/null-target cases. #553 adds six matching cases, using full preferred
+names alongside codes (12 cumulative). #554 adds 33 nonmatching cases (45 cumulative).
+This branch has 12 cases grouped by 4 fixed pages.
 
-## Final expected-result groups
+## Positive products
 
-| Input product (each also × its singleton page) | Page (offset, size, total) | Cases |
+| Product, each also × its singleton fixed page | Offset / size / total | Cases |
 |---|---|---:|
-| NCIt × {A32, Is_Value_For_GDC_Property} × {omitted, null} | NCIT_UNRESTRICTED_PAGE (6334, 10, 10260) | 4 |
-| NCIt × same two selectors × {C178243} | NCIT_CODE_PAGE (10, 10, 52) | 2 |
-| NCIt × same two selectors × {family} | NCIT_WORD_PAGE (10, 10, 57) | 2 |
-| MedDRA × {RQ} × {omitted, null} | MEDDRA_UNRESTRICTED_PAGE (34, 10, 3672) | 2 |
-| MedDRA × {RQ} × {10000647} | MEDDRA_CODE_PAGE (1, 10, 4) | 1 |
-| MedDRA × {RQ} × {acute} | MEDDRA_WORD_PAGE (1, 10, 29) | 1 |
-| (NCIt × 2 selectors × 11 nonmatches) ∪ (MedDRA × RQ × 11 nonmatches) | EMPTY_PAGE (0, 10, 0) | 33 |
+| NCIt × {A32, Is_Value_For_GDC_Property} × {omitted, null} × {NCIT_UNRESTRICTED_PAGE} | 6334 / 10 / 10260 | 4 |
+| NCIt × same selectors × {C178243, Family Cancer History Relative Primary Diagnosis Question} × {NCIT_TARGET_PAGE} | 10 / 10 / 52 | 4 |
+| MedDRA × {RQ} × {omitted, null} × {MEDDRA_UNRESTRICTED_PAGE} | 34 / 10 / 3672 | 2 |
+| MedDRA × {RQ} × {10000647, Acute abdomen} × {MEDDRA_TARGET_PAGE} | 1 / 10 / 4 | 2 |
 
-NCIt's three groups have different totals and ordered pages, so ignoring the target cannot pass
-the matching-target cases. Melanoma C3224 is explicitly present in all three fixed NCIt pages.
-Targets are literal exact codes or analyzed name words; the whole preferred name is a nonmatch.
-The 11 NCIt nonmatch strings are defined explicitly beside the provider, including unrelated
-actual concept C9292 / Solid Neoplasm. Strings retain case, padding, empty and whitespace values.
+Each code/full-name pair shares the exact total and ordered page. NCIt pages explicitly contain
+Melanoma C3224. Full names are whole, case-sensitive values; name words family / acute do not
+identify these targets. In #554 they are nonmatching inputs, alongside case/prefix/substring,
+extra-character, padding, unrelated actual code, empty/blank and wildcard controls.
 
-## Independently reviewed real data
+## Nonmatching products in #554
 
-NCIt 25.12e: A32 / Is_Value_For_GDC_Property links Melanoma C3224 to C178243 /
-Family Cancer History Relative Primary Diagnosis Question (among other A32 targets).
-The original official OWL contains 10,260 distinct A32 source concepts, 52 targeting C178243 and
-57 targeting a name containing family. All 10,260 stored source-edge sets independently agree
-with the OWL. Literal page codes are beside the tests; detailed provenance is in real-data-evidence.md.
-Standalone validation PR #550 retains its independently verified A14 inputs; it does not assert these pages.
+(NCIt × two selectors × 11 target literals × {EMPTY_PAGE}) union
+(MedDRA × RQ × 11 target literals × {EMPTY_PAGE}) = 33 cases. EMPTY_PAGE is (0, 10, 0, []).
+Full preferred names are removed from the empty-page group; full-name variants and partial words
+are explicit negative controls. Domains and math are commented above the parameterized test.
 
-MedDRA's reviewed actual 28_0 sample and its pages remain unchanged. Genuine MEDDRA_LICENSE_KEY
-configuration and a usable licensed dataset remain pending. The available sample is not a full
-distribution and its old object association mapping cannot execute this nested relationship query.
-Tests do not repair data or mappings, invent credentials, or refresh expected results automatically.
+## Shared matching dependency
 
-Requests go directly to the reviewed versioned terminology. The endpoint validates and authorizes;
-there are no test-side metadata, witness or license prechecks. Missing genuine credentials skip
-licensed cases. This is provenance review, not runtime fixture preparation.
+Shared relationship fix #556 supplies the exact-name query in HasRelationship and the common
+Relationship mapping for all four relationship nodes. HasAssociation inherits that query; this
+behavior PR has no override, custom association mapping or production-code changes.
 
-## Focused-node scope
+Existing indexes need the one-time four-list mapping update and backfill documented in root
+OPENSEARCH.md. Endpoint tests do not migrate indexes or perform metadata/license prechecks.
+#556 owns the common mapping and all-four-node regression tests. This PR adds only the matching
+association cases and their reviewed evidence; #554 adds the nonmatching cases.
 
-Shared infrastructure #549 owns direct requests and fixed response assertions. #550 covers
-standalone HasAssociation validation (29 NCIt + 28 MedDRA endpoint cases and four binding checks).
-The cross/union operators have four self-contained unit checks. Container-node composition and
-shared multi-node include/highlight coverage are deferred; neither is part of these PRs.
+## Real data and licensed limitation
+
+The original NCIt 25.12e OWL independently supplies the fixed association inputs and pages. See
+real-data-evidence.md. A14 remains a valid fixture in the separate validation PR #550; these
+behavior products use melanoma's A32 relationship and C178243 target.
+
+The available MedDRA 28_0 sample independently has identical four-source sets for code 10000647
+and full name Acute abdomen. Its fixed page is sample-specific. Genuine MEDDRA_LICENSE_KEY,
+the operator/CI secret location, and correctly nested/indexed actual licensed data remain pending.
+The old object-mapped sample is not silently repaired and no genuine licensed endpoint execution
+is claimed. No fake credentials, UI bypass, synthetic terminology or automatic expected-answer refresh.
+
+Shared request infrastructure is #549; cross/union helpers are #548. #550 is the independent
+standalone input-validation sibling. #551 and #555 remain closed/deferred. Merge #552, #556, #553, then #554 after their shared infrastructure parents,
+ultimately into develop-mcp; #552 remains unchanged and ready for review.

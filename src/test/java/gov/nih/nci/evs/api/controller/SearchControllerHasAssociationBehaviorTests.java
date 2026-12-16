@@ -25,6 +25,14 @@ class SearchControllerHasAssociationBehaviorTests extends AbstractSearchControll
           List.of(
               "C3224", "C32298", "C3230", "C3231", "C3233", "C3237", "C3239", "C3242", "C3246",
               "C3247"));
+  private static final ExpectedPage NCIT_TARGET_PAGE =
+      new ExpectedPage(
+          10,
+          10,
+          52,
+          List.of(
+              "C3161", "C3208", "C3224", "C3242", "C3267", "C3270", "C3359", "C3513", "C3539",
+              "C35506"));
   private static final ExpectedPage MEDDRA_UNRESTRICTED_PAGE =
       new ExpectedPage(
           34,
@@ -41,7 +49,8 @@ class SearchControllerHasAssociationBehaviorTests extends AbstractSearchControll
               "10000119",
               "10000167",
               "10000170"));
-
+  private static final ExpectedPage MEDDRA_TARGET_PAGE =
+      new ExpectedPage(1, 10, 4, List.of("10000096", "10042784", "10062972"));
   private QueryTestTerminology terminologyAccess;
 
   @Override
@@ -51,11 +60,13 @@ class SearchControllerHasAssociationBehaviorTests extends AbstractSearchControll
 
   /*
    * Tuple order: (terminology, association, target, expectedPage).
-   * A_N = {A32, Is_Value_For_GDC_Property}; A_M = {RQ}; O = {omitted, null}.
-   * C = ({NCIT} × A_N × O × {NCIT_UNRESTRICTED_PAGE})
-   *   ∪ ({MEDDRA} × A_M × O × {MEDDRA_UNRESTRICTED_PAGE}).
-   * |C| = (1 × 2 × 2 × 1) + (1 × 1 × 2 × 1) = 6.
-   * Each product carries its own fixed page; unrelated input/result groups are not crossed.
+   * C = ({NCIT} × {A32, Is_Value_For_GDC_Property} × {omitted, null} × {NCIT_UNRESTRICTED_PAGE})
+   *   ∪ ({NCIT} × {A32, Is_Value_For_GDC_Property}
+   *        × {C178243, "Family Cancer History Relative Primary Diagnosis Question"} × {NCIT_TARGET_PAGE})
+   *   ∪ ({MEDDRA} × {RQ} × {omitted, null} × {MEDDRA_UNRESTRICTED_PAGE})
+   *   ∪ ({MEDDRA} × {RQ} × {10000647, "Acute abdomen"} × {MEDDRA_TARGET_PAGE}).
+   * |C| = 1 × 2 × 2 × 1 + 1 × 2 × 2 × 1 + 1 × 1 × 2 × 1 + 1 × 1 × 2 × 1 = 12.
+   * Each code and full preferred name share the exact same fixed total and ordered result page.
    */
   @ParameterizedTest(name = "{index}: terminology={0}; association={1}; target={2}; page={3}")
   @MethodSource("getAssociationCasesWithExpectedPages")
@@ -84,10 +95,22 @@ class SearchControllerHasAssociationBehaviorTests extends AbstractSearchControll
             List.of(getOmittedTargetFields(), getTargetFields(null)),
             List.of(NCIT_UNRESTRICTED_PAGE)),
         cross(
+            List.of(NCIT),
+            List.of("A32", "Is_Value_For_GDC_Property"),
+            List.of(
+                getTargetFields("C178243"),
+                getTargetFields("Family Cancer History Relative Primary Diagnosis Question")),
+            List.of(NCIT_TARGET_PAGE)),
+        cross(
             List.of(MEDDRA),
             List.of("RQ"),
             List.of(getOmittedTargetFields(), getTargetFields(null)),
-            List.of(MEDDRA_UNRESTRICTED_PAGE)));
+            List.of(MEDDRA_UNRESTRICTED_PAGE)),
+        cross(
+            List.of(MEDDRA),
+            List.of("RQ"),
+            List.of(getTargetFields("10000647"), getTargetFields("Acute abdomen")),
+            List.of(MEDDRA_TARGET_PAGE)));
   }
 
   private static ObjectNode getOmittedTargetFields() {
