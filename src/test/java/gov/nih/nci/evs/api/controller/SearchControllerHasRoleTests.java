@@ -35,8 +35,8 @@ public class SearchControllerHasRoleTests extends AbstractSearchControllerQueryT
   /** The target's code: Breast. */
   private static final String TARGET_CODE = "C12971";
 
-  /** The target's name, one lowercase word of it. */
-  private static final String TARGET_NAME = "breast";
+  /** The target's full, case-sensitive preferred name. */
+  private static final String TARGET_NAME = "Breast";
 
   /** A concept with the role to the target: Breast Carcinoma. */
   private static final String CONCEPT_WITH_ROLE_TO_TARGET = "C4872";
@@ -79,21 +79,19 @@ public class SearchControllerHasRoleTests extends AbstractSearchControllerQueryT
   }
 
   /**
-   * Test HasRole by role name and a one-word lowercase target name returns every concept found by
-   * codes. It can return more: a target name matches any one word of a target's name, e.g. "breast"
-   * also matches Male Breast.
+   * Test HasRole by role name and full target name returns the same page as their codes.
    *
    * @throws Exception the exception
    */
   @Test
-  public void testHasRoleByNameReturnsEveryConceptFoundByCode() throws Exception {
+  public void testHasRoleByFullNameReturnsSamePageAsCode() throws Exception {
     final String byNameQuery = getHasRoleQuery(ROLE_NAME, TARGET_NAME);
 
     final List<String> byNameCodes = fetchCodes(SEARCHED_TERMINOLOGY, byNameQuery);
     final List<String> byCodeCodes = fetchCodes(SEARCHED_TERMINOLOGY, BY_CODE_QUERY);
 
     assertThat(byCodeCodes).isNotEmpty();
-    assertThat(byNameCodes).containsAll(byCodeCodes);
+    assertThat(byNameCodes).containsExactlyElementsOf(byCodeCodes);
   }
 
   /**
