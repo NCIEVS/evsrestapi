@@ -21,14 +21,14 @@ import org.opensearch.index.query.QueryBuilders;
  *
  * <p>The type and the target are each a name or code, equal to the entry's name or code: {@code new
  * HasRole("Disease_Has_Primary_Anatomic_Site", "C12470")}. Both are compared against values stored
- * on the entry itself, so no other search runs. The target name is analyzed text, so a name
- * compares against its individual lowercased words, not the whole name.
+ * on the entry itself, so no other search runs. Target names match the complete, case-sensitive
+ * preferred name through its keyword subfield.
  *
  * <p>The type and target must match on the same entry. A concept with "primary site: Lung" and
  * "associated site: Skin" does not match "primary site: Skin".
  *
- * <p>Needs concept indexes mapped with the list as nested. On an index loaded before that mapping,
- * the search fails instead of silently returning nothing.
+ * <p>Needs nested relationship lists and populated relatedName.keyword subfields. On an index
+ * loaded before the nested mapping, the search fails instead of silently returning nothing.
  */
 public abstract class HasRelationship extends EvsQuery {
 
@@ -38,8 +38,8 @@ public abstract class HasRelationship extends EvsQuery {
   /** The entry field holding the type's code, e.g. "R101". */
   private static final String TYPE_CODE_FIELD = "code";
 
-  /** The entry field holding the name of the concept the entry points to. Analyzed text. */
-  private static final String TARGET_NAME_FIELD = "relatedName";
+  /** The exact name of the concept the entry points to. */
+  private static final String TARGET_NAME_FIELD = "relatedName.keyword";
 
   /** The entry field holding the code of the concept the entry points to. */
   private static final String TARGET_CODE_FIELD = "relatedCode";

@@ -231,8 +231,11 @@ Today **no field stores concept or synonym names in their original case**:
   and strips punctuation first, so a value compared to them must be normalized the same way (as
   `HasSynonym` does).
 
-True case-sensitive name matching needs a keyword subfield (e.g. `name.keyword` via
-`@MultiField`, as `Mapping.source` does) and a reindex.
+Relationship target names have a `relatedName.keyword` subfield for full, case-sensitive
+matching. All four `HasRelationship` nodes use it, while retaining the analyzed text field for
+other searches. Existing indexes need the mapping update and backfill in
+root `OPENSEARCH.md` before deploying this query.
+Concept and synonym names would need their own keyword subfields for the same behavior.
 
 Fields under `synonyms`, `definitions`, and `properties` are nested. Queries on them must be
 wrapped in a `nestedQuery`, which is a natural job for a future `In` composite. Like
@@ -330,8 +333,9 @@ OpenSearch's default of 10,000 nested entries per document, so indexes are creat
 **The type and the target are names or codes.** Each is compared exactly to both the entry's
 name and its code, so the caller doesn't name the entry's fields:
 `new HasRole("Disease_Has_Primary_Anatomic_Site", "C12470")` or `new HasRole("R101")`. The target
-name is analyzed text, so a name compares against its lowercased words, not the whole name. Both
-are stored on the entry itself, so no other search runs.
+name uses `relatedName.keyword`, so its full preferred name and code identify the same target.
+Partial words, case changes and extra whitespace do not match. Both are stored on the entry itself,
+so no other search runs.
 
 **Targets aren't queries.** Only the logical queries (`And`, `Or`, `Not`) hold other
 queries. "Primary site is Skin or anything below Skin" would need the codes below Skin first,
