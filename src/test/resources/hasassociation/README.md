@@ -39,7 +39,7 @@ behavior PR has no override, custom association mapping or production-code chang
 
 Existing indexes need the one-time four-list mapping update and backfill documented in root
 OPENSEARCH.md. Endpoint tests do not migrate indexes or perform metadata/license prechecks.
-#556 owns the common mapping; #557 owns the all-four-node regression tests. This PR adds only the matching
+#556 owns the common mapping; #557 and the incremental inverse-node PRs own the other three nodes' regression tests. This PR adds only the matching
 association cases and their reviewed evidence; #554 adds the nonmatching cases.
 
 ## Real data and licensed limitation
@@ -55,5 +55,8 @@ The old object-mapped sample is not silently repaired and no genuine licensed en
 is claimed. No fake credentials, UI bypass, synthetic terminology or automatic expected-answer refresh.
 
 Shared request infrastructure is #549; cross/union helpers are #548. #550 is the independent
-standalone input-validation sibling. #551 and #555 remain closed/deferred. Merge #552, #556, #557, #553, then #554 after their shared infrastructure parents,
+standalone input-validation sibling. #551 and #555 remain closed/deferred. Merge #552, #556, #557, the two incremental inverse-node PRs, #553, then #554 after their shared infrastructure parents,
 ultimately into develop-mcp; #552 remains unchanged and ready for review.
+
+The association mapping is added as one value to the existing shared mapping test here.
+HasAssociation endpoint cases are not repeated in the shared relationship suite.

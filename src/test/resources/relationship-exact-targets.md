@@ -17,7 +17,7 @@ NCIt data. Repeated restrictions count once per source concept. Pages use lexica
 
 Each node contributes {typeCode,typeName} × {targetCode,fullName} × {fixedPage} (4 cases),
 plus {typeCode,typeName} × {wrongCase,partialWord,paddedName} × {EMPTY_PAGE} (6 cases).
-This stage has 30 endpoint cases and 3 generated-mapping cases. Totals and exact ordered pages
+This stage has 30 endpoint cases and 4 generated-mapping cases. Totals and exact ordered pages
 are checked; answers are not derived from endpoint responses.
 
 HasAssociation's equivalent positive and negative endpoint cases already live in #553/#554 and are
