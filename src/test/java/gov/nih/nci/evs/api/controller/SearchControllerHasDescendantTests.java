@@ -82,8 +82,8 @@ public class SearchControllerHasDescendantTests
   private static final int SMALL_PAGE_SIZE = 10;
 
   /**
-   * The root of the disease hierarchy, on the target's paths to the root: Disease, Disorder or
-   * Finding. Its 50,000+ descendants' names are too long for OpenSearch to highlight.
+   * Disease, Disorder or Finding, above the target; its descendants' names are too long to
+   * highlight.
    */
   private static final String DISEASE_DISORDER_OR_FINDING = "C7057";
 
@@ -282,8 +282,7 @@ public class SearchControllerHasDescendantTests
   // ---------------------------------------------------------------------------------------------
 
   /**
-   * Test HasDescendant with highlights returns C7057 when it's on the page. Without maxLevel the
-   * node matches the stored descendants' names, which for C7057 are too long to highlight.
+   * Test HasDescendant with highlights returns C7057 instead of failing on its descendants' names.
    *
    * @throws Exception the exception
    */
