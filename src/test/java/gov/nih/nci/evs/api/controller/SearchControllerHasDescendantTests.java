@@ -3,6 +3,7 @@ package gov.nih.nci.evs.api.controller;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -79,6 +80,18 @@ public class SearchControllerHasDescendantTests
 
   /** A page size for these tests. */
   private static final int SMALL_PAGE_SIZE = 10;
+
+  /**
+   * Disease, Disorder or Finding, above the target; its descendants' names are too long to
+   * highlight.
+   */
+  private static final String DISEASE_DISORDER_OR_FINDING = "C7057";
+
+  /** The smallest include that asks for highlights. */
+  private static final String HIGHLIGHTS_INCLUDE = "minimal,highlights";
+
+  /** The highlight tag OpenSearch puts before a matched term. */
+  private static final String HIGHLIGHT_START_TAG = "<em>";
 
   /** The query for the target and every concept above it, by code. */
   private static final String BY_CODE_QUERY =
@@ -262,6 +275,43 @@ public class SearchControllerHasDescendantTests
         fetchCodes(getHierarchyQuery(HAS_DESCENDANT, TARGET_CODE, LARGEST_MAX_LEVEL));
 
     assertThat(codes).containsExactlyInAnyOrderElementsOf(fetchCodes(BY_CODE_QUERY));
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // highlights: only the concept's own fields are highlighted
+  // ---------------------------------------------------------------------------------------------
+
+  /**
+   * Test HasDescendant with highlights returns C7057 instead of failing on its descendants' names.
+   *
+   * @throws Exception the exception
+   */
+  @Test
+  public void testHasDescendantWithHighlightsReturnsConceptWithManyDescendants() throws Exception {
+    final JsonNode concept =
+        HierarchyBehaviorAssertions.fetchKnownConcept(
+            mvc,
+            HAS_DESCENDANT,
+            TARGET_CODE,
+            ANY_LEVEL,
+            HIGHLIGHTS_INCLUDE,
+            DISEASE_DISORDER_OR_FINDING);
+
+    assertThat(concept.path("code").asText()).isEqualTo(DISEASE_DISORDER_OR_FINDING);
+  }
+
+  /**
+   * Test HasDescendant with highlights highlights the target, which matches on its own code.
+   *
+   * @throws Exception the exception
+   */
+  @Test
+  public void testHasDescendantWithHighlightsHighlightsTarget() throws Exception {
+    final JsonNode target =
+        HierarchyBehaviorAssertions.fetchKnownConcept(
+            mvc, HAS_DESCENDANT, TARGET_CODE, ANY_LEVEL, HIGHLIGHTS_INCLUDE, TARGET_CODE);
+
+    assertThat(target.path("highlight").asText()).contains(HIGHLIGHT_START_TAG);
   }
 
   // ---------------------------------------------------------------------------------------------

@@ -10,7 +10,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -50,15 +49,6 @@ public class SearchControllerHasDescendantBehaviorTests
   private static final String SUMMARY_INCLUDE = "summary";
   private static final String FULL_INCLUDE = "full";
   private static final String ALL_FIELDS_INCLUDE = "*";
-
-  /**
-   * Why the include full and * cases without maxLevel are disabled: they match on the descendants'
-   * names, and highlighting C7057's descendants.name goes past OpenSearch's
-   * index.highlight.max_analyzed_offset, so a page that holds C7057 fails with a 500.
-   */
-  private static final String HIGHLIGHT_LIMIT_REASON =
-      "Waiting on the fix for highlighting C7057's descendants.name past"
-          + " index.highlight.max_analyzed_offset";
 
   /** The expected codes for each maxLevel, fetched once from the REST endpoints. */
   private static final Map<Integer, Set<String>> EXPECTED_CODES_BY_MAX_LEVEL = new HashMap<>();
@@ -656,7 +646,6 @@ public class SearchControllerHasDescendantBehaviorTests
   /** Every matching concept has the full projection and its hierarchy fields. */
   @DisplayName("HD-43 HasDescendant include full, maxLevel omitted")
   @Test
-  @Disabled(HIGHLIGHT_LIMIT_REASON)
   public void testHasDescendantWithMaxLevelOmittedIncludeFullReturnsExpectedContent()
       throws Exception {
     assertExpectedContent(ANY_LEVEL, FIRST_RECORD, FULL_INCLUDE, LARGE_PAGE_SIZE);
@@ -665,7 +654,6 @@ public class SearchControllerHasDescendantBehaviorTests
   /** Every matching concept has the * projection and its hierarchy fields. */
   @DisplayName("HD-44 HasDescendant include *, maxLevel omitted")
   @Test
-  @Disabled(HIGHLIGHT_LIMIT_REASON)
   public void testHasDescendantWithMaxLevelOmittedIncludeAllReturnsExpectedContent()
       throws Exception {
     assertExpectedContent(ANY_LEVEL, FIRST_RECORD, ALL_FIELDS_INCLUDE, LARGE_PAGE_SIZE);

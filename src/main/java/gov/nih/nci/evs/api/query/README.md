@@ -301,8 +301,8 @@ Highlighting is optional: the endpoint takes an `include` parameter like search 
 suggestion's name (or of its code, if only the code matched). OpenSearch marks whole words: `lung
 ca` gives `<em>Lung</em> <em>Carcinoma</em>`. Typeahead highlights the main `name` field with a
 `match_bool_prefix` highlight query, because highlighting the `search_as_you_type` subfield it
-matched never marks the partial last word (and `*`, which the nodes highlight with, doesn't reach
-subfields at all). `TypeaheadTest` lesson 10,
+matched never marks the partial last word (and the nodes' highlight fields, listed in
+`EvsQuery.HIGHLIGHTED_FIELDS`, don't include `name`'s subfields). `TypeaheadTest` lesson 10,
 `SearchControllerTypeaheadTests.testTypeaheadNameMatchHighlightsTypedWords`,
 `...testTypeaheadCodeMatchHighlightsCode`, `...testTypeaheadEndpointDefaultIncludeReturnsNoHighlights`,
 and `...testTypeaheadEndpointHighlightsIncludeReturnsHighlights` pin this.

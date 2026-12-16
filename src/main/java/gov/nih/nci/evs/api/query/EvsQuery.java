@@ -61,6 +61,14 @@ public abstract class EvsQuery {
   private static final String CODE_FIELD = "code";
 
   /**
+   * The concept's own fields to highlight. Not {@code *}: a concept with many relatives, e.g.
+   * C7057, has a {@code descendants.name} too long to highlight, which fails the whole search.
+   */
+  private static final List<String> HIGHLIGHTED_FIELDS =
+      List.of(
+          "name", "normName", "stemName", "code", "synonyms.*", "definitions.*", "properties.*");
+
+  /**
    * The most levels a query tree can nest, counting a leaf as 1, e.g. {@code Not(And(HasRole))} is
    * 3. Our own limit: OpenSearch 2.19 has none ({@code index.query.max_nested_depth} is unlimited
    * and its JSON parser has no depth cap), but parses a query by recursing once per level, so a
@@ -153,8 +161,7 @@ public abstract class EvsQuery {
    * Runs this query and returns one page of the concepts it matches, ordered by score descending,
    * index ascending, and code ascending. The index and code sorts make equal-score matches stable
    * across pages and terminology indexes. When the include asks for highlights, each hit carries
-   * OpenSearch's highlights of every top-level field the query matched, as the main concept search
-   * does.
+   * highlights of the {@link #HIGHLIGHTED_FIELDS} it matched.
    *
    * @param operations the OpenSearch operations
    * @param terminologies the terminologies to search
@@ -184,7 +191,10 @@ public abstract class EvsQuery {
             .withPageable(page);
     final boolean shouldHighlightMatches = include.isHighlights();
     if (shouldHighlightMatches) {
-      search.withHighlightFields(new HighlightBuilder.Field(EVERY_MATCHED_FIELD));
+      search.withHighlightFields(
+          HIGHLIGHTED_FIELDS.stream()
+              .map(HighlightBuilder.Field::new)
+              .toArray(HighlightBuilder.Field[]::new));
     }
     return operations.search(
         search.build(), Concept.class, TerminologyUtils.getIndexCoordinates(terminologies));
@@ -209,7 +219,4 @@ public abstract class EvsQuery {
     return operations.count(
         count.build(), Concept.class, TerminologyUtils.getIndexCoordinates(terminologies));
   }
-
-  /** Highlights every top-level field the query matched, as the main concept search does. */
-  private static final String EVERY_MATCHED_FIELD = "*";
 }
