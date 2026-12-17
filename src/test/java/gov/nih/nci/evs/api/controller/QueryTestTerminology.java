@@ -5,7 +5,7 @@ enum QueryTestTerminology {
   NCIT("ncit_25.12e", "25.12e", null),
   MEDDRA("mdr_28_0", "28_0", "MEDDRA_LICENSE_KEY"),
   // Licensed source; its API metadata does not configure an external license check.
-  UMLSSEMNET("umlssemnet_2023aa", "2023aa", null);
+  UMLSSEMNET("umlssemnet_2023AA", "2023AA", null);
 
   private final String terminology;
   private final String expectedVersion;
