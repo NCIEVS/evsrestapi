@@ -16,11 +16,16 @@ GIT_BRANCH				?=
 FULL_VERSION            := v$(APP_VERSION)-g$(GIT_VERSION)
 DOCKER_TAG              := $(shell grep "^version =" build.gradle | sed 's/version = //; s/"//g; s/.RELEASE//')
 DOCKER_IMAGE            ?= $(SERVICE):$(DOCKER_TAG)
-DOCKER_IMG              := $(shell docker images -q "$(DOCKER_IMAGE)")
+
+ifeq ($(OS),Windows_NT)
+DOCKER                  ?= docker.exe
+else
+DOCKER                  ?= docker
+endif
 
 GRADLEW                 ?= ./gradlew
 
-.PHONY: build docker dockerpush scandocker rundocker scan
+.PHONY: build docker scandocker rundocker scan
 
 # consider also "docker save..." and "docker load..." to avoid registry.
 clean:
@@ -36,38 +41,30 @@ run: build
 
 # Build the application and image in an isolated Linux/AMD64 Docker build environment.
 docker:
+	@$(DOCKER) image inspect "$(DOCKER_IMAGE)" > /dev/null 2>&1 && $(DOCKER) rmi -f "$(DOCKER_IMAGE)" || true
+	$(DOCKER) build --platform linux/amd64 --no-cache-filter=gradle-build --file Dockerfile --tag "$(DOCKER_IMAGE)" .
 
-# Remove prior docker image if it is built
-ifdef DOCKER_IMG
-	docker rmi -f $(DOCKER_IMG)
-else
-	@echo No docker image to remove
-endif
-
-	@echo x $(DOCKER_IMG)
-
-	docker build --platform linux/amd64 --no-cache-filter=gradle-build --tag "$(DOCKER_IMAGE)" .
-
-# Build and push a Linux/AMD64 image. Override DOCKER_IMAGE with a registry-qualified image name.
-dockerpush:
-	docker push --platform linux/amd64 "$(DOCKER_IMAGE)"
-
-# Report all HIGH and CRITICAL image vulnerabilities with their installed and fixed versions.
-# The complete HTML report is written to report-docker.html.
+# Scan the image: prints HIGH and CRITICAL findings and writes the full HTML report to report-docker.html.
+# Fails if HIGH or CRITICAL vulnerabilities are found (.trivyignore applies) or if the scan could not run.
 scandocker:
-	docker save -o scan.tar $(DOCKER_IMAGE)
-	trivy image --input scan.tar --scanners vuln --severity HIGH,CRITICAL --format table
-	trivy image --input scan.tar --scanners vuln --format template -o report-docker.html --template "@config/trivy/html.tpl"
-	/bin/rm -f scan.tar
+	@/bin/rm -f report-docker.html; \
+	trap '/bin/rm -f scan.tar' EXIT; \
+	$(DOCKER) save -o scan.tar "$(DOCKER_IMAGE)" || { echo "FAILED: could not export $(DOCKER_IMAGE) - run make docker first"; exit 1; }; \
+	trivy image --input scan.tar --scanners vuln --format template -o report-docker.html --template "@config/trivy/html.tpl" || { echo "FAILED: image scan could not run"; exit 1; }; \
+	trivy image --input scan.tar --scanners vuln --severity HIGH,CRITICAL --exit-code 2 --format table; rc=$$?; \
+	if [ $$rc -eq 2 ]; then echo "FAILED: HIGH or CRITICAL vulnerabilities found - see report-docker.html"; \
+	elif [ $$rc -ne 0 ]; then echo "FAILED: image scan could not run"; \
+	else echo "PASSED: no HIGH or CRITICAL vulnerabilities found"; fi; \
+	exit $$rc
 
 # Run against Jena/Fuseki and OpenSearch services exposed on the Docker host.
 # Some env is not represented here which is intended to run locally (e.g. MAIL_*, RECAPTCHA_KEY, CONFIG_BASE_URI
+# The container always listens on 8080; it is published on host port 8082 to match local development.
 # This runs in the foreground, add -d to run in the background
 rundocker:
-	docker run --rm --name "$(SERVICE)" -p "8082:8082" \
+	$(DOCKER) run --rm --name "$(SERVICE)" -p "8082:8080" \
 		--add-host host.docker.internal:host-gateway \
 		-e SPRING_PROFILES_ACTIVE=local \
-		-e EVS_SERVER_PORT=8082 \
 		-e ES_HOST="host.docker.internal" \
 		-e ES_PORT="9201" \
 		-e ES_SCHEME="http" \

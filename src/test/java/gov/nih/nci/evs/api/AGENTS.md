@@ -14,6 +14,10 @@ This is the test Java package root. Tests use JUnit 5, Spring Boot test support,
   tests.
 - `ApplicationTests.java` and `DynamicMappingTest.java` cover broader application/index behavior.
 
+- `testhelpers/` contains reusable test infrastructure and its unit tests, separate from the
+  controller suites that exercise API behavior. `ParameterizedCases` composes argument domains
+  with cross/union operators. Keep this package under src/test; production code must not depend on it.
+
 ## Context Map
 
 - `controller/AGENTS.md` - Spring MVC controller and sample endpoint tests.

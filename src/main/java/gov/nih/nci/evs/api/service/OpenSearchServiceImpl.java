@@ -1,6 +1,5 @@
 package gov.nih.nci.evs.api.service;
 
-import gov.nih.nci.evs.api.model.Audit;
 import gov.nih.nci.evs.api.model.Concept;
 import gov.nih.nci.evs.api.model.ConceptMinimal;
 import gov.nih.nci.evs.api.model.ConceptResultList;
@@ -23,7 +22,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -82,12 +80,6 @@ public class OpenSearchServiceImpl implements OpenSearchService {
   /** The Opensearch query service *. */
   @Autowired OpensearchQueryService osQueryService;
 
-  /** Number of ids per ids query clause in the hierarchy search fallback. */
-  private static final int IDS_CHUNK_SIZE = 10000;
-
-  /** Number of concepts per children lookup in the hierarchy search fallback. */
-  private static final int CHILDREN_BATCH_SIZE = 1000;
-
   /**
    * Text OpenSearch puts in its reason when a search breaks one of its limits: too many clauses
    * ({@code indices.query.bool.max_clause_count}), counted per query or across nested queries,
@@ -104,9 +96,6 @@ public class OpenSearchServiceImpl implements OpenSearchService {
 
   /** OpenSearch's default limit on the hits a search counts, at which its total stops. */
   private static final long COUNTED_HIT_LIMIT = 10_000L;
-
-  /** Terminology versions for which hierarchy fallback use was already logged. */
-  private final Set<String> hierarchyFallbackNoted = ConcurrentHashMap.newKeySet();
 
   /* see superclass */
   @Override
@@ -145,8 +134,8 @@ public class OpenSearchServiceImpl implements OpenSearchService {
 
   /**
    * Fetches a search or count result, translating recognized OpenSearch limit rejections into
-   * {@link QueryTooBroadException} with the server's reason. Other runtime failures propagate
-   * unchanged.
+   * {@link QueryTooBroadException} with guidance that omits backend details. Other runtime failures
+   * propagate unchanged.
    *
    * @param <T> the operation result type
    * @param operation the OpenSearch operation
@@ -162,7 +151,10 @@ public class OpenSearchServiceImpl implements OpenSearchService {
       if (!isOpenSearchLimitBreach) {
         throw e;
       }
-      throw new QueryTooBroadException("The query is past an OpenSearch limit: " + limitReason, e);
+      throw new QueryTooBroadException(
+          "The query matches too many concepts or exceeds a search limit; narrow target, maxLevel,"
+              + " or paging",
+          e);
     }
   }
 
@@ -1488,44 +1480,27 @@ public class OpenSearchServiceImpl implements OpenSearchService {
       boolQuery.filter(codeOrRelated("descendants.code", descendant));
     }
 
-    // Indexes loaded before the ancestor fields existed use the query-time fallback
-    final boolean indexed = Boolean.TRUE.equals(terminology.getMetadata().getHierarchyFields());
-    if (!indexed && (!descendantOf.isEmpty() || !notDescendantOf.isEmpty())) {
-      noteHierarchyFallback(terminology);
-    }
-
     // descendantOf: descendant of any anchor (optionally within maxLevel), or an anchor itself
     if (!descendantOf.isEmpty()) {
+      final Integer maxLevel =
+          HierarchyDepthProvider.fetchClampedMaxLevel(
+              operations, terminology.getIndexName(), searchCriteria.getMaxLevel());
       final BoolQueryBuilder branch = QueryBuilders.boolQuery().minimumShouldMatch(1);
-      if (!indexed) {
-        addIdsClauses(
-            branch,
-            expandDescendants(terminology, descendantOf, searchCriteria.getMaxLevel()),
-            false);
-      } else if (searchCriteria.getMaxLevel() == null) {
+      if (maxLevel == null) {
         branch.should(QueryBuilders.termsQuery("ancestors.code", descendantOf));
       } else {
         branch.should(
-            QueryBuilders.termsQuery(
-                "ancestorDepths", getDepthTokens(descendantOf, searchCriteria.getMaxLevel())));
+            QueryBuilders.termsQuery("ancestorDepths", getDepthTokens(descendantOf, maxLevel)));
       }
       if (includeSelf) {
         branch.should(QueryBuilders.idsQuery().addIds(descendantOf.toArray(new String[0])));
-      }
-      // An anchor with no descendants and includeSelf=false has no clauses: match nothing
-      if (branch.should().isEmpty()) {
-        branch.should(QueryBuilders.idsQuery());
       }
       boolQuery.filter(branch);
     }
 
     // notDescendantOf: exclude descendants of every anchor, and the anchors themselves
     if (!notDescendantOf.isEmpty()) {
-      if (indexed) {
-        boolQuery.mustNot(QueryBuilders.termsQuery("ancestors.code", notDescendantOf));
-      } else {
-        addIdsClauses(boolQuery, expandDescendants(terminology, notDescendantOf, null), true);
-      }
+      boolQuery.mustNot(QueryBuilders.termsQuery("ancestors.code", notDescendantOf));
       if (includeSelf) {
         boolQuery.mustNot(QueryBuilders.idsQuery().addIds(notDescendantOf.toArray(new String[0])));
       }
@@ -1564,100 +1539,6 @@ public class OpenSearchServiceImpl implements OpenSearchService {
         .minimumShouldMatch(1)
         .should(QueryBuilders.termQuery(field, code))
         .should(QueryBuilders.idsQuery().addIds(code));
-  }
-
-  /**
-   * Fallback for indexes without ancestor fields: expands anchor codes to their descendants.
-   * Without maxLevel, the precomputed descendant lists are used. With maxLevel, children are walked
-   * breadth-first from all anchors, which gives the exact shortest depth under polyhierarchy (the
-   * stored descendant level comes from a depth-first walk and can be larger).
-   *
-   * @param terminology the terminology
-   * @param codes the anchor codes
-   * @param maxLevel the max level, or null for all descendants
-   * @return the descendant codes
-   */
-  private Set<String> expandDescendants(
-      final Terminology terminology, final List<String> codes, final Integer maxLevel) {
-    final Set<String> result = new HashSet<>();
-    if (maxLevel == null) {
-      for (final String code : codes) {
-        for (final Concept descendant : osQueryService.getDescendants(code, terminology)) {
-          result.add(descendant.getCode());
-        }
-      }
-      return result;
-    }
-
-    Set<String> frontier = new HashSet<>(codes);
-    for (int level = 1; level <= maxLevel && !frontier.isEmpty(); level++) {
-      final Set<String> next = new HashSet<>();
-      final List<String> parents = new ArrayList<>(frontier);
-      for (int i = 0; i < parents.size(); i += CHILDREN_BATCH_SIZE) {
-        for (final Concept parent :
-            osQueryService.getConcepts(
-                parents.subList(i, Math.min(i + CHILDREN_BATCH_SIZE, parents.size())),
-                terminology,
-                new IncludeParam("children"))) {
-          for (final Concept child : parent.getChildren()) {
-            if (result.add(child.getCode())) {
-              next.add(child.getCode());
-            }
-          }
-        }
-      }
-      frontier = next;
-    }
-    return result;
-  }
-
-  /**
-   * Adds ids clauses in chunks to keep each clause a reasonable size.
-   *
-   * @param query the bool query
-   * @param codes the codes
-   * @param mustNot true to add as must_not clauses, false to add as should clauses
-   */
-  private void addIdsClauses(
-      final BoolQueryBuilder query, final Set<String> codes, final boolean mustNot) {
-    final List<String> list = new ArrayList<>(codes);
-    for (int i = 0; i < list.size(); i += IDS_CHUNK_SIZE) {
-      final String[] chunk =
-          list.subList(i, Math.min(i + IDS_CHUNK_SIZE, list.size())).toArray(new String[0]);
-      if (mustNot) {
-        query.mustNot(QueryBuilders.idsQuery().addIds(chunk));
-      } else {
-        query.should(QueryBuilders.idsQuery().addIds(chunk));
-      }
-    }
-  }
-
-  /**
-   * Logs a warning and records an audit entry the first time the fallback is used for a terminology
-   * version in this run, so un-reindexed terminologies are easy to find without flooding the logs.
-   *
-   * @param terminology the terminology
-   */
-  private void noteHierarchyFallback(final Terminology terminology) {
-    if (!hierarchyFallbackNoted.add(terminology.getTerminologyVersion())) {
-      return;
-    }
-    final String message =
-        "Hierarchy search fallback used for "
-            + terminology.getTerminologyVersion()
-            + " (no ancestor fields); reindex to enable indexed hierarchy filters";
-    logger.warn(message);
-    try {
-      Audit.addAudit(
-          esOperationsService,
-          "HierarchySearchFallback",
-          OpenSearchServiceImpl.class.getName(),
-          terminology.getTerminology(),
-          message,
-          "WARN");
-    } catch (final Exception e) {
-      logger.warn("  unable to record hierarchy fallback audit", e);
-    }
   }
 
   /**

@@ -121,6 +121,16 @@ public class SearchControllerHierarchyTests {
     assertThat(new HashSet<>(level2.codes)).isEqualTo(union(children, grandchildren));
   }
 
+  @Test
+  public void testDescendantOfLargestMaxLevelReturnsSameConceptsAsOmitted() throws Exception {
+    final SearchResult unlimited = searchAll("ncit", Map.of("descendantOf", ANCHOR));
+    final SearchResult bounded =
+        searchAll(
+            "ncit", Map.of("descendantOf", ANCHOR, "maxLevel", String.valueOf(Integer.MAX_VALUE)));
+
+    assertThat(new HashSet<>(bounded.codes)).isEqualTo(new HashSet<>(unlimited.codes));
+  }
+
   /**
    * Test maxLevel with codes containing ':' and a polyhierarchy concept reachable at several
    * depths. GO:0098754 is a direct child of GO:0008150 that is also deeper on another path.

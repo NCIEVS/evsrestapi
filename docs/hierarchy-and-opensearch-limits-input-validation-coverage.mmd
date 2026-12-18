@@ -105,8 +105,8 @@ flowchart LR
   ML_D3 --> ML_C4_2["omitted → 200"]
   ML_C4_2 --> ML_C4_2_T2["✓ explicit<br/>SearchControllerHasAncestorTests:<br/>testHasAncestorWithoutMaxLevelReturnsOk"]
   ML_C4_2 --> ML_C4_2_T3["✓ explicit<br/>SearchControllerHasDescendantTests:<br/>testHasDescendantWithoutMaxLevelReturnsOk"]
-  ML_D2 --> ML_C5["HasAncestor: maxLevel = Integer.MAX_VALUE (2147483647)<br/>At datatype maximum; representable<br/>Endpoint allocation/server outcome unknown"]
-  ML_C5 --> ML_C5_T2["? unknown · extreme expansion not executed<br/>Removed guard-specific tests no longer establish 400;<br/>token allocation may exhaust API memory"]
+  ML_D2 --> ML_C5["HasAncestor: maxLevel = Integer.MAX_VALUE (2147483647)<br/>At datatype maximum → 200<br/>Clamped to maximum indexed ancestor distance"]
+  ML_C5 --> ML_C5_T2["✓ explicit · real HTTP and OpenSearch 1.3.20<br/>OpenSearchTermsLimitIntegrationTest:<br/>testPostLargestMaxLevelReturnsAllDescendants"]
   ML_D2 --> ML_C5_DESC["HasDescendant: maxLevel = Integer.MAX_VALUE (2147483647)<br/>At datatype maximum → 200; same as omitted"]
   ML_C5_DESC --> ML_C5_T4["✓ implicit acceptance · behavior test also asserts 200<br/>SearchControllerHasDescendantTests:<br/>testHasDescendantWithLargestMaxLevelReturnsSameConceptsAsOmitted"]
   ML --> ML_D5["Nonnumeric maxLevel"]
@@ -128,12 +128,12 @@ flowchart LR
   TCL --> TCA["count ≤ configured index.max_terms_count"]
   TCA --> TCC1["65,537 distinct values retained during query construction<br/>No truncation or rejection at the former default"]
   TCC1 --> TCT1["✓ explicit · query owner · 3 cases<br/>QueryConstructionDoesNotRejectOrTruncateValuesTest:<br/>terms, depth tokens, stored ancestors"]
-  TCA --> TCC2["65,537 terms; index limit = 65,537<br/>→ OpenSearch accepts; last supplied value matches"]
-  TCC2 --> TCT2["✓ explicit · live OpenSearch<br/>OpenSearchTermsLimitIntegrationTest:<br/>testRaisedIndexLimitAcceptsMoreThanFormerDefaultWithoutTruncating"]
-  TCC1 --> TCT_GET["✓ explicit · service/query construction<br/>OpenSearchServiceImplTest:<br/>testOriginalSearchDepthTokensAboveFormerDefaultReachOpenSearch"]
+  TCA --> TCC2["3 targets; raise index limit from 2 to 3<br/>→ previously rejected query returns all concepts"]
+  TCC2 --> TCT2["✓ explicit · live OpenSearch<br/>OpenSearchTermsLimitIntegrationTest:<br/>testRaisedIndexLimitAcceptsQueryPreviouslyRejectedByBackend"]
+  ML_D2 --> TCT_GET["✓ explicit · GET depth tokens clamp to indexed depth<br/>OpenSearchServiceImplTest:<br/>testOriginalSearchMaxLevelAboveHierarchyDepthClampsTokens"]
   TCL --> TCR["count &gt; configured index.max_terms_count"]
-  TCR --> TCC3["3 terms; index limit = 2<br/>Server rejection → QueryTooBroadException; reason preserved"]
-  TCC3 --> TCT3["✓ explicit · live server exception + service translation<br/>OpenSearchTermsLimitIntegrationTest:<br/>testConfiguredTermsRejectionBecomesQueryTooBroadException"]
+  TCR --> TCC3["3 terms; index limit = 2<br/>Server rejection → HTTP 400<br/>Actionable message without host/index details"]
+  TCC3 --> TCT3["✓ explicit · real HTTP, controller, service, Spring Data and backend<br/>OpenSearchTermsLimitIntegrationTest:<br/>testGetTermsRejectionReturnsSanitizedBadRequestThroughSpringData<br/>testPostTermsRejectionReturnsSanitizedBadRequestThroughSpringData"]
   TCR --> TCC4["QueryTooBroadException from service<br/>→ HTTP 400 from GET and POST search; reason preserved"]
   TCC4 --> TCT4["✓ explicit · real HTTP; mocked search service · 4 passed<br/>SearchControllerQueryTooBroadTests:<br/>GET/POST status and error-message assertions"]
   class TCA,TCC1,TCT1,TCT_GET,TCC2,TCT2 happy;
@@ -193,28 +193,25 @@ flowchart LR
 %% ML.3 ✓ | QAnc: testHasAncestorWithMaxLevelAboveMinimumReturnsOk; QDesc: testHasDescendantWithMaxLevelAboveMinimumReturnsOk
 %% ML.4_1 ✓ | QAnc: testHasAncestorWithNullMaxLevelReturnsSameConceptsAsOmitted; QDesc: testHasDescendantWithNullMaxLevelReturnsSameConceptsAsOmitted
 %% ML.4_2 ✓ | QAnc: testHasAncestorWithoutMaxLevelReturnsOk; QDesc: testHasDescendantWithoutMaxLevelReturnsOk
-%% ML.5 ? | HasAncestor extreme maxLevel: removed cap-specific tests; allocation/server outcome unverified.
+%% ML.5 ✓ | OpenSearchTermsLimitIntegrationTest.testPostLargestMaxLevelReturnsAllDescendants
 %% ML.5_DESC ✓ implicit acceptance | QDesc: testHasDescendantWithLargestMaxLevelReturnsSameConceptsAsOmitted
 %% ML.6 ✓ | QAnc: testHasAncestorWithNonNumericMaxLevelReturnsBadRequest; QDesc: testHasDescendantWithNonNumericMaxLevelReturnsBadRequest
 %% ML.7 ✓ HTTP 400 | QAnc: testHasAncestorWithMaxLevelBeyondIntegerRangeReturnsBadRequest; QDesc: testHasDescendantWithMaxLevelBeyondIntegerRangeReturnsBadRequest
 
 
-%% Terms-limit evidence: independent PR #528 based on develop-mcp (5370117f), Java 25:
-%%   QueryConstructionDoesNotRejectOrTruncateValuesTest: 3 cases; OpenSearchLimitReasonTest: 6 passed;
-%%   OpenSearchServiceImplTest: 12 cases; SearchControllerQueryTooBroadTests: 4 passed;
-%%   OpenSearchTermsLimitIntegrationTest: 2 passed with OPENSEARCH_TERMS_TEST_PORT=9201.
-%% Live tests use unique temporary indexes (configured limits 2 and 65537) and delete them in finally.
-%% The status/error-message endpoint tests mock the search service and use real HTTP; they are not
-%% a single live-index-to-HTTP test. Cause/suppressed exception recognition and unrelated error preservation
-%% are tested at the service layer. No separate value-count boundary belongs on a scalar association/target.
-%% Legacy fallback removal is owned separately by PR #526; this map credits no fallback tests.
-%% Resource limit note: no replacement Java expansion budget is introduced. Extreme maxLevel requests
-%% can exhaust heap while generating code|depth tokens before a request is sent to OpenSearch.
+%% Terms-limit evidence: PR #528 merged with develop-mcp including #526.
+%% OpenSearchTermsLimitIntegrationTest exercises real HTTP, SearchController, OpenSearchServiceImpl,
+%% Spring Data exception wrapping and OpenSearch 1.3.20 using uniquely named disposable indexes.
+%% GET and POST test maxLevel above the fetched index depth and Integer.MAX_VALUE, smaller depths,
+%% sanitized backend-limit errors and a raised index limit. CI provisions OpenSearch 1.3.20.
+%% HierarchyDepthCacheTest checks concurrent single aggregation, UUID replacement and uncached failures.
+%% Large maxLevel values are clamped before token allocation. Large target sets are still subject
+%% to backend terms limits; no separate Java expansion budget is introduced.
 %% Full names for grouped terms-limit evidence:
 %% QueryConstructionDoesNotRejectOrTruncateValuesTest.testJavaPreservesAllTermsValuesAndLeavesCountLimitsToOpenSearch
 %% QueryConstructionDoesNotRejectOrTruncateValuesTest.testJavaPreservesAllDepthTokensAndLeavesCountLimitsToOpenSearch
 %% QueryConstructionDoesNotRejectOrTruncateValuesTest.testJavaPreservesAllStoredAncestorCodesAndLeavesCountLimitsToOpenSearch
-%% OpenSearchServiceImplTest.testOriginalSearchDepthTokensAboveFormerDefaultReachOpenSearch
+%% OpenSearchServiceImplTest.testOriginalSearchMaxLevelAboveHierarchyDepthClampsTokens
 %% SearchControllerQueryTooBroadTests.testQueryTooBroadReturnsBadRequest
 %% SearchControllerQueryTooBroadTests.testQueryTooBroadErrorKeepsReason
 %% SearchControllerQueryTooBroadTests.testOriginalSearchTermsLimitReturnsBadRequest
@@ -231,7 +228,7 @@ flowchart LR
 %% Required discriminator: NT_D1 / NT_D2. Declared body fields: B_D1 / B_D2.
 %% Required body: B_D1 / B_D3.
 %% Target String binding: TARGET_D1 / TARGET_D2. Hierarchy required target: TARGET_D1 / TARGET_D3.
-%% maxLevel: ML_D2 + ML_D3 / ML_D1 + ML_D5 + ML_D6. Extreme ancestor outcome remains unknown.
+%% maxLevel: ML_D2 + ML_D3 / ML_D1 + ML_D5 + ML_D6. Extreme ancestor maxLevel is clamped and returns HTTP 200.
 %% Generated terms count: TCA / TCR; query-owner evidence is distinct from live server/endpoint evidence.
 %% Error-message assertions are rejection evidence, not independent input predicates.
 

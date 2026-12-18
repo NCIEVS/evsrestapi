@@ -1,17 +1,8 @@
-.git
-.github
-.gradle
-.agents
-.settings
-.vscode
-BOOT-INF
-WEB-INF
-bin
-config
-docker
-gradle
-node_modules
-build
-log
-report.html
-report-docker.html
+# Send only the files needed for the in-container Gradle build.
+*
+!Dockerfile
+!build.gradle
+!settings.gradle
+!gradle.properties
+!src/main/
+!src/main/**

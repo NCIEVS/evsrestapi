@@ -187,10 +187,10 @@ classDiagram
 | `HasSynonym` | Matches concepts with a synonym whose name, and optionally source, term type, and sub-source, match on the same synonym entry. Searches the remodeled `synonyms` list. The name is compared to the synonym's `normName`, after normalizing it the same way (`ConceptUtils.normalize`), so matching ignores case and punctuation; the other fields are compared exactly. Combine nodes with the concept-level `And`/`Or`/`Not`; OR or NOT between fields of one synonym isn't supported yet. |
 | `QualifierCondition` | A condition on one property entry's qualifiers, checked inside `HasProperty`'s nested query on that entry. `AllQualifiers`, `AnyQualifiers`, and `NoQualifiers` combine conditions (`bool` `must`, `should`, `must_not`). They're separate from the concept-level `And`/`Or`/`Not`, which combine sets of concepts and so can't keep qualifiers on one entry; the Javadoc explains the choice and the generic alternative. |
 | `PropertyQualifier` | The leaf `QualifierCondition`: a qualifier a `HasProperty` property must have, a type name or code, optionally with a value, compared exactly on one qualifier entry of that same property. Built into the property's nested query, not run as a separate search, because a separate search can only say which concepts have the qualifier, not which property it's on. Remodeled qualifiers (a synonym's source, a definition's source, map fields) aren't property qualifiers. |
-| `MatchAnyOf` | The package-private leaf nodes are built from: a field equal to any of a set of values, as one `terms` query (case sensitive, whole value). Rejects more than 65,536 values, OpenSearch's default limit. |
+| `MatchAnyOf` | The package-private leaf nodes are built from: a field equal to any of a set of values, as one `terms` query (case sensitive, whole value). OpenSearch enforces the index's configured terms limit. |
 | `NameOrCodeMatch` | Package-private. A name field or a code field equal to any of a set of names or codes: two `MatchAnyOf`s, either one enough. Used for a relationship's type and target, a property's or qualifier's type, and the hierarchy targets. |
 | `HasHierarchyRelative` | Base type for hierarchy nodes. The targets are the concepts whose name or code is `target`. When the concept's own fields can't answer the query yet, it looks up the target codes first (`fetchTargetCodes`), then, for each terminology version, matches the targets' relatives only in that terminology's index (see [Hierarchy queries](#hierarchy-queries)). Handles `maxLevel` (shortest distance, at least 1). Subclasses implement `fetchRelativesQuery`. A target that matches no concept matches nothing. |
-| `HasAncestor` | Matches concepts below the targets, optionally within `maxLevel` levels, and the targets themselves. `ancestors` holds codes only, so it always looks up the target codes first. Terminologies with `ancestors`/`ancestorDepths` then match with one query on those fields; older indexes fall back to the stored hierarchy (`StoredHierarchyFallback`, to be removed after reindexing). Convenience constructors take a code. |
+| `HasAncestor` | Matches concepts below the targets, optionally within `maxLevel` levels, and the targets themselves. `ancestors` holds codes only, so it always looks up the target codes first. It then matches with one query on `ancestors` (or `ancestorDepths` with `maxLevel`). Convenience constructors take a code. |
 | `HasDescendant` | The upward counterpart: matches concepts above the targets, optionally within `maxLevel` levels, and the targets themselves. Without `maxLevel` it's one query on the concept's stored `descendants` names and codes. With `maxLevel` it looks up the target codes and reads their stored paths to root (`StoredPaths`). |
 | `RawBoolQueries` | The raw `bool` combining helpers (`getAllOfQuery`, `getAnyOfQuery`, `getMatchNothingQuery`) used until the logical operator nodes land; each maps onto `And`, `Or`, or `Not`. |
 | `And`, `Or`, `Not` | Logical queries. They hold child `EvsQuery` nodes instead of names, codes, and values. See [Logical queries](#logical-queries). Exploratory on this branch: merged from `eas/logical-operators`, tested only by `LogicalQueryTest` and the subset lessons. |
@@ -301,8 +301,8 @@ Highlighting is optional: the endpoint takes an `include` parameter like search 
 suggestion's name (or of its code, if only the code matched). OpenSearch marks whole words: `lung
 ca` gives `<em>Lung</em> <em>Carcinoma</em>`. Typeahead highlights the main `name` field with a
 `match_bool_prefix` highlight query, because highlighting the `search_as_you_type` subfield it
-matched never marks the partial last word (and `*`, which the nodes highlight with, doesn't reach
-subfields at all). `TypeaheadTest` lesson 10,
+matched never marks the partial last word (and the nodes' highlight fields, listed in
+`EvsQuery.HIGHLIGHTED_FIELDS`, don't include `name`'s subfields). `TypeaheadTest` lesson 10,
 `SearchControllerTypeaheadTests.testTypeaheadNameMatchHighlightsTypedWords`,
 `...testTypeaheadCodeMatchHighlightsCode`, `...testTypeaheadEndpointDefaultIncludeReturnsNoHighlights`,
 and `...testTypeaheadEndpointHighlightsIncludeReturnsHighlights` pin this.
@@ -362,7 +362,7 @@ looks the target codes up first, one terminology at a time:
 
 | Node | Without `maxLevel` | With `maxLevel` |
 |---|---|---|
-| `HasAncestor` | looks up target codes, then `ancestors` (or `StoredHierarchyFallback` on older indexes) | looks up target codes, then `ancestorDepths` tokens |
+| `HasAncestor` | looks up target codes, then `ancestors` | looks up target codes, then `ancestorDepths` tokens |
 | `HasDescendant` | one query on `descendants.name` / `descendants.code` | looks up target codes, then `StoredPaths` |
 
 `ancestors` holds codes only, so a name match needs the lookup. `descendants` entries hold names
@@ -392,8 +392,14 @@ child against different ones.
 
 **Limit:** OpenSearch enforces each target index's `index.max_terms_count` setting when it
 executes a `terms` query. The search service translates a terms-limit rejection into
-`QueryTooBroadException`, which the query endpoint returns as HTTP 400 with the server's reason.
+`QueryTooBroadException`, which the query endpoint returns as HTTP 400 with guidance naming request fields, without backend host or index details.
 Query building and hierarchy expansion do not impose a separate terms-count cap or truncate codes.
+GET `descendantOf` and POST `HasAncestor` clamp `maxLevel` to the maximum distance already stored
+in `ancestorDepths` before allocating tokens. A shared Spring singleton caches the aggregation result
+by concrete index UUID; each lookup resolves the current UUID so replacing an index refreshes the
+bound. Index contents must remain stable while serving searches; mutating an existing index's
+hierarchy in place requires restarting the API to clear the cache. No mapping changes or reload
+are required. Failed or incomplete aggregations are not cached and do not generate depth tokens.
 
 **Reindex:** `roles`, `inverseRoles`, `associations`, and `inverseAssociations` are nested.
 Concept indexes loaded before that mapping need a reindex for `HasRole`, `HasInverseRole`,

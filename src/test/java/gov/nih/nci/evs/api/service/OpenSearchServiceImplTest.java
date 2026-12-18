@@ -11,6 +11,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.withSettings;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -43,7 +44,9 @@ class OpenSearchServiceImplTest {
           + " of [2]. This maximum can be set by changing the [index.max_terms_count] index level"
           + " setting.";
 
-  private final OpenSearchOperations operations = mock(OpenSearchOperations.class);
+  private final OpenSearchOperations operations =
+      mock(
+          OpenSearchOperations.class, withSettings().extraInterfaces(HierarchyDepthProvider.class));
   private final OpenSearchServiceImpl service = new OpenSearchServiceImpl();
 
   @BeforeEach
@@ -161,13 +164,17 @@ class OpenSearchServiceImplTest {
                     new Exact("breast"), List.of(terminology("26.10d")), criteria()));
 
     assertEquals(
-        "The query is past an OpenSearch limit: " + TERMS_LIMIT_REASON, error.getMessage());
+        "The query matches too many concepts or exceeds a search limit; narrow target, maxLevel, or"
+            + " paging",
+        error.getMessage());
     assertSame(backendError, error.getCause());
   }
 
   @Test
-  void testOriginalSearchDepthTokensAboveFormerDefaultReachOpenSearch() throws Exception {
-    final int depthCount = 65_537;
+  void testOriginalSearchMaxLevelAboveHierarchyDepthClampsTokens() throws Exception {
+    final int depthCount = List.of("root", "child", "grandchild").size() - 1;
+    when(((HierarchyDepthProvider) operations).fetchMaximumAncestorDepth(any()))
+        .thenReturn(depthCount);
     final String targetCode = "C1";
     final Terminology terminology = terminology("26.10d");
     final TerminologyMetadata metadata = new TerminologyMetadata();
@@ -175,7 +182,7 @@ class OpenSearchServiceImplTest {
     terminology.setMetadata(metadata);
     final SearchCriteria criteria = criteria();
     criteria.setDescendantOf(List.of(targetCode));
-    criteria.setMaxLevel(depthCount);
+    criteria.setMaxLevel(depthCount + 1);
     when(operations.count(any(Query.class), eq(Concept.class), any(IndexCoordinates.class)))
         .thenReturn(1L);
 
@@ -202,7 +209,9 @@ class OpenSearchServiceImplTest {
             () -> service.findConcepts(List.of(terminology("26.10d")), criteria()));
 
     assertEquals(
-        "The query is past an OpenSearch limit: " + TERMS_LIMIT_REASON, error.getMessage());
+        "The query matches too many concepts or exceeds a search limit; narrow target, maxLevel, or"
+            + " paging",
+        error.getMessage());
     assertSame(backendError, error.getCause());
   }
 
@@ -222,7 +231,9 @@ class OpenSearchServiceImplTest {
             () -> service.findConcepts(List.of(terminology("26.10d")), criteria()));
 
     assertEquals(
-        "The query is past an OpenSearch limit: " + TERMS_LIMIT_REASON, error.getMessage());
+        "The query matches too many concepts or exceeds a search limit; narrow target, maxLevel, or"
+            + " paging",
+        error.getMessage());
     assertSame(backendError, error.getCause());
   }
 
