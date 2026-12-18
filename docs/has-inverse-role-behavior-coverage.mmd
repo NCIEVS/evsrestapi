@@ -18,7 +18,7 @@ flowchart LR
   IROP["Expected UNRESTRICTED_PAGE<br/>Dependent oracle, not another independent input<br/>Exact total + ordered codes + version; fixed page tuple"]
   IROT["SearchControllerHasInverseRoleBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ explicit · endpoint · 4 parameterized cases"]
   IRX["Same-entry exclusion: no discriminating selected case<br/>All six zero-result strings are absent from every related code/name<br/>Checking different entries would still yield zero<br/>The positive Melanoma case also has zero split-entry-only candidates<br/>no test · a distinguishing inverse fixture is still needed<br/>No new input or test is added by this diagram correction"]
-  L["All 20 selected combinations are present; no sampling.<br/>The matching/nonmatching/optional unions partition the target choices.<br/>Omitted and explicit null remain distinct.<br/>Include, paging/defaults and JSON stay separate.<br/>Prior execution: 18 passed; 2 full-name cases failed locally.<br/>Same-entry findings are source-backed; no mutation tests were executed."]
+  L["All 20 selected combinations are present; no sampling.<br/>The matching/nonmatching/optional unions partition the target choices.<br/>Omitted and explicit null remain distinct.<br/>Include, paging/defaults and JSON stay separate.<br/>Current focused execution: all 20 behavior cases passed after local backfill.<br/>Same-entry findings are source-backed; no mutation tests were executed."]
   E --> IR
   IR --> IRS
   IRS --> IRM

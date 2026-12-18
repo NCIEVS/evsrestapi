@@ -24,12 +24,27 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 class SearchControllerHasInverseRoleInputValidationTests
     extends AbstractSearchControllerQueryNodeTests {
 
-  private static Stream<Arguments> getInvalidSelectorInputs() {
+  private static Stream<Arguments> getBlankSelectorInputs() {
+    return cross(List.of(NCIT), List.of("", " "), List.of("C3224"));
+  }
+
+  @ParameterizedTest(name = "{index}: terminology={0}; selector={1}; target={2}")
+  @MethodSource("getBlankSelectorInputs")
+  void testBlankSelectorReturnsBadRequestWithFieldError(
+      final String terminology, final String selector, final String target) {
+    final ObjectNode query =
+        getQuery(getInputFields("role", selector), getInputFields("target", target));
+
+    final ResponseEntity<String> response = exchangeQuery(terminology, query.toString(), 0, 10);
+
+    assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    assertThat(getErrorMessage(response)).contains("role").contains("must not be blank");
+  }
+
+  private static Stream<Arguments> getUnknownSelectorInputs() {
     return cross(
         List.of(NCIT),
         List.of(
-            "",
-            " ",
             "__EVS_UNKNOWN_ROLE__",
             "A32",
             "disease_has_abnormal_cell",
@@ -42,8 +57,8 @@ class SearchControllerHasInverseRoleInputValidationTests
   }
 
   @ParameterizedTest(name = "{index}: terminology={0}; selector={1}; target={2}")
-  @MethodSource("getInvalidSelectorInputs")
-  void testInvalidSelectorReturnsBadRequestWithFieldError(
+  @MethodSource("getUnknownSelectorInputs")
+  void testUnknownSelectorReturnsBadRequestWithFieldError(
       final String terminology, final String selector, final String target) {
     final ObjectNode query =
         getQuery(getInputFields("role", selector), getInputFields("target", target));
@@ -75,7 +90,7 @@ class SearchControllerHasInverseRoleInputValidationTests
     final ResponseEntity<String> response = exchangeQuery(terminology, query.toString(), 0, 10);
 
     assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-    assertThat(getErrorMessage(response)).contains("role");
+    assertThat(getErrorMessage(response)).contains("role").contains("must not be blank");
   }
 
   private static Stream<Arguments> getStructuredInputs() {

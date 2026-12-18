@@ -1,12 +1,18 @@
 # HasInverseRole test coverage
 
-PR #561; code/test source revision `e7353d433c3a12cab4a124bc6a0d82af5440dd40`. Skills were freshly checked at `elijahsimkin/claude-skills` main `c1a76c336048c576deb22de4c7c8dcb663956f15` (contract-coverage-map and behavior-matrix, including its interaction-analysis recipe). Same-revision domain discovery evidence was reused; no new tests, test domains, fixtures, implementation or dependencies are introduced by this documentation.
+PR #561; code/test source revision `e7353d433c3a12cab4a124bc6a0d82af5440dd40`. Skills were freshly checked at `elijahsimkin/claude-skills` main `c1a76c336048c576deb22de4c7c8dcb663956f15` (contract-coverage-map and behavior-matrix, including its interaction-analysis recipe). The approved test input choices and invocation counts are preserved; the current NotBlank message consistency change is documented below.
 
 This PR owns **17 rejected endpoint + 20 valid behavior + 2 JSON cases = 39** of the four-node 172-case plan. The six shared whitespace cases are owned and counted by #531, rather than duplicated here. Selector validation unit checks are outside that plan.
 
+## Blank-role error consistency
+
+The role getter now uses NotBlank, matching association selectors. Empty string and one space are isolated in an inline `getBlankSelectorInputs` product and assert HTTP 400 plus `role` and `must not be blank`. The eight nonblank unknown-selector cases retain the metadata error and valid-role list. Omitted/null cases now also assert `must not be blank`. The validation inventory remains **2 blank + 8 unknown + 2 missing/null + 4 structural + 1 unknown-field = 17**; no domain choices or counts were added.
+
+Existing bean-validation cascading applies this constraint within composite bodies too. Nonblank unknown-role catalog validation remains deferred there, and And/Or/Not are not modified.
+
 ## Scope and conventions
 
-Requests use the explicit singleton `{"ncit_25.12e"}`. Both selector forms occur in every behavior product, including nonmatching and omitted/null-target groups. The application selector domain is the searched terminology's exact role names/codes; NotNull applies before node metadata validation. Target strings are valid even if no concept matches; omission binds null and both states remain separate test choices. Valid inputs remain in BehaviorTests; rejected requests remain in InputValidationTests; JSON preservation remains at the mapper layer.
+Requests use the explicit singleton `{"ncit_25.12e"}`. Both selector forms occur in every behavior product, including nonmatching and omitted/null-target groups. The application selector domain is the searched terminology's exact role names/codes; NotBlank applies before node metadata validation. Target strings are valid even if no concept matches; omission binds null and both states remain separate test choices. Valid inputs remain in BehaviorTests; rejected requests remain in InputValidationTests; JSON preservation remains at the mapper layer.
 
 Green/red in the contract map mean expected acceptance/rejection. Coverage labels remain independent: `✓ explicit` is a direct assertion at the stated layer, `✓ implicit` denotes endpoint acceptance inferred from a behavior test. Explicit unit acceptance of selector code/name does not become a separate endpoint acceptance test. The diagram records that distinction without adding duplicate tests.
 
@@ -20,7 +26,7 @@ These findings came from read-only enumeration of the original NCIt 25.12e infer
 
 ## Verification and limits
 
-The preceding four-node run had 164 passed, 8 failed, 0 skipped across 172 cases. All 68 rejected requests and 14 JSON cases passed. Each node has two existing full-name behavior failures against the unchanged local index, which lacks the keyword fields assumed after the production remap. The latest exception-ownership update passed 47 focused checks. The include PR independently passed its four cases. This documentation update does not rerun application tests or modify data.
+Current focused verification after the independent local keyword backfill: **42 passed, 0 failed, 0 skipped** (17 input validation, 20 behavior, 2 field-binding and 3 selector-unit checks). Java 25 compilation and Spotless pass. The earlier 164/172 four-node result predates the backfill; the full four-node suite was not rerun for this change. Tests do not modify mappings or data.
 
 The result oracle checks the exact declared total and ordered page for NCIt 25.12e, not every page. Source/provenance and expected code lists are recorded in [relationship-ncit.md](../src/test/resources/query-expectations/relationship-ncit.md). Schema/parser defaults, licensed fixtures and composites are outside these node diagrams.
 
@@ -30,18 +36,18 @@ Source: [SearchControllerHasInverseRoleInputValidationTests.java](../src/test/ja
 
 | Input case | Expected rejection / assertions | Existing test method | Evidence |
 |---|---|---|---|
-| `role` = `""` | 400; error names role, supplied selector and terminology, and lists available roles | `testInvalidSelectorReturnsBadRequestWithFieldError` | ✓ endpoint; passed |
-| `role` = `" "` | 400; error names role, supplied selector and terminology, and lists available roles | `testInvalidSelectorReturnsBadRequestWithFieldError` | ✓ endpoint; passed |
-| `role` = `"__EVS_UNKNOWN_ROLE__"` | 400; error names role, supplied selector and terminology, and lists available roles | `testInvalidSelectorReturnsBadRequestWithFieldError` | ✓ endpoint; passed |
-| `role` = `"A32"` | 400; error names role, supplied selector and terminology, and lists available roles | `testInvalidSelectorReturnsBadRequestWithFieldError` | ✓ endpoint; passed |
-| `role` = `"disease_has_abnormal_cell"` | 400; error names role, supplied selector and terminology, and lists available roles | `testInvalidSelectorReturnsBadRequestWithFieldError` | ✓ endpoint; passed |
-| `role` = `"Disease_Has_Abnormal_Cel"` | 400; error names role, supplied selector and terminology, and lists available roles | `testInvalidSelectorReturnsBadRequestWithFieldError` | ✓ endpoint; passed |
-| `role` = `"isease_Has_Abnormal_Cell"` | 400; error names role, supplied selector and terminology, and lists available roles | `testInvalidSelectorReturnsBadRequestWithFieldError` | ✓ endpoint; passed |
-| `role` = `"Disease_Has_Abnormal_Cellx"` | 400; error names role, supplied selector and terminology, and lists available roles | `testInvalidSelectorReturnsBadRequestWithFieldError` | ✓ endpoint; passed |
-| `role` = `" Disease_Has_Abnormal_Cell "` | 400; error names role, supplied selector and terminology, and lists available roles | `testInvalidSelectorReturnsBadRequestWithFieldError` | ✓ endpoint; passed |
-| `role` = `"Disease_Has_Abnormal_Cell*"` | 400; error names role, supplied selector and terminology, and lists available roles | `testInvalidSelectorReturnsBadRequestWithFieldError` | ✓ endpoint; passed |
-| `role` omitted | 400; error names field | `testMissingSelectorReturnsBadRequestNamingField` | ✓ endpoint; passed |
-| `role` null | 400; error names field | `testMissingSelectorReturnsBadRequestNamingField` | ✓ endpoint; passed |
+| `role` = `""` | 400; role: must not be blank | `testBlankSelectorReturnsBadRequestWithFieldError` | ✓ endpoint; passed |
+| `role` = `" "` | 400; role: must not be blank | `testBlankSelectorReturnsBadRequestWithFieldError` | ✓ endpoint; passed |
+| `role` = `"__EVS_UNKNOWN_ROLE__"` | 400; error names role, supplied selector and terminology, and lists available roles | `testUnknownSelectorReturnsBadRequestWithFieldError` | ✓ endpoint; passed |
+| `role` = `"A32"` | 400; error names role, supplied selector and terminology, and lists available roles | `testUnknownSelectorReturnsBadRequestWithFieldError` | ✓ endpoint; passed |
+| `role` = `"disease_has_abnormal_cell"` | 400; error names role, supplied selector and terminology, and lists available roles | `testUnknownSelectorReturnsBadRequestWithFieldError` | ✓ endpoint; passed |
+| `role` = `"Disease_Has_Abnormal_Cel"` | 400; error names role, supplied selector and terminology, and lists available roles | `testUnknownSelectorReturnsBadRequestWithFieldError` | ✓ endpoint; passed |
+| `role` = `"isease_Has_Abnormal_Cell"` | 400; error names role, supplied selector and terminology, and lists available roles | `testUnknownSelectorReturnsBadRequestWithFieldError` | ✓ endpoint; passed |
+| `role` = `"Disease_Has_Abnormal_Cellx"` | 400; error names role, supplied selector and terminology, and lists available roles | `testUnknownSelectorReturnsBadRequestWithFieldError` | ✓ endpoint; passed |
+| `role` = `" Disease_Has_Abnormal_Cell "` | 400; error names role, supplied selector and terminology, and lists available roles | `testUnknownSelectorReturnsBadRequestWithFieldError` | ✓ endpoint; passed |
+| `role` = `"Disease_Has_Abnormal_Cell*"` | 400; error names role, supplied selector and terminology, and lists available roles | `testUnknownSelectorReturnsBadRequestWithFieldError` | ✓ endpoint; passed |
+| `role` omitted | 400; role: must not be blank | `testMissingSelectorReturnsBadRequestNamingField` | ✓ endpoint; passed |
+| `role` null | 400; role: must not be blank | `testMissingSelectorReturnsBadRequestNamingField` | ✓ endpoint; passed |
 | `role` = `{}`; other field valid | 400; HttpMessageNotReadableException; Jackson path names field | `testStructuredStringFieldReturnsBadRequestWithBindingError` | ✓ endpoint; passed |
 | `role` = `[]`; other field valid | 400; HttpMessageNotReadableException; Jackson path names field | `testStructuredStringFieldReturnsBadRequestWithBindingError` | ✓ endpoint; passed |
 | `target` = `{}`; other field valid | 400; HttpMessageNotReadableException; Jackson path names field | `testStructuredStringFieldReturnsBadRequestWithBindingError` | ✓ endpoint; passed |
@@ -92,20 +98,21 @@ Every row below uses `SearchControllerHasInverseRoleBehaviorTests.testValidInput
 [Mermaid source](has-inverse-role-input-validation-coverage.mmd)
 
 ```mermaid
-%% Scoped to PR #561: HasInverseRole; no tests or domains changed.
+%% Scoped to PR #561: HasInverseRole; approved input choices and case counts preserved.
 %% Skills: elijahsimkin/claude-skills main c1a76c336048c576deb22de4c7c8dcb663956f15
-%% Application: dea0d472ddd98548ebc9b039745fa1f40b8f98de; approved scope and cases unchanged.
+%% Original snapshot: dea0d472ddd98548ebc9b039745fa1f40b8f98de.
+%% NotBlank and the split blank/unknown error assertions describe the current PR.
 %%{init: {'theme':'neutral','flowchart':{'htmlLabels':true,'nodeSpacing':24,'rankSpacing':40},'themeVariables':{'fontSize':'15px'}}}%%
 flowchart LR
   classDef happy fill:#E1F5EE,stroke:#0F6E56,color:#085041;
   classDef unhappy fill:#FAECE7,stroke:#993C1D,color:#712B13;
   E["SearchController.search<br/>POST /api/v1/concept/{terminology}/search<br/>HasInverseRole · PR #561<br/>17 rejected requests; NCIt 25.12e<br/>Shared endpoint limits and licensed terminology tests remain separate"]
-  RP["body.role : String<br/>HasInverseRole<br/>role ∈ RoleNames(t) ∪ RoleCodes(t)<br/>Required; omitted binds null; exact catalog membership<br/>Owners: getter constraints, node validate, Jackson converter"]
+  RP["body.role : String<br/>HasInverseRole<br/>role ∈ nonblank ∩ (RoleNames(t) ∪ RoleCodes(t))<br/>Required; omitted binds null; exact catalog membership<br/>Owners: getter constraints, node validate, Jackson converter"]
   RQY["role ≠ null"]
   RQYC["Present selector in {&quot;R105&quot;,<br/>&quot;Disease_Has_Abnormal_Cell&quot;}"]
   RQYT["SearchControllerHasInverseRoleBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ implicit · endpoint acceptance via behavior<br/>Dedicated endpoint acceptance test: no test<br/>Approved behavior/validation separation retained"]
   RQN["role = null after binding"]
-  RQNC["Selector omitted; explicit null<br/>→ HTTP 400 naming role"]
+  RQNC["Selector omitted; explicit null<br/>→ HTTP 400; role: must not be blank"]
   RQNT["SearchControllerHasInverseRoleInputValidationTests<br/>testMissingSelectorReturnsBadRequestNamingField<br/>✓ explicit · endpoint · 2 cases"]
   RSY["JSON shape is String"]
   RSYC["Selector strings {&quot;R105&quot;,<br/>&quot;Disease_Has_Abnormal_Cell&quot;}"]
@@ -117,9 +124,9 @@ flowchart LR
   RMYC["Exact catalog selector forms<br/>{&quot;R105&quot;,<br/>&quot;Disease_Has_Abnormal_Cell&quot;}"]
   RMYTU["HasInverseRoleSelectorValidationUnitTest<br/>testKnownSelectorPassesUsingItsOwnCatalog<br/>✓ explicit · node unit · code and name per node"]
   RMYTH["SearchControllerHasInverseRoleBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ implicit · endpoint acceptance via behavior<br/>Dedicated endpoint acceptance test: no test<br/>Approved behavior/validation separation retained"]
-  RMN["role ∉ RoleNames(t) ∪ RoleCodes(t)<br/>Guard after NotNull"]
-  RMNC["{&quot;&quot;,<br/>&quot; &quot;,<br/>&quot;__EVS_UNKNOWN_ROLE__&quot;,<br/>&quot;A32&quot;,<br/>&quot;disease_has_abnormal_cell&quot;,<br/>&quot;Disease_Has_Abnormal_Cel&quot;,<br/>&quot;isease_Has_Abnormal_Cell&quot;,<br/>&quot;Disease_Has_Abnormal_Cellx&quot;,<br/>&quot; Disease_Has_Abnormal_Cell &quot;,<br/>&quot;Disease_Has_Abnormal_Cell*&quot;}<br/>→ HTTP 400; names field, value, terminology; available roles listed<br/>UnknownRoleException translated by SearchController"]
-  RMNT["SearchControllerHasInverseRoleInputValidationTests<br/>testInvalidSelectorReturnsBadRequestWithFieldError<br/>✓ explicit · endpoint · 10 per node"]
+  RMN["role ∉ RoleNames(t) ∪ RoleCodes(t)<br/>Guard after NotBlank"]
+  RMNC["{&quot;__EVS_UNKNOWN_ROLE__&quot;,<br/>&quot;A32&quot;,<br/>&quot;disease_has_abnormal_cell&quot;,<br/>&quot;Disease_Has_Abnormal_Cel&quot;,<br/>&quot;isease_Has_Abnormal_Cell&quot;,<br/>&quot;Disease_Has_Abnormal_Cellx&quot;,<br/>&quot; Disease_Has_Abnormal_Cell &quot;,<br/>&quot;Disease_Has_Abnormal_Cell*&quot;}<br/>→ HTTP 400; names field, value, terminology; available roles listed<br/>UnknownRoleException translated by SearchController"]
+  RMNT["SearchControllerHasInverseRoleInputValidationTests<br/>testUnknownSelectorReturnsBadRequestWithFieldError<br/>✓ explicit · endpoint · 8 cases"]
   TP["body.target : String ∪ {null}<br/>Owner: HasRelationship, inherited by all four nodes<br/>Optional; omitted binds null<br/>Any String is in the approved target domain"]
   TSY["JSON target is String"]
   TSYC["Code/full name; empty string; one space; unmatched text"]
@@ -195,6 +202,20 @@ flowchart LR
   FNC --> FNT
   class RQY,RQYC,RQYT,RSY,RSYC,RSYT,RMY,RMYC,RMYTU,RMYTH,TSY,TSYC,TSYT,TOY,TOYC,TOYT,TMY,TMYC,TMYT,FY,FYC,FYT happy;
   class RQN,RQNC,RQNT,RSN,RSNC,RSNT,RMN,RMNC,RMNT,TSN,TSNC,TSNT,FN,FNC,FNT unhappy;
+  RBY["body.role is nonblank"]
+  RBYC["role = &quot;R105&quot; or &quot;Disease_Has_Abnormal_Cell&quot;"]
+  RBYT["SearchControllerHasInverseRoleBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ implicit · endpoint acceptance via behavior"]
+  RBN["body.role is blank (nonnull)"]
+  RBNC["role = &quot;&quot;; role = &quot; &quot;<br/>→ HTTP 400; role: must not be blank"]
+  RBNT["SearchControllerHasInverseRoleInputValidationTests<br/>testBlankSelectorReturnsBadRequestWithFieldError<br/>✓ explicit · endpoint · 2 cases"]
+  RP --> RBY
+  RBY --> RBYC
+  RBYC --> RBYT
+  RP --> RBN
+  RBN --> RBNC
+  RBNC --> RBNT
+  class RBY,RBYC,RBYT happy;
+  class RBN,RBNC,RBNT unhappy;
 ```
 
 ### has-inverse-role-behavior-coverage.mmd
@@ -222,7 +243,7 @@ flowchart LR
   IROP["Expected UNRESTRICTED_PAGE<br/>Dependent oracle, not another independent input<br/>Exact total + ordered codes + version; fixed page tuple"]
   IROT["SearchControllerHasInverseRoleBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ explicit · endpoint · 4 parameterized cases"]
   IRX["Same-entry exclusion: no discriminating selected case<br/>All six zero-result strings are absent from every related code/name<br/>Checking different entries would still yield zero<br/>The positive Melanoma case also has zero split-entry-only candidates<br/>no test · a distinguishing inverse fixture is still needed<br/>No new input or test is added by this diagram correction"]
-  L["All 20 selected combinations are present; no sampling.<br/>The matching/nonmatching/optional unions partition the target choices.<br/>Omitted and explicit null remain distinct.<br/>Include, paging/defaults and JSON stay separate.<br/>Prior execution: 18 passed; 2 full-name cases failed locally.<br/>Same-entry findings are source-backed; no mutation tests were executed."]
+  L["All 20 selected combinations are present; no sampling.<br/>The matching/nonmatching/optional unions partition the target choices.<br/>Omitted and explicit null remain distinct.<br/>Include, paging/defaults and JSON stay separate.<br/>Current focused execution: all 20 behavior cases passed after local backfill.<br/>Same-entry findings are source-backed; no mutation tests were executed."]
   E --> IR
   IR --> IRS
   IRS --> IRM

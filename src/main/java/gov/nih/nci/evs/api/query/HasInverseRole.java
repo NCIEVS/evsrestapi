@@ -3,7 +3,7 @@ package gov.nih.nci.evs.api.query;
 import gov.nih.nci.evs.api.model.IncludeParam;
 import gov.nih.nci.evs.api.model.Terminology;
 import gov.nih.nci.evs.api.service.OpensearchQueryService;
-import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.NotBlank;
 import java.util.Map;
 
 /**
@@ -57,7 +57,7 @@ public final class HasInverseRole extends HasRelationship {
    *
    * @return the role name or code
    */
-  @NotNull
+  @NotBlank
   public String getRole() {
     return getRelationshipType();
   }
