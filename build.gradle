@@ -203,6 +203,7 @@ def selfContainedTestPatterns = [
   'gov.nih.nci.evs.api.configuration.EvsOpenSearchRestTemplateTest',
   'gov.nih.nci.evs.api.configuration.EvsOpenSearchRequestLoggingInterceptorTest',
   'gov.nih.nci.evs.api.configuration.OpenSearchLegacyCompatibilityInterceptorTest',
+  'gov.nih.nci.evs.api.controller.MetadataCacheTests',
   'gov.nih.nci.evs.api.controller.SparqlPrefixesSerializationTest',
   'gov.nih.nci.evs.api.controller.TermSuggestionFormControllerEmailTests',
   'gov.nih.nci.evs.api.controller.VersionControllerTests',

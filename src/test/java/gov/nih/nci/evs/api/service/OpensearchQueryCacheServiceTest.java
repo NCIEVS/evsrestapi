@@ -19,7 +19,9 @@ import gov.nih.nci.evs.api.model.Terminology;
 import gov.nih.nci.evs.api.model.TerminologyMetadata;
 import gov.nih.nci.evs.api.support.es.IndexMetadata;
 import gov.nih.nci.evs.api.support.es.OpensearchObject;
+import gov.nih.nci.evs.api.util.ConceptUtils;
 import gov.nih.nci.evs.api.util.TerminologyUtils;
+import gov.nih.nci.evs.api.util.ThreadLocalMapper;
 import java.time.Duration;
 import java.util.List;
 import java.util.stream.Stream;
@@ -176,6 +178,54 @@ class OpensearchQueryCacheServiceTest {
   }
 
   @Test
+  void indexMetadataIsCachedPerCompletedOnly() {
+    queryService.getIndexMetadata(true);
+    queryService.getIndexMetadata(false);
+    queryService.getIndexMetadata(true);
+    queryService.getIndexMetadata(false);
+
+    verifySearches(IndexMetadata.class, 2);
+  }
+
+  @Test
+  void propertiesAreCachedPerTerminologyVersion() throws Exception {
+    final Terminology next = terminology();
+    next.setVersion("26.11e");
+    next.setTerminologyVersion("ncit_26.11e");
+
+    queryService.getProperties(terminology, new IncludeParam());
+    queryService.getProperties(next, new IncludeParam());
+    queryService.getProperties(terminology, new IncludeParam());
+    queryService.getProperties(next, new IncludeParam());
+
+    verifySearches(OpensearchObject.class, 2);
+  }
+
+  @Test
+  void propertiesMatchUncachedResultForEveryInclude() throws Exception {
+    stubSearch(
+        OpensearchObject.class, () -> propertiesObject(ModelFixtures.populated(Concept.class)));
+
+    for (final String include : List.of("minimal", "summary", "full", "*")) {
+      final IncludeParam ip = new IncludeParam(include);
+      // Before caching, getProperties applied the include param to the stored concepts directly
+      final List<Concept> uncached =
+          ConceptUtils.applyInclude(List.of(ModelFixtures.populated(Concept.class)), ip);
+      assertEquals(toJson(uncached), toJson(queryService.getProperties(terminology, ip)), include);
+    }
+  }
+
+  @Test
+  void indexMetadataMatchesUncachedResult() throws Exception {
+    stubSearch(IndexMetadata.class, () -> ModelFixtures.populated(IndexMetadata.class));
+    final String uncached = toJson(List.of(ModelFixtures.populated(IndexMetadata.class)));
+
+    assertEquals(uncached, toJson(queryService.getIndexMetadata(true)));
+    // The second read comes from the cache
+    assertEquals(uncached, toJson(queryService.getIndexMetadata(true)));
+  }
+
+  @Test
   void indexMetadataCopyIsIndependent() {
     final IndexMetadata original = indexMetadata();
     final IndexMetadata copy = new IndexMetadata(original);
@@ -213,6 +263,10 @@ class OpensearchQueryCacheServiceTest {
             });
   }
 
+  private static String toJson(final Object object) throws Exception {
+    return ThreadLocalMapper.get().writeValueAsString(object);
+  }
+
   private void verifySearches(final Class<?> clazz, final int count) {
     verify(operations, times(count))
         .search(any(Query.class), eq(clazz), any(IndexCoordinates.class));
@@ -248,8 +302,12 @@ class OpensearchQueryCacheServiceTest {
     final Concept descendant = new Concept();
     descendant.setCode("P2");
     property.getDescendants().add(descendant);
+    return propertiesObject(property);
+  }
+
+  private static OpensearchObject propertiesObject(final Concept... properties) {
     final OpensearchObject object = new OpensearchObject("properties");
-    object.setConcepts(List.of(property));
+    object.setConcepts(List.of(properties));
     return object;
   }
 }
