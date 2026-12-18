@@ -1105,15 +1105,18 @@ public class SearchControllerHasRoleBehaviorTests extends AbstractSearchControll
               "C102570", "C102845", "C102846"));
   private static final ExpectedPage EMPTY_PAGE = new ExpectedPage(0, 10, 0, List.of());
 
-  // (selector, target fields, fixed page): 2 x 2 + 1 x 6 + 1 x 2 = 12 cases.
+  // (terminology, selector, target fields, fixed page): 1 x 2 x 2 + 1 x 1 x 6 + 1 x 1 x 2 = 12
+  // cases.
   // Target omission/null are a separate product from string values.
   private static Stream<Arguments> getReviewedInputsWithExpectedPages() {
     return union(
         cross(
+            List.of(NCIT),
             List.of("R105", "Disease_Has_Abnormal_Cell"),
             List.of(getTargetFields("C36873"), getTargetFields("Melanoma Cell")),
             List.of(MATCHING_PAGE)),
         cross(
+            List.of(NCIT),
             List.of("R105"),
             List.of(
                 getTargetFields("melanoma cell"),
@@ -1124,23 +1127,28 @@ public class SearchControllerHasRoleBehaviorTests extends AbstractSearchControll
                 getTargetFields(" ")),
             List.of(EMPTY_PAGE)),
         cross(
+            List.of(NCIT),
             List.of("R105"),
             List.of(ThreadLocalMapper.get().createObjectNode(), getTargetFields(null)),
             List.of(UNRESTRICTED_PAGE)));
   }
 
   @Tag("relationship-plan")
-  @ParameterizedTest(name = "{index}: selector={0}; target={1}; expected={2}")
+  @ParameterizedTest(name = "{index}: terminology={0}; selector={1}; target={2}; expected={3}")
   @MethodSource("getReviewedInputsWithExpectedPages")
   void testValidInputsReturnReviewedExpectedPage(
-      final String selector, final ObjectNode targetFields, final ExpectedPage expectedPage)
+      final String terminology,
+      final String selector,
+      final ObjectNode targetFields,
+      final ExpectedPage expectedPage)
       throws Exception {
     final ObjectNode query =
         ThreadLocalMapper.get().createObjectNode().put("type", "HasRole").put("role", selector);
     query.setAll(targetFields);
 
     final var response =
-        fetchNodeQuery(query, "minimal", expectedPage.fromRecord(), expectedPage.pageSize());
+        fetchNodeQuery(
+            terminology, query, "minimal", expectedPage.fromRecord(), expectedPage.pageSize());
 
     verifyExpectedPage(response, expectedPage);
   }

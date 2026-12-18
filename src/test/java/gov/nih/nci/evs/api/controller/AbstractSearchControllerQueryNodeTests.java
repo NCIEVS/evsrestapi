@@ -23,14 +23,18 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @AutoConfigureMockMvc(print = MockMvcPrint.NONE)
 abstract class AbstractSearchControllerQueryNodeTests extends AbstractSearchControllerQueryTests {
 
-  protected static final String REQUESTED_TERMINOLOGY = "ncit_25.12e";
+  protected static final String NCIT = "ncit_25.12e";
   protected static final String EXPECTED_VERSION = "25.12e";
 
   protected ResultActions postNodeQuery(
-      final JsonNode query, final String include, final int fromRecord, final int pageSize)
+      final String terminology,
+      final JsonNode query,
+      final String include,
+      final int fromRecord,
+      final int pageSize)
       throws Exception {
     final MockHttpServletRequestBuilder request =
-        post(QUERY_URL, REQUESTED_TERMINOLOGY)
+        post(QUERY_URL, terminology)
             .contentType(MediaType.APPLICATION_JSON)
             .accept(MediaType.APPLICATION_JSON)
             .param("include", include)
@@ -42,10 +46,14 @@ abstract class AbstractSearchControllerQueryNodeTests extends AbstractSearchCont
   }
 
   protected JsonNode fetchNodeQuery(
-      final JsonNode query, final String include, final int fromRecord, final int pageSize)
+      final String terminology,
+      final JsonNode query,
+      final String include,
+      final int fromRecord,
+      final int pageSize)
       throws Exception {
     final String content =
-        postNodeQuery(query, include, fromRecord, pageSize)
+        postNodeQuery(terminology, query, include, fromRecord, pageSize)
             .andExpect(status().isOk())
             .andReturn()
             .getResponse()
