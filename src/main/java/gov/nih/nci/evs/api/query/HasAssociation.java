@@ -64,13 +64,14 @@ public final class HasAssociation extends HasRelationship {
 
   /** Check metadata so an unknown selector is rejected even when no concepts would match it. */
   @Override
-  public void checkAssociations(
-      final String terminology, final Map<String, String> associationNameByCode) {
+  public void checkSelectors(final SelectorMetadata metadata) throws Exception {
+    final Map<String, String> associationNameByCode = metadata.fetchAssociations();
+
     final boolean isKnownAssociation =
         associationNameByCode.containsKey(getAssociation())
             || associationNameByCode.containsValue(getAssociation());
     if (!isKnownAssociation) {
-      throw new UnknownAssociationException(getAssociation(), terminology);
+      throw new UnknownAssociationException(getAssociation(), metadata.getTerminologyLabel());
     }
   }
 
