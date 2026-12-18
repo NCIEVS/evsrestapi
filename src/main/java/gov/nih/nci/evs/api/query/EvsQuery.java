@@ -8,6 +8,7 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import gov.nih.nci.evs.api.model.Concept;
 import gov.nih.nci.evs.api.model.IncludeParam;
 import gov.nih.nci.evs.api.model.Terminology;
+import gov.nih.nci.evs.api.service.OpensearchQueryService;
 import gov.nih.nci.evs.api.util.TerminologyUtils;
 import java.util.List;
 import org.opensearch.data.client.orhlc.NativeSearchQueryBuilder;
@@ -132,10 +133,12 @@ public abstract class EvsQuery {
    * Let each node define its own validation rules without controller subtype checks. The default
    * imposes no additional rules or metadata lookups.
    *
-   * @param metadata catalogs for the current searched terminology
+   * @param terminology the searched terminology
+   * @param osQueryService access to any metadata required by the node
    * @throws Exception if validation fails or required metadata cannot be read
    */
-  public void validate(final SelectorMetadata metadata) throws Exception {
+  public void validate(final Terminology terminology, final OpensearchQueryService osQueryService)
+      throws Exception {
     // Avoid coupling metadata-independent nodes to catalogs they do not use.
   }
 
