@@ -27,7 +27,7 @@ class HasAssociationSelectorValidationUnitTest {
     final SelectorMetadata metadata = mock(SelectorMetadata.class);
     when(metadata.fetchAssociations()).thenReturn(Map.of("A32", "Is_Value_For_GDC_Property"));
 
-    new HasAssociation(selector).checkSelectors(metadata);
+    new HasAssociation(selector).validate(metadata);
 
     verify(metadata).fetchAssociations();
     verify(metadata, never()).fetchRoles();
@@ -40,7 +40,7 @@ class HasAssociationSelectorValidationUnitTest {
     when(metadata.fetchAssociations()).thenReturn(Map.of("A32", "Is_Value_For_GDC_Property"));
     when(metadata.fetchRoles()).thenReturn(Map.of("R105", "Disease_Has_Abnormal_Cell"));
 
-    assertThatThrownBy(() -> new HasAssociation("R105").checkSelectors(metadata))
+    assertThatThrownBy(() -> new HasAssociation("R105").validate(metadata))
         .isInstanceOf(UnknownAssociationException.class)
         .hasMessageContaining("R105")
         .hasMessageContaining("ncit 25.12e");
