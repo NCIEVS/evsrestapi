@@ -1,5 +1,8 @@
 package gov.nih.nci.evs.api.query;
 
+import java.util.Map;
+import java.util.stream.Collectors;
+
 /**
  * Rejects an association edge name or code absent from the searched terminology so the endpoint
  * distinguishes invalid input from a valid query with no matching concepts.
@@ -10,12 +13,29 @@ public class UnknownAssociationException extends IllegalArgumentException {
   private static final long serialVersionUID = 1L;
 
   /**
-   * Preserve the requested selector and terminology in the message so callers can correct it.
+   * Include the available choices so callers can correct the selector without another metadata
+   * request.
    *
    * @param association the association code or name requested
    * @param terminology the terminology searched, e.g. ncit 25.12e
+   * @param associationNameByCode the terminology's associations, each code with its name
    */
-  public UnknownAssociationException(final String association, final String terminology) {
-    super("association: '" + association + "' isn't an association of " + terminology);
+  public UnknownAssociationException(
+      final String association,
+      final String terminology,
+      final Map<String, String> associationNameByCode) {
+    super(
+        "association: '"
+            + association
+            + "' isn't an association of "
+            + terminology
+            + "; its associations are "
+            + getAssociationList(associationNameByCode));
+  }
+
+  private static String getAssociationList(final Map<String, String> associationNameByCode) {
+    return associationNameByCode.entrySet().stream()
+        .map(entry -> entry.getKey() + " (" + entry.getValue() + ")")
+        .collect(Collectors.joining(", "));
   }
 }

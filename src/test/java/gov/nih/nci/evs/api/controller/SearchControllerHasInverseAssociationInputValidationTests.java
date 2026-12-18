@@ -70,7 +70,9 @@ class SearchControllerHasInverseAssociationInputValidationTests
         .contains("association")
         .contains(selector)
         .contains("ncit 25.12e")
-        .contains("isn't an association of");
+        .contains("isn't an association of")
+        .contains("; its associations are ")
+        .contains("A32 (Is_Value_For_GDC_Property)");
   }
 
   private static Stream<Arguments> getMissingSelectorInputs() {

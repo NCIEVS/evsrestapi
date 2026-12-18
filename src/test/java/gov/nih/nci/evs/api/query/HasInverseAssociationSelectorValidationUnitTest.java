@@ -44,16 +44,21 @@ class HasInverseAssociationSelectorValidationUnitTest {
 
   @Test
   void testSelectorFromOtherCatalogThrowsUnknownAssociationException() throws Exception {
+    // Reverse the metadata order to make stable code ordering observable in the error.
     when(osQueryService.getAssociations(eq(terminology), any(IncludeParam.class)))
-        .thenReturn(List.of(getMetadataConcept("A32", "Is_Value_For_GDC_Property")));
+        .thenReturn(
+            List.of(
+                getMetadataConcept("A32", "Is_Value_For_GDC_Property"),
+                getMetadataConcept("A14", "Neoplasm_Has_Special_Category")));
     when(osQueryService.getRoles(eq(terminology), any(IncludeParam.class)))
         .thenReturn(List.of(getMetadataConcept("R105", "Disease_Has_Abnormal_Cell")));
 
     assertThatThrownBy(
             () -> new HasInverseAssociation("R105").validate(terminology, osQueryService))
         .isInstanceOf(UnknownAssociationException.class)
-        .hasMessageContaining("R105")
-        .hasMessageContaining("ncit 25.12e");
+        .hasMessage(
+            "association: 'R105' isn't an association of ncit 25.12e; its associations are "
+                + "A14 (Neoplasm_Has_Special_Category), A32 (Is_Value_For_GDC_Property)");
     verify(osQueryService).getAssociations(eq(terminology), any(IncludeParam.class));
     verify(osQueryService, never()).getRoles(any(), any());
   }
