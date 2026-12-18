@@ -1,0 +1,35 @@
+%% Scoped to PR #562: HasInverseAssociation; no tests or domains changed.
+%% Skills: elijahsimkin/claude-skills main c1a76c336048c576deb22de4c7c8dcb663956f15
+%% Application: dea0d472ddd98548ebc9b039745fa1f40b8f98de; approved scope and cases unchanged.
+%%{init: {'theme':'neutral','flowchart':{'htmlLabels':true,'nodeSpacing':24,'rankSpacing':40},'themeVariables':{'fontSize':'15px'}}}%%
+flowchart LR
+  classDef happy fill:#E1F5EE,stroke:#0F6E56,color:#085041;
+  classDef unhappy fill:#FAECE7,stroke:#993C1D,color:#712B13;
+  E["SearchController.search<br/>POST /api/v1/concept/{terminology}/search<br/>HasInverseAssociation · PR #562 · 20 valid-query cases<br/>Complete approved selector × target product"]
+  IA["HasInverseAssociation · PR #562<br/>associations selector; inverse relationship list<br/>Inputs: terminology, association, target<br/>Selected product: 1 × 2 × 10 = 20"]
+  IAS["Selected association domain<br/>{&quot;A32&quot;,<br/>&quot;Is_Value_For_GDC_Property&quot;}<br/>Both forms cross every target choice"]
+  IAM["Exact code/full-name targets<br/>{&quot;C3224&quot;,<br/>&quot;Melanoma&quot;}<br/>4 cases after crossing both selector forms"]
+  IAMP["Expected MATCHING_PAGE<br/>Dependent oracle, not another independent input<br/>Exact total + ordered codes + version; fixed page tuple"]
+  IAMT["SearchControllerHasInverseAssociationBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ explicit · endpoint · 4 parameterized cases"]
+  IAZ["Valid nonmatching target strings<br/>{&quot;melanoma&quot;,<br/>&quot;Melan&quot;,<br/>&quot; Melanoma &quot;,<br/>&quot;__EVS_UNKNOWN_TARGET__&quot;,<br/>&quot;&quot;,<br/>&quot; &quot;}<br/>12 cases after crossing both selector forms"]
+  IAZP["Expected EMPTY_PAGE<br/>Dependent oracle, not another independent input<br/>Exact total + ordered codes + version; fixed page tuple"]
+  IAZT["SearchControllerHasInverseAssociationBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ explicit · endpoint · 12 parameterized cases"]
+  IAO["Optional target states<br/>{omitted, explicit null}<br/>4 cases after crossing both selector forms"]
+  IAOP["Expected UNRESTRICTED_PAGE<br/>Dependent oracle, not another independent input<br/>Exact total + ordered codes + version; fixed page tuple"]
+  IAOT["SearchControllerHasInverseAssociationBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ explicit · endpoint · 4 parameterized cases"]
+  IAX["Same-entry exclusion: no discriminating selected case<br/>All six zero-result strings are absent from every related code/name<br/>Checking different entries would still yield zero<br/>The positive Melanoma case also has zero split-entry-only candidates<br/>no test · a distinguishing inverse fixture is still needed<br/>No new input or test is added by this diagram correction"]
+  L["All 20 selected combinations are present; no sampling.<br/>The matching/nonmatching/optional unions partition the target choices.<br/>Omitted and explicit null remain distinct.<br/>Include, paging/defaults and JSON stay separate.<br/>Prior execution: 18 passed; 2 full-name cases failed locally.<br/>Same-entry findings are source-backed; no mutation tests were executed."]
+  E --> IA
+  IA --> IAS
+  IAS --> IAM
+  IAM --> IAMP
+  IAMP --> IAMT
+  IAS --> IAZ
+  IAZ --> IAZP
+  IAZP --> IAZT
+  IAS --> IAO
+  IAO --> IAOP
+  IAOP --> IAOT
+  IAZT --> IAX
+  IAMT --> IAX
+  class IAM,IAMP,IAMT,IAZ,IAZP,IAZT,IAO,IAOP,IAOT happy;
