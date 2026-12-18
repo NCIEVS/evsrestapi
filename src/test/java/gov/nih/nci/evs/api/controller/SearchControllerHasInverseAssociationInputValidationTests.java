@@ -12,7 +12,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Tag;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -26,18 +25,17 @@ class SearchControllerHasInverseAssociationInputValidationTests
     extends AbstractSearchControllerQueryNodeTests {
 
   private static Stream<Arguments> getBlankSelectorInputs() {
-    return cross(List.of("", " "), List.of("C3224"));
+    return cross(List.of(NCIT), List.of("", " "), List.of("C3224"));
   }
 
-  @ParameterizedTest(name = "{index}: selector={0}; target={1}")
+  @ParameterizedTest(name = "{index}: terminology={0}; selector={1}; target={2}")
   @MethodSource("getBlankSelectorInputs")
   void testBlankSelectorReturnsBadRequestWithFieldError(
-      final String selector, final String target) {
+      final String terminology, final String selector, final String target) {
     final ObjectNode query =
         getQuery(getInputFields("association", selector), getInputFields("target", target));
 
-    final ResponseEntity<String> response =
-        exchangeQuery(REQUESTED_TERMINOLOGY, query.toString(), 0, 10);
+    final ResponseEntity<String> response = exchangeQuery(terminology, query.toString(), 0, 10);
 
     assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
     assertThat(getErrorMessage(response)).contains("association").contains("must not be blank");
@@ -45,6 +43,7 @@ class SearchControllerHasInverseAssociationInputValidationTests
 
   private static Stream<Arguments> getUnknownSelectorInputs() {
     return cross(
+        List.of(NCIT),
         List.of(
             "__EVS_UNKNOWN_ASSOCIATION__",
             "R105",
@@ -57,15 +56,14 @@ class SearchControllerHasInverseAssociationInputValidationTests
         List.of("C3224"));
   }
 
-  @ParameterizedTest(name = "{index}: selector={0}; target={1}")
+  @ParameterizedTest(name = "{index}: terminology={0}; selector={1}; target={2}")
   @MethodSource("getUnknownSelectorInputs")
   void testUnknownSelectorReturnsBadRequestWithFieldError(
-      final String selector, final String target) {
+      final String terminology, final String selector, final String target) {
     final ObjectNode query =
         getQuery(getInputFields("association", selector), getInputFields("target", target));
 
-    final ResponseEntity<String> response =
-        exchangeQuery(REQUESTED_TERMINOLOGY, query.toString(), 0, 10);
+    final ResponseEntity<String> response = exchangeQuery(terminology, query.toString(), 0, 10);
 
     assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
     assertThat(getErrorMessage(response))
@@ -77,18 +75,18 @@ class SearchControllerHasInverseAssociationInputValidationTests
 
   private static Stream<Arguments> getMissingSelectorInputs() {
     return cross(
+        List.of(NCIT),
         List.of(ThreadLocalMapper.get().createObjectNode(), getInputFields("association", null)),
         List.of("C3224"));
   }
 
-  @ParameterizedTest(name = "{index}: selector fields={0}")
+  @ParameterizedTest(name = "{index}: terminology={0}; selector fields={1}")
   @MethodSource("getMissingSelectorInputs")
   void testMissingSelectorReturnsBadRequestNamingField(
-      final ObjectNode selectorFields, final String target) {
+      final String terminology, final ObjectNode selectorFields, final String target) {
     final ObjectNode query = getQuery(selectorFields, getInputFields("target", target));
 
-    final ResponseEntity<String> response =
-        exchangeQuery(REQUESTED_TERMINOLOGY, query.toString(), 0, 10);
+    final ResponseEntity<String> response = exchangeQuery(terminology, query.toString(), 0, 10);
 
     assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
     assertThat(getErrorMessage(response)).contains("association");
@@ -97,22 +95,27 @@ class SearchControllerHasInverseAssociationInputValidationTests
   private static Stream<Arguments> getStructuredInputs() {
     return union(
         cross(
+            List.of(NCIT),
             List.of(
                 getInputFields("association", Map.of()), getInputFields("association", List.of())),
             List.of(getInputFields("target", "C3224")),
             List.of("association")),
         cross(
+            List.of(NCIT),
             List.of(getInputFields("association", "A32")),
             List.of(getInputFields("target", Map.of()), getInputFields("target", List.of())),
             List.of("target")));
   }
 
-  @ParameterizedTest(name = "{index}: invalid field={2}; selector={0}; target={1}")
+  @ParameterizedTest(name = "{index}: terminology={0}; invalid field={3}; selector={1}; target={2}")
   @MethodSource("getStructuredInputs")
   void testStructuredStringFieldReturnsBadRequestWithBindingError(
-      final ObjectNode selectorFields, final ObjectNode targetFields, final String field)
+      final String terminology,
+      final ObjectNode selectorFields,
+      final ObjectNode targetFields,
+      final String field)
       throws Exception {
-    postNodeQuery(getQuery(selectorFields, targetFields), "minimal", 0, 10)
+    postNodeQuery(terminology, getQuery(selectorFields, targetFields), "minimal", 0, 10)
         .andExpect(status().isBadRequest())
         .andExpect(
             result -> {
@@ -126,13 +129,18 @@ class SearchControllerHasInverseAssociationInputValidationTests
             });
   }
 
-  @Test
-  void testUnknownFieldReturnsBadRequestNamingField() throws Exception {
+  private static Stream<Arguments> getUnknownFieldTerminologies() {
+    return cross(List.of(NCIT));
+  }
+
+  @ParameterizedTest(name = "{index}: terminology={0}")
+  @MethodSource("getUnknownFieldTerminologies")
+  void testUnknownFieldReturnsBadRequestNamingField(final String terminology) throws Exception {
     final ObjectNode query =
         getQuery(getInputFields("association", "A32"), getInputFields("target", "C3224"));
     query.put("source", "NCI");
 
-    postNodeQuery(query, "minimal", 0, 10)
+    postNodeQuery(terminology, query, "minimal", 0, 10)
         .andExpect(status().isBadRequest())
         .andExpect(
             result ->
