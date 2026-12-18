@@ -1,0 +1,34 @@
+%% Scoped to PR #550: HasAssociation; no tests or domains changed.
+%% Skills: elijahsimkin/claude-skills main c1a76c336048c576deb22de4c7c8dcb663956f15
+%% Application: dea0d472ddd98548ebc9b039745fa1f40b8f98de; approved scope and cases unchanged.
+%%{init: {'theme':'neutral','flowchart':{'htmlLabels':true,'nodeSpacing':24,'rankSpacing':40},'themeVariables':{'fontSize':'15px'}}}%%
+flowchart LR
+  classDef happy fill:#E1F5EE,stroke:#0F6E56,color:#085041;
+  classDef unhappy fill:#FAECE7,stroke:#993C1D,color:#712B13;
+  E["SearchController.search<br/>POST /api/v1/concept/{terminology}/search<br/>HasAssociation · PR #550 · 30 valid-query cases<br/>Complete approved selector × target product"]
+  HA["HasAssociation · PR #550<br/>associations selector; forward relationship list<br/>Inputs: terminology, association, target<br/>Selected product: 1 × 2 × 15 = 30"]
+  HAS["Selected association domain<br/>{&quot;A32&quot;,<br/>&quot;Is_Value_For_GDC_Property&quot;}<br/>Both forms cross every target choice"]
+  HAM["Exact code/full-name targets<br/>{&quot;C178243&quot;,<br/>&quot;Family Cancer History Relative Primary Diagnosis Question&quot;}<br/>4 cases after crossing both selector forms"]
+  HAMP["Expected MATCHING_PAGE<br/>Dependent oracle, not another independent input<br/>Exact total + ordered codes + version; fixed page tuple"]
+  HAMT["SearchControllerHasAssociationBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ explicit · endpoint · 4 parameterized cases"]
+  HAZ["Valid nonmatching target strings<br/>{&quot;family&quot;,<br/>&quot;family cancer history relative primary diagnosis question&quot;,<br/>&quot;Family Cancer History Relative Primary Diagnosis&quot;,<br/>&quot;Cancer History Relative Primary Diagnosis Question&quot;,<br/>&quot;Family Cancer History Relative Primary Diagnosis Questionx&quot;,<br/>&quot; Family Cancer History Relative Primary Diagnosis Question &quot;,<br/>&quot;Family Cancer History Relative Primary Diagnosis Question*&quot;,<br/>&quot;C9292&quot;,<br/>&quot;__EVS_UNKNOWN_TARGET__&quot;,<br/>&quot;&quot;,<br/>&quot; &quot;}<br/>22 cases after crossing both selector forms"]
+  HAZP["Expected EMPTY_PAGE<br/>Dependent oracle, not another independent input<br/>Exact total + ordered codes + version; fixed page tuple"]
+  HAZT["SearchControllerHasAssociationBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ explicit · endpoint · 22 parameterized cases"]
+  HAO["Optional target states<br/>{omitted, explicit null}<br/>4 cases after crossing both selector forms"]
+  HAOP["Expected UNRESTRICTED_PAGE<br/>Dependent oracle, not another independent input<br/>Exact total + ordered codes + version; fixed page tuple"]
+  HAOT["SearchControllerHasAssociationBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ explicit · endpoint · 4 parameterized cases"]
+  HAX["Same-entry exclusion: covered by existing empty-result cases<br/>A32 × C9292 asserts total zero<br/>C27814: A32 → C178243; A14 → C9292<br/>No A32 → C9292 anywhere in the reviewed source<br/>68 concepts would become false matches across entries"]
+  L["All 30 selected combinations are present; no sampling.<br/>The matching/nonmatching/optional unions partition the target choices.<br/>Omitted and explicit null remain distinct.<br/>Include, paging/defaults and JSON stay separate.<br/>Prior execution: 28 passed; 2 full-name cases failed locally.<br/>Same-entry findings are source-backed; no mutation tests were executed."]
+  E --> HA
+  HA --> HAS
+  HAS --> HAM
+  HAM --> HAMP
+  HAMP --> HAMT
+  HAS --> HAZ
+  HAZ --> HAZP
+  HAZP --> HAZT
+  HAS --> HAO
+  HAO --> HAOP
+  HAOP --> HAOT
+  HAZT --> HAX
+  class HAM,HAMP,HAMT,HAZ,HAZP,HAZT,HAO,HAOP,HAOT,HAX happy;

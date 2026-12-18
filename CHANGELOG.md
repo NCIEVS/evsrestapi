@@ -28,6 +28,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   execute under normal composite semantics: `And` can return no matches, `Or` can return its other
   matches, and `Not` can broaden results. Composite selector validation is deferred to the logical
   node work; direct `HasRole` requests still reject unknown role names/codes.
+- `HasAssociation` now returns HTTP 400 for unknown, misspelled, differently cased, blank or
+  padded association selectors instead of HTTP 200 with empty results. Selectors must exactly
+  match an association code or name in the searched terminology's metadata; unknown-selector
+  errors list the valid codes and names. Nonmatching target strings remain valid and return
+  HTTP 200 with empty results. This behavior change affects API clients, including MCP integrations.
 
 ## [2.5.0.RELEASE] - 2026-08-28
 ### Changed
