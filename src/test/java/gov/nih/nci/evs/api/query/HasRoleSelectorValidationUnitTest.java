@@ -28,7 +28,7 @@ class HasRoleSelectorValidationUnitTest {
     final SelectorMetadata metadata = mock(SelectorMetadata.class);
     when(metadata.fetchRoles()).thenReturn(Map.of("R105", "Disease_Has_Abnormal_Cell"));
 
-    new HasRole(selector).checkSelectors(metadata);
+    new HasRole(selector).validate(metadata);
 
     verify(metadata).fetchRoles();
     verify(metadata, never()).fetchAssociations();
@@ -41,7 +41,7 @@ class HasRoleSelectorValidationUnitTest {
     when(metadata.fetchRoles()).thenReturn(Map.of("R105", "Disease_Has_Abnormal_Cell"));
     when(metadata.fetchAssociations()).thenReturn(Map.of("A32", "Is_Value_For_GDC_Property"));
 
-    assertThatThrownBy(() -> new HasRole("A32").checkSelectors(metadata))
+    assertThatThrownBy(() -> new HasRole("A32").validate(metadata))
         .isInstanceOf(UnknownRoleException.class)
         .hasMessageContaining("A32")
         .hasMessageContaining("ncit 25.12e");
@@ -53,7 +53,7 @@ class HasRoleSelectorValidationUnitTest {
   void testNodeWithoutSelectorsDoesNotFetchCatalogs() throws Exception {
     final SelectorMetadata metadata = mock(SelectorMetadata.class);
 
-    new Exact("C3224").checkSelectors(metadata);
+    new Exact("C3224").validate(metadata);
 
     verifyNoInteractions(metadata);
   }

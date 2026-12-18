@@ -58,7 +58,7 @@ public final class HasRole extends HasRelationship {
 
   /* see superclass */
   @Override
-  public void checkSelectors(final SelectorMetadata metadata) throws Exception {
+  public void validate(final SelectorMetadata metadata) throws Exception {
     final Map<String, String> roleNameByCode = metadata.fetchRoles();
 
     final boolean isKnownRole =
