@@ -18,7 +18,7 @@ flowchart LR
   HROP["Expected UNRESTRICTED_PAGE<br/>Dependent oracle, not another independent input<br/>Exact total + ordered codes + version; fixed page tuple"]
   HROT["SearchControllerHasRoleBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ explicit · endpoint · 4 parameterized cases"]
   HRX["Same-entry exclusion: covered by existing matching cases<br/>R105 × C36873 asserts total 308<br/>C128289 (Vulvar Nevus): R105 → C12922; R139 → C36873<br/>No R105 → C36873 on that concept<br/>Separate-entry matching would add 92 false matches<br/>The zero-result cases alone do not expose this mistake"]
-  L["All 20 selected combinations are present; no sampling.<br/>The matching/nonmatching/optional unions partition the target choices.<br/>Omitted and explicit null remain distinct.<br/>Include, paging/defaults and JSON stay separate.<br/>Prior execution: 18 passed; 2 full-name cases failed locally.<br/>Same-entry findings are source-backed; no mutation tests were executed."]
+  L["All 20 selected combinations are present; no sampling.<br/>The matching/nonmatching/optional unions partition the target choices.<br/>Omitted and explicit null remain distinct.<br/>Include, paging/defaults and JSON stay separate.<br/>Current direct behavior execution: all 20 passed after the separate local backfill.<br/>Same-entry findings are source-backed; no mutation tests were executed."]
   E --> HR
   HR --> HRS
   HRS --> HRM
