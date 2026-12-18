@@ -6,7 +6,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import gov.nih.nci.evs.api.aop.RecordMetric;
 import gov.nih.nci.evs.api.model.Concept;
 import gov.nih.nci.evs.api.model.ConceptResultList;
-import gov.nih.nci.evs.api.model.IncludeParam;
 import gov.nih.nci.evs.api.model.MapResultList;
 import gov.nih.nci.evs.api.model.SearchCriteria;
 import gov.nih.nci.evs.api.model.SearchCriteriaWithoutTerminology;
@@ -16,7 +15,6 @@ import gov.nih.nci.evs.api.model.sparql.Sparql;
 import gov.nih.nci.evs.api.properties.GraphProperties;
 import gov.nih.nci.evs.api.query.EvsQuery;
 import gov.nih.nci.evs.api.query.QueryTooBroadException;
-import gov.nih.nci.evs.api.query.SelectorMetadata;
 import gov.nih.nci.evs.api.query.UnknownAssociationException;
 import gov.nih.nci.evs.api.query.UnknownRoleException;
 import gov.nih.nci.evs.api.service.MetadataService;
@@ -48,7 +46,6 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
-import java.util.TreeMap;
 import org.apache.jena.query.QueryException;
 import org.apache.jena.query.QueryFactory;
 import org.apache.jena.sparql.syntax.ElementService;
@@ -750,64 +747,11 @@ public class SearchController extends BaseController {
       throws Exception {
     for (final Terminology terminology : terminologies) {
       try {
-        query.validate(getSelectorMetadata(terminology));
+        query.validate(terminology, osQueryService);
       } catch (final UnknownRoleException | UnknownAssociationException e) {
         throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage(), e);
       }
     }
-  }
-
-  /**
-   * Keep catalog access scoped to the searched release and this request. Lazy access lets each node
-   * load only its own selector category, and nodes without selectors need no catalog.
-   */
-  private SelectorMetadata getSelectorMetadata(final Terminology terminology) {
-    return new SelectorMetadata() {
-      @Override
-      public String getTerminologyLabel() {
-        return terminology.getTerminology() + " " + terminology.getVersion();
-      }
-
-      @Override
-      public Map<String, String> fetchRoles() throws Exception {
-        return fetchRoleNameByCode(terminology);
-      }
-
-      @Override
-      public Map<String, String> fetchAssociations() throws Exception {
-        return fetchAssociationNameByCode(terminology);
-      }
-    };
-  }
-
-  /**
-   * Use terminology metadata as the allowed domain because a valid association can have no matching
-   * entries in the current concept data.
-   */
-  private Map<String, String> fetchAssociationNameByCode(final Terminology terminology)
-      throws Exception {
-    final Map<String, String> associationNameByCode = new TreeMap<>();
-    for (final Concept association :
-        osQueryService.getAssociations(terminology, new IncludeParam("minimal"))) {
-      associationNameByCode.put(association.getCode(), association.getName());
-    }
-
-    return associationNameByCode;
-  }
-
-  /**
-   * Keep metadata ordered so unknown-role errors give callers a stable list of valid selectors.
-   *
-   * @param terminology the terminology
-   * @return the role names by code
-   * @throws Exception the exception
-   */
-  private Map<String, String> fetchRoleNameByCode(final Terminology terminology) throws Exception {
-    final Map<String, String> roleNameByCode = new TreeMap<>();
-    for (final Concept role : osQueryService.getRoles(terminology, new IncludeParam("minimal"))) {
-      roleNameByCode.put(role.getCode(), role.getName());
-    }
-    return roleNameByCode;
   }
 
   /**
