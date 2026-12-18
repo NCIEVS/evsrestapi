@@ -312,6 +312,13 @@ and `...testTypeaheadEndpointHighlightsIncludeReturnsHighlights` pin this.
 
 ## Relationships
 
+The query endpoint invokes one polymorphic `EvsQuery.checkSelectors(SelectorMetadata)` hook per
+searched terminology. A relationship node requests its own catalog: roles for HasRole and
+HasInverseRole, associations for HasAssociation and HasInverseAssociation. Unknown selectors keep
+their existing HTTP 400 errors. Nodes without a selector-specific rule do not fetch catalogs.
+Catalog access is scoped to the current request and terminology to avoid mixing releases or
+categories. Composite forwarding is outside this standalone-node change.
+
 **Roles and associations share one node.** A concept's `roles` and `associations` are both lists of
 entries pairing a type (name and code) with a related concept's code and name, so `HasRelationship` searches
 either. It's abstract: each subclass says which list it searches by overriding
