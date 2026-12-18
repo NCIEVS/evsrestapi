@@ -1,13 +1,16 @@
 package gov.nih.nci.evs.api.query;
 
-/** An association selector is unknown by both code and name in the searched terminology. */
+/**
+ * Distinguishes an invalid selector from a valid query with no matches so the endpoint can return a
+ * client error.
+ */
 public class UnknownAssociationException extends IllegalArgumentException {
 
   /** The serial version UID. */
   private static final long serialVersionUID = 1L;
 
   /**
-   * Instantiates an {@link UnknownAssociationException}.
+   * Preserve the requested selector and terminology in the message so callers can correct it.
    *
    * @param association the association code or name requested
    * @param terminology the terminology searched, e.g. ncit 25.12e

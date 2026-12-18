@@ -143,8 +143,8 @@ public abstract class EvsQuery {
   }
 
   /**
-   * Checks association selectors against the searched terminology's metadata. Nodes that name an
-   * association override this hook; other nodes have nothing to check.
+   * Lets the controller validate any node without branching on its subtype. Nodes with an
+   * association selector override this hook; the default permits nodes without one.
    *
    * @param terminology the searched terminology's label for the error message
    * @param associationNameByCode the terminology's association names by code

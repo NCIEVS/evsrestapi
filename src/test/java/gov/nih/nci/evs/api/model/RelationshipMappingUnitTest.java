@@ -9,7 +9,7 @@ import org.springframework.data.elasticsearch.core.convert.MappingElasticsearchC
 import org.springframework.data.elasticsearch.core.index.MappingBuilder;
 import org.springframework.data.elasticsearch.core.mapping.SimpleElasticsearchMappingContext;
 
-/** Verifies the generated concept mapping required by all relationship query nodes. */
+/** Catch lost nested or exact-name fields before queries fail against newly created indexes. */
 class RelationshipMappingUnitTest {
 
   // {roles, inverseRoles, associations, inverseAssociations} × {text name + exact keyword

@@ -762,7 +762,10 @@ public class SearchController extends BaseController {
     }
   }
 
-  /** Rejects association selectors unknown by code and name in a searched terminology. */
+  /**
+   * Report a misspelled association as a bad request before searching, so callers can distinguish
+   * an invalid selector from a valid query with no matching concepts.
+   */
   private void checkQueryAssociations(final EvsQuery query, final List<Terminology> terminologies)
       throws Exception {
     for (final Terminology terminology : terminologies) {
@@ -775,7 +778,10 @@ public class SearchController extends BaseController {
     }
   }
 
-  /** Fetches the terminology's association codes and names for selector validation. */
+  /**
+   * Use terminology metadata as the allowed domain because a valid association can have no matching
+   * entries in the current concept data.
+   */
   private Map<String, String> fetchAssociationNameByCode(final Terminology terminology)
       throws Exception {
     final Map<String, String> associationNameByCode = new TreeMap<>();
@@ -788,7 +794,7 @@ public class SearchController extends BaseController {
   }
 
   /**
-   * Fetches the terminology's roles, each code with its name, sorted by code.
+   * Keep metadata ordered so unknown-role errors give callers a stable list of valid selectors.
    *
    * @param terminology the terminology
    * @return the role names by code
