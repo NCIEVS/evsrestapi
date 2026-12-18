@@ -1,6 +1,7 @@
 package gov.nih.nci.evs.api.query;
 
 import jakarta.validation.constraints.NotNull;
+import java.util.Map;
 
 /**
  * Matches concepts that another concept points to with a role of the given type, optionally from
@@ -11,6 +12,10 @@ import jakarta.validation.constraints.NotNull;
  * its target ({@code relatedCode}, {@code relatedName}) is the concept holding the role. So Skin's
  * inverse roles include "primary site: Melanoma" when Melanoma's roles include "primary site:
  * Skin".
+ *
+ * <p>The selector is required and must exactly equal a code or name from the searched terminology
+ * metadata. Unknown selectors return HTTP 400. The target is an optional string; omitted/null means
+ * any target, and an accepted nonmatching string returns an empty result.
  */
 public final class HasInverseRole extends HasRelationship {
 
@@ -61,6 +66,16 @@ public final class HasInverseRole extends HasRelationship {
    */
   public void setRole(final String role) {
     setRelationshipType(role);
+  }
+
+  /* see superclass */
+  @Override
+  public void checkRoles(final String terminology, final Map<String, String> roleNameByCode) {
+    final boolean isKnownRole =
+        roleNameByCode.containsKey(getRole()) || roleNameByCode.containsValue(getRole());
+    if (!isKnownRole) {
+      throw new UnknownRoleException(getRole(), terminology, roleNameByCode);
+    }
   }
 
   /* see superclass */
