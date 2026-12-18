@@ -13,6 +13,17 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   records `hierarchyFields` when they are present. Terminologies must be reindexed for
   hierarchy search
 ### Changed
+- Relationship target names now match complete, case-sensitive preferred names. **Before
+  deployment**, add and backfill `relatedName.keyword` in `roles`, `inverseRoles`, `associations`,
+  and `inverseAssociations` for every affected concept index, following
+  [the mapping/backfill procedure](OPENSEARCH.md#exact-relationship-target-names). Without this
+  migration, valid full-name targets silently return HTTP 200 with empty results; code targets
+  continue to work.
+- The selector-validation refactor removes recursive `checkRoles` forwarding from `And`, `Or`,
+  and `Not`. Unknown roles nested inside these operators no longer produce HTTP 400 and instead
+  execute under normal composite semantics: `And` can return no matches, `Or` can return its other
+  matches, and `Not` can broaden results. Composite selector validation is deferred to the logical
+  node work; direct `HasRole` requests still reject unknown role names/codes.
 - `HasAssociation` now returns HTTP 400 for unknown, misspelled, differently cased, blank or
   padded association selectors instead of HTTP 200 with empty results. Selectors must exactly
   match an association code or name in the searched terminology's metadata; unknown-selector
