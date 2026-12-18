@@ -312,7 +312,7 @@ and `...testTypeaheadEndpointHighlightsIncludeReturnsHighlights` pin this.
 
 ## Relationships
 
-The query endpoint invokes one polymorphic `EvsQuery.checkSelectors(SelectorMetadata)` hook per
+The query endpoint invokes one polymorphic `EvsQuery.validate(SelectorMetadata)` hook per
 searched terminology. A relationship node requests its own catalog: roles for HasRole and
 HasInverseRole, associations for HasAssociation and HasInverseAssociation. Unknown selectors keep
 their existing HTTP 400 errors. Nodes without a selector-specific rule do not fetch catalogs.
