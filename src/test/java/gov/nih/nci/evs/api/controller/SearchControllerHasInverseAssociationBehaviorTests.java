@@ -28,7 +28,7 @@ class SearchControllerHasInverseAssociationBehaviorTests
               "C104023", "C104027", "C105721"));
   private static final ExpectedPage EMPTY_PAGE = new ExpectedPage(0, 10, 0, List.of());
 
-  // (terminology, selector, target fields, fixed page): 1 x 2 x 2 + 1 x 1 x 6 + 1 x 1 x 2 = 12
+  // (terminology, selector, target fields, fixed page): 1 x 2 x 2 + 1 x 2 x 6 + 1 x 2 x 2 = 20
   // cases.
   // Keep omission/null outside the string product so optional-target behavior remains visible.
   private static Stream<Arguments> getReviewedInputsWithExpectedPages() {
@@ -40,7 +40,7 @@ class SearchControllerHasInverseAssociationBehaviorTests
             List.of(MATCHING_PAGE)),
         cross(
             List.of(NCIT),
-            List.of("A32"),
+            List.of("A32", "Is_Value_For_GDC_Property"),
             List.of(
                 getTargetFields("melanoma"),
                 getTargetFields("Melan"),
@@ -51,7 +51,7 @@ class SearchControllerHasInverseAssociationBehaviorTests
             List.of(EMPTY_PAGE)),
         cross(
             List.of(NCIT),
-            List.of("A32"),
+            List.of("A32", "Is_Value_For_GDC_Property"),
             List.of(ThreadLocalMapper.get().createObjectNode(), getTargetFields(null)),
             List.of(UNRESTRICTED_PAGE)));
   }
