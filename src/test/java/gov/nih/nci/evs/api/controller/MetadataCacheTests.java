@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import gov.nih.nci.evs.api.configuration.CacheConfiguration;
 import gov.nih.nci.evs.api.model.Concept;
 import gov.nih.nci.evs.api.model.Terminology;
 import gov.nih.nci.evs.api.model.TerminologyMetadata;
@@ -30,7 +31,6 @@ import org.opensearch.index.query.TermQueryBuilder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.cache.CacheManager;
 import org.springframework.core.env.Environment;
 import org.springframework.data.elasticsearch.core.SearchHit;
 import org.springframework.data.elasticsearch.core.SearchHits;
@@ -51,8 +51,8 @@ class MetadataCacheTests {
   /** The mvc. */
   @Autowired MockMvc mvc;
 
-  /** The cache manager. */
-  @Autowired CacheManager cacheManager;
+  /** The cache configuration, used to clear the caches between tests. */
+  @Autowired CacheConfiguration cacheConfig;
 
   /** The environment. */
   @Autowired Environment env;
@@ -69,7 +69,7 @@ class MetadataCacheTests {
   /** Sets up the mocked OpenSearch responses and starts each test with empty caches. */
   @BeforeEach
   void setUp() {
-    cacheManager.getCacheNames().forEach(name -> cacheManager.getCache(name).clear());
+    cacheConfig.evictAll();
     version = "26.10d";
     baseUrl = env.getProperty("nci.evs.application.contextPath");
     when(operations.search(any(Query.class), any(), any(IndexCoordinates.class)))
