@@ -23,6 +23,8 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   consistently with association validation. These inputs remain HTTP 400 for direct requests;
   nonblank unknown roles retain the catalog error and available-role list. Existing bean-validation
   cascading also rejects blank roles inside composites; recursive catalog validation stays deferred.
+- `HasInverseRole` also reports `role: must not be blank` for blank, omitted or null role
+  selectors, matching `HasRole` and association selectors; these requests remain HTTP 400.
 - The selector-validation refactor removes recursive `checkRoles` forwarding from `And`, `Or`,
   and `Not`. Nonblank unknown roles inside these operators no longer produce HTTP 400 and instead
   execute under normal composite semantics: `And` can return no matches, `Or` can return its other
