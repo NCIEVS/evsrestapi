@@ -13,7 +13,10 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/** Literal JSON strings compared against independent Java expectations, without a server. */
+/**
+ * Use independent JSON and Java literals so a shared conversion cannot hide trimming or escape
+ * decoding errors in both the input and its expectation.
+ */
 @Tag("relationship-plan")
 class JsonStringDeserializationTests {
   private final ObjectMapper mapper = new JacksonConfiguration().objectMapper();

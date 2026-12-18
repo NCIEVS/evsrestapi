@@ -38,7 +38,7 @@ public abstract class HasRelationship extends EvsQuery {
   /** The entry field holding the type's code, e.g. "R101". */
   private static final String TYPE_CODE_FIELD = "code";
 
-  /** The exact name of the concept the entry points to. */
+  /** Use whole-name identity so a word such as "Cell" cannot match a different preferred name. */
   private static final String TARGET_NAME_FIELD = "relatedName.keyword";
 
   /** The entry field holding the code of the concept the entry points to. */

@@ -31,7 +31,11 @@ public class Relationship extends BaseModel implements Comparable<Relationship> 
   @Field(type = FieldType.Keyword)
   private String relatedCode;
 
-  /** The related name, with an exact representation for relationship target matching. */
+  /**
+   * Relationship targets need the whole, case-sensitive preferred name, which text analysis splits
+   * and lowercases. A keyword subfield provides that identity match while retaining the existing
+   * text mapping, whose field type cannot be changed in place.
+   */
   @MultiField(
       mainField = @Field(type = FieldType.Text),
       otherFields = @InnerField(suffix = "keyword", type = FieldType.Keyword))
