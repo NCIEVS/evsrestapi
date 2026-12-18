@@ -9,8 +9,14 @@ import gov.nih.nci.evs.api.properties.TestProperties;
 import gov.nih.nci.evs.api.support.ApplicationVersion;
 import gov.nih.nci.evs.api.util.ThreadLocalMapper;
 import java.io.File;
+import java.io.InputStream;
+import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.Enumeration;
+import java.util.List;
+import java.util.Properties;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.LineIterator;
 import org.junit.jupiter.api.Test;
@@ -113,26 +119,33 @@ public class VersionControllerTests {
   @Test
   public void testGetSwaggerUIVersion() throws Exception {
 
-    // Get swagger-ui version
-    String swaggerUiVersion = null;
-
-    // Load .jar file from classpath
-    final String classpath = System.getProperty("java.class.path");
-    final String[] classPathValues = classpath.split(File.pathSeparator);
-    for (final String cp : classPathValues) {
-      // Match both Gradle cache (org.webjars/swagger-ui/...) and Maven local
-      // (org/webjars/swagger-ui/...) layouts.
-      if (cp.matches(".*org.webjars.swagger-ui.*swagger-ui-[\\d.]+\\.jar$")) {
-        if (swaggerUiVersion != null) {
-          fail("Unexpected multiple swagger ui versions = " + swaggerUiVersion + ", " + cp);
-        }
-        swaggerUiVersion = cp.replaceFirst(".*swagger-ui-([\\d.]+)\\.jar$", "$1");
+    // Get the swagger-ui version from the webjar's pom.properties through the classloader.
+    // java.class.path does not always list every jar (e.g. when a launcher shortens the
+    // classpath into a manifest-only jar). Only count copies inside jars: src/main/resources
+    // has its own copy of this file, which is checked against this version below.
+    final List<String> versions = new ArrayList<>();
+    final Enumeration<URL> poms =
+        getClass()
+            .getClassLoader()
+            .getResources("META-INF/maven/org.webjars/swagger-ui/pom.properties");
+    while (poms.hasMoreElements()) {
+      final URL pom = poms.nextElement();
+      if (!"jar".equals(pom.getProtocol())) {
+        continue;
       }
+      final Properties properties = new Properties();
+      try (InputStream in = pom.openStream()) {
+        properties.load(in);
+      }
+      versions.add(properties.getProperty("version"));
     }
-
-    if (swaggerUiVersion == null || swaggerUiVersion.isEmpty()) {
-      throw new IllegalStateException("org.webjars.*swagger-ui not found in classpath");
+    if (versions.size() > 1) {
+      fail("Unexpected multiple swagger ui versions = " + versions);
     }
+    if (versions.isEmpty() || versions.get(0) == null || versions.get(0).isEmpty()) {
+      throw new IllegalStateException("org.webjars:swagger-ui not found in classpath");
+    }
+    final String swaggerUiVersion = versions.get(0);
     log.info("  swaggerUiVersion = " + swaggerUiVersion);
 
     // Get path to version
