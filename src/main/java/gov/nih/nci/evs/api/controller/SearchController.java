@@ -16,6 +16,7 @@ import gov.nih.nci.evs.api.model.sparql.Sparql;
 import gov.nih.nci.evs.api.properties.GraphProperties;
 import gov.nih.nci.evs.api.query.EvsQuery;
 import gov.nih.nci.evs.api.query.QueryTooBroadException;
+import gov.nih.nci.evs.api.query.UnknownAssociationException;
 import gov.nih.nci.evs.api.query.UnknownRoleException;
 import gov.nih.nci.evs.api.service.MetadataService;
 import gov.nih.nci.evs.api.service.OpenSearchService;
@@ -726,6 +727,7 @@ public class SearchController extends BaseController {
         parseAndValidateTerminologiesFromSearchCriteria(searchCriteria, license);
 
     checkQueryRoles(query, terminologies);
+    checkQueryAssociations(query, terminologies);
 
     final ConceptResultList results;
     try {
@@ -758,6 +760,31 @@ public class SearchController extends BaseController {
         throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage(), e);
       }
     }
+  }
+
+  /** Rejects association selectors unknown by code and name in a searched terminology. */
+  private void checkQueryAssociations(final EvsQuery query, final List<Terminology> terminologies)
+      throws Exception {
+    for (final Terminology terminology : terminologies) {
+      final String terminologyLabel = terminology.getTerminology() + " " + terminology.getVersion();
+      try {
+        query.checkAssociations(terminologyLabel, fetchAssociationNameByCode(terminology));
+      } catch (final UnknownAssociationException e) {
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage(), e);
+      }
+    }
+  }
+
+  /** Fetches the terminology's association codes and names for selector validation. */
+  private Map<String, String> fetchAssociationNameByCode(final Terminology terminology)
+      throws Exception {
+    final Map<String, String> associationNameByCode = new TreeMap<>();
+    for (final Concept association :
+        osQueryService.getAssociations(terminology, new IncludeParam("minimal"))) {
+      associationNameByCode.put(association.getCode(), association.getName());
+    }
+
+    return associationNameByCode;
   }
 
   /**

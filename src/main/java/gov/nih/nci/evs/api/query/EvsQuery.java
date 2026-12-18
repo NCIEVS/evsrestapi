@@ -143,6 +143,19 @@ public abstract class EvsQuery {
   }
 
   /**
+   * Checks association selectors against the searched terminology's metadata. Nodes that name an
+   * association override this hook; other nodes have nothing to check.
+   *
+   * @param terminology the searched terminology's label for the error message
+   * @param associationNameByCode the terminology's association names by code
+   * @throws UnknownAssociationException if an association is unknown by both code and name
+   */
+  public void checkAssociations(
+      final String terminology, final Map<String, String> associationNameByCode) {
+    // n/a: no association to check
+  }
+
+  /**
    * Fails if this query nests deeper than {@link #MAX_QUERY_DEPTH}. Checked before every search,
    * since OpenSearch doesn't check it.
    *

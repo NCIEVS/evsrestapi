@@ -113,3 +113,57 @@ A call like this in AWS needs to be done from a machine with an IAM role.
 * Documentation - https://opensearch.org/docs/latest/
 * Docker info - https://hub.docker.com/r/opensearchproject/opensearch
 * Tags - https://hub.docker.com/r/opensearchproject/opensearch/tags
+
+
+## Exact relationship target names
+
+`HasRelationship` compares target codes and complete, case-sensitive preferred names. This applies
+to HasRole, HasInverseRole, HasAssociation and HasInverseAssociation. The shared `Relationship`
+mapping retains `relatedName` as text and adds `relatedName.keyword` to all four nested lists:
+`roles`, `inverseRoles`, `associations`, `inverseAssociations`.
+
+Before deploying, add the subfield to each list in every affected concept index. The example below
+shows `roles`; repeat it for the other three paths, then backfill once for all paths:
+
+```http
+PUT /<concept-index>/_mapping
+{
+  "properties": {
+    "roles": {
+      "type": "nested",
+      "properties": {
+        "relatedName": {
+          "type": "text",
+          "fields": {"keyword": {"type": "keyword"}}
+        }
+      }
+    }
+  }
+}
+
+POST /<concept-index>/_update_by_query?wait_for_completion=false&refresh=true
+{
+  "query": {
+    "bool": {
+      "minimum_should_match": 1,
+      "should": [
+        {"nested": {"path": "roles", "query": {"exists": {"field": "roles.relatedName"}}}},
+        {"nested": {"path": "inverseRoles", "query": {"exists": {"field": "inverseRoles.relatedName"}}}},
+        {"nested": {"path": "associations", "query": {"exists": {"field": "associations.relatedName"}}}},
+        {"nested": {"path": "inverseAssociations", "query": {"exists": {"field": "inverseAssociations.relatedName"}}}}
+      ]
+    }
+  }
+}
+
+GET /_tasks/<returned-task-id>
+```
+
+Adding the mapping alone does not populate the subfield for existing documents. Complete the
+backfill and check task failures and version conflicts before deploying. This preserves source
+values. New indexes receive these fields from the shared model annotation. Other `Relationship`
+model uses also receive the subfield; their query behavior is unchanged.
+
+These lists must already be nested. Reload older object-mapped indexes from genuine terminology
+source with the current mapping; this update does not convert object fields to nested fields.
+Endpoint tests do not migrate indexes or perform metadata/license prechecks.
