@@ -8,9 +8,9 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import gov.nih.nci.evs.api.model.Concept;
 import gov.nih.nci.evs.api.model.IncludeParam;
 import gov.nih.nci.evs.api.model.Terminology;
+import gov.nih.nci.evs.api.service.OpensearchQueryService;
 import gov.nih.nci.evs.api.util.TerminologyUtils;
 import java.util.List;
-import java.util.Map;
 import org.opensearch.data.client.orhlc.NativeSearchQueryBuilder;
 import org.opensearch.data.core.OpenSearchOperations;
 import org.opensearch.index.query.QueryBuilder;
@@ -130,16 +130,16 @@ public abstract class EvsQuery {
   }
 
   /**
-   * Fails if this query names a role the searched terminology doesn't have. Leaves without a role
-   * have nothing to check; nodes that name a role check it, and nodes that hold other queries check
-   * their children.
+   * Let each node define its own validation rules without controller subtype checks. The default
+   * imposes no additional rules or metadata lookups.
    *
-   * @param terminology the terminology searched, for the error message, e.g. ncit 25.12e
-   * @param roleNameByCode the terminology's roles, each code with its name
-   * @throws UnknownRoleException if a role isn't one of the terminology's, by code or name
+   * @param terminology the searched terminology
+   * @param osQueryService access to any metadata required by the node
+   * @throws Exception if validation fails or required metadata cannot be read
    */
-  public void checkRoles(final String terminology, final Map<String, String> roleNameByCode) {
-    // n/a: no role to check
+  public void validate(final Terminology terminology, final OpensearchQueryService osQueryService)
+      throws Exception {
+    // Avoid coupling metadata-independent nodes to catalogs they do not use.
   }
 
   /**

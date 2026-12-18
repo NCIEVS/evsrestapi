@@ -40,3 +40,15 @@ coverage.
 
 Controller tests use fixtures from `src/test/resources`, especially `samples`,
 `mapsetControllerParamTestSamples`, `historyControllerParamTestSamples`, and `formSamples`.
+
+## Relationship node test separation
+
+- Node InputValidationTests contain rejected requests and error assertions only.
+- Node BehaviorTests contain valid requests with result assertions, including empty results.
+- The relationship node suites use reviewed NCIt 25.12e inputs only. Shared requests do not check
+  licensing, fetch metadata/concepts before a request, or prepare data.
+- Use the shared cross/union and request helpers with literal inline domains. Include the singleton
+  List.of(NCIT) as the first endpoint-provider factor and pass that argument into the request helper. Keep omission,
+  explicit null and JSON shapes separate from string products.
+- Shared JSON string preservation and node field-binding tests live in the query test package;
+  they use the MVC mapper factory without a controller or external services.

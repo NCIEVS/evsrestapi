@@ -5,9 +5,9 @@ Keep the shared parameter map alongside the node-specific maps. A narrower node 
 | Map | Scope |
 | --- | --- |
 | [Shared POST query parameters](search-controller-query-parameters-input-validation-coverage.mmd) | Terminology, fromRecord, pageSize, result window, licensing, include, media types, required body, and application query depth |
-| [Hierarchy and OpenSearch limits](hierarchy-and-opensearch-limits-input-validation-coverage.mmd) | Standalone HasAncestor/HasDescendant field validation and OpenSearch terms-limit rejection translation (#528) |
+| [Hierarchy and OpenSearch limits](hierarchy-and-opensearch-limits-input-validation-coverage.mmd) | GET/POST hierarchy depth clamping, singleton cache behavior, and real backend terms-limit responses (#528) |
 | [HasAssociation](has-association-input-validation-coverage.mmd) | Standalone association validation (#530; separate PR) |
-| [HasRole](has-role-input-validation-coverage.mmd) | Standalone role validation (#531; separate PR) |
+| [HasRole](has-role-input-validation-coverage.mmd) | Standalone role validation (#531; merged) |
 
 Green means expected acceptance and red means expected rejection. Coverage is stated separately in each leaf: explicit, implicit, or planned/no test. Planned names are proposals, not implemented tests. Source-derived media-type outcomes are marked expected until tested. Status claims assume other inputs are valid.
 
