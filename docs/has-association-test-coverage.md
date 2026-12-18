@@ -1,6 +1,6 @@
 # HasAssociation test coverage
 
-PR #550; code/test source revision `7c58d80f5913895c1dbf319d7f85d557593de712`. Skills were freshly checked at `elijahsimkin/claude-skills` main `c1a76c336048c576deb22de4c7c8dcb663956f15` (contract-coverage-map and behavior-matrix, including its interaction-analysis recipe). Same-revision domain discovery evidence was reused; no new tests, test domains, fixtures, implementation or dependencies are introduced by this documentation.
+PR #550; initial diagram code/test source revision `7c58d80f5913895c1dbf319d7f85d557593de712`. Skills were freshly checked at `elijahsimkin/claude-skills` main `c1a76c336048c576deb22de4c7c8dcb663956f15` (contract-coverage-map and behavior-matrix, including its interaction-analysis recipe). Same-revision domain discovery evidence was reused; no new tests, test domains, fixtures, implementation or dependencies are introduced by this documentation.
 
 This PR owns **17 rejected endpoint + 30 valid behavior + 2 JSON cases = 49** of the four-node 172-case plan. The six shared whitespace cases are owned and counted by #531, rather than duplicated here. Selector validation unit checks are outside that plan.
 
@@ -18,6 +18,12 @@ Covered by the existing zero-result tuple A32 × C9292 for both selector forms. 
 
 These findings came from read-only enumeration of the original NCIt 25.12e inferred OWL, SHA-256 `3dd1276a319111f2585461ff0e3768d6ef09bc1bc1af91803e426e9eb4ae5120`. Incoming lists were interpreted as reversed forward relationships. No mutation tests were executed. They are fixture-backed discrimination findings, not a claim of completeness against every possible query defect.
 
+## Unknown-association error details
+
+This section and the validation diagram describe the current error-list change, superseding the initial snapshot for this message contract.
+
+UnknownAssociationException now lists every available association as `code (name)`, in the same code order used by the role error. The node passes its already-fetched metadata map; no extra request is needed. The existing wrong-catalog unit case supplies A32 then A14 and asserts the exact message containing A14 then A32, verifying both entries and ordering. All eight unknown-selector endpoint cases now also assert the association-list suffix and a known code/name pair. Blank/null errors remain bean-validation failures. No test domains or invocation counts changed. Current verification: all 20 focused cases for this PR pass (17 rejected requests and three selector unit cases); compilation and Spotless pass. Both PRs together have 40 passing focused cases.
+
 ## Verification and limits
 
 The preceding four-node run had 164 passed, 8 failed, 0 skipped across 172 cases. All 68 rejected requests and 14 JSON cases passed. Each node has two existing full-name behavior failures against the unchanged local index, which lacks the keyword fields assumed after the production remap. The latest exception-ownership update passed 47 focused checks. The include PR independently passed its four cases. This documentation update does not rerun application tests or modify data.
@@ -32,14 +38,14 @@ Source: [SearchControllerHasAssociationInputValidationTests.java](../src/test/ja
 |---|---|---|---|
 | `association` = `""` | 400; association + must not be blank | `testBlankSelectorReturnsBadRequestWithFieldError` | ✓ endpoint; passed |
 | `association` = `" "` | 400; association + must not be blank | `testBlankSelectorReturnsBadRequestWithFieldError` | ✓ endpoint; passed |
-| `association` = `"__EVS_UNKNOWN_ASSOCIATION__"` | 400; error names association, supplied selector and terminology | `testUnknownSelectorReturnsBadRequestWithFieldError` | ✓ endpoint; passed |
-| `association` = `"R105"` | 400; error names association, supplied selector and terminology | `testUnknownSelectorReturnsBadRequestWithFieldError` | ✓ endpoint; passed |
-| `association` = `"is_value_for_gdc_property"` | 400; error names association, supplied selector and terminology | `testUnknownSelectorReturnsBadRequestWithFieldError` | ✓ endpoint; passed |
-| `association` = `"Is_Value_For_GDC_Propert"` | 400; error names association, supplied selector and terminology | `testUnknownSelectorReturnsBadRequestWithFieldError` | ✓ endpoint; passed |
-| `association` = `"s_Value_For_GDC_Property"` | 400; error names association, supplied selector and terminology | `testUnknownSelectorReturnsBadRequestWithFieldError` | ✓ endpoint; passed |
-| `association` = `"Is_Value_For_GDC_Propertyx"` | 400; error names association, supplied selector and terminology | `testUnknownSelectorReturnsBadRequestWithFieldError` | ✓ endpoint; passed |
-| `association` = `" Is_Value_For_GDC_Property "` | 400; error names association, supplied selector and terminology | `testUnknownSelectorReturnsBadRequestWithFieldError` | ✓ endpoint; passed |
-| `association` = `"Is_Value_For_GDC_Property*"` | 400; error names association, supplied selector and terminology | `testUnknownSelectorReturnsBadRequestWithFieldError` | ✓ endpoint; passed |
+| `association` = `"__EVS_UNKNOWN_ASSOCIATION__"` | 400; error names association, supplied selector and terminology, and lists valid association codes/names | `testUnknownSelectorReturnsBadRequestWithFieldError` | ✓ endpoint; passed |
+| `association` = `"R105"` | 400; error names association, supplied selector and terminology, and lists valid association codes/names | `testUnknownSelectorReturnsBadRequestWithFieldError` | ✓ endpoint; passed |
+| `association` = `"is_value_for_gdc_property"` | 400; error names association, supplied selector and terminology, and lists valid association codes/names | `testUnknownSelectorReturnsBadRequestWithFieldError` | ✓ endpoint; passed |
+| `association` = `"Is_Value_For_GDC_Propert"` | 400; error names association, supplied selector and terminology, and lists valid association codes/names | `testUnknownSelectorReturnsBadRequestWithFieldError` | ✓ endpoint; passed |
+| `association` = `"s_Value_For_GDC_Property"` | 400; error names association, supplied selector and terminology, and lists valid association codes/names | `testUnknownSelectorReturnsBadRequestWithFieldError` | ✓ endpoint; passed |
+| `association` = `"Is_Value_For_GDC_Propertyx"` | 400; error names association, supplied selector and terminology, and lists valid association codes/names | `testUnknownSelectorReturnsBadRequestWithFieldError` | ✓ endpoint; passed |
+| `association` = `" Is_Value_For_GDC_Property "` | 400; error names association, supplied selector and terminology, and lists valid association codes/names | `testUnknownSelectorReturnsBadRequestWithFieldError` | ✓ endpoint; passed |
+| `association` = `"Is_Value_For_GDC_Property*"` | 400; error names association, supplied selector and terminology, and lists valid association codes/names | `testUnknownSelectorReturnsBadRequestWithFieldError` | ✓ endpoint; passed |
 | `association` omitted | 400; error names field | `testMissingSelectorReturnsBadRequestNamingField` | ✓ endpoint; passed |
 | `association` null | 400; error names field | `testMissingSelectorReturnsBadRequestNamingField` | ✓ endpoint; passed |
 | `association` = `{}`; other field valid | 400; HttpMessageNotReadableException; Jackson path names field | `testStructuredStringFieldReturnsBadRequestWithBindingError` | ✓ endpoint; passed |
@@ -104,7 +110,8 @@ Every row below uses `SearchControllerHasAssociationBehaviorTests.testValidInput
 ```mermaid
 %% Scoped to PR #550: HasAssociation; no tests or domains changed.
 %% Skills: elijahsimkin/claude-skills main c1a76c336048c576deb22de4c7c8dcb663956f15
-%% Application: dea0d472ddd98548ebc9b039745fa1f40b8f98de; approved scope and cases unchanged.
+%% Original application snapshot: dea0d472ddd98548ebc9b039745fa1f40b8f98de.
+%% Error-list contract and assertions refreshed in this PR; approved domains and counts unchanged.
 %%{init: {'theme':'neutral','flowchart':{'htmlLabels':true,'nodeSpacing':24,'rankSpacing':40},'themeVariables':{'fontSize':'15px'}}}%%
 flowchart LR
   classDef happy fill:#E1F5EE,stroke:#0F6E56,color:#085041;
@@ -134,7 +141,7 @@ flowchart LR
   AMYTU["HasAssociationSelectorValidationUnitTest<br/>testKnownSelectorPassesUsingItsOwnCatalog<br/>✓ explicit · node unit · code and name per node"]
   AMYTH["SearchControllerHasAssociationBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ implicit · endpoint acceptance via behavior<br/>Dedicated endpoint acceptance test: no test<br/>Approved behavior/validation separation retained"]
   AMN["association ∉ AssociationNames(t) ∪ AssociationCodes(t)<br/>Guard after NotBlank"]
-  AMNC["{&quot;__EVS_UNKNOWN_ASSOCIATION__&quot;,<br/>&quot;R105&quot;,<br/>&quot;is_value_for_gdc_property&quot;,<br/>&quot;Is_Value_For_GDC_Propert&quot;,<br/>&quot;s_Value_For_GDC_Property&quot;,<br/>&quot;Is_Value_For_GDC_Propertyx&quot;,<br/>&quot; Is_Value_For_GDC_Property &quot;,<br/>&quot;Is_Value_For_GDC_Property*&quot;}<br/>→ HTTP 400; names field, value, terminology<br/>UnknownAssociationException translated by SearchController"]
+  AMNC["{&quot;__EVS_UNKNOWN_ASSOCIATION__&quot;,<br/>&quot;R105&quot;,<br/>&quot;is_value_for_gdc_property&quot;,<br/>&quot;Is_Value_For_GDC_Propert&quot;,<br/>&quot;s_Value_For_GDC_Property&quot;,<br/>&quot;Is_Value_For_GDC_Propertyx&quot;,<br/>&quot; Is_Value_For_GDC_Property &quot;,<br/>&quot;Is_Value_For_GDC_Property*&quot;}<br/>→ HTTP 400; names field, value, terminology<br/>Lists valid association codes and names in code order<br/>UnknownAssociationException translated by SearchController"]
   AMNT["SearchControllerHasAssociationInputValidationTests<br/>testUnknownSelectorReturnsBadRequestWithFieldError<br/>✓ explicit · endpoint · 8 per node"]
   TP["body.target : String ∪ {null}<br/>Owner: HasRelationship, inherited by all four nodes<br/>Optional; omitted binds null<br/>Any String is in the approved target domain"]
   TSY["JSON target is String"]
@@ -217,6 +224,11 @@ flowchart LR
   FNC --> FNT
   class AQY,AQYC,AQYT,ASY,ASYC,ASYT,ABY,ABYC,ABYT,AMY,AMYC,AMYTU,AMYTH,TSY,TSYC,TSYT,TOY,TOYC,TOYT,TMY,TMYC,TMYT,FY,FYC,FYT happy;
   class AQN,AQNC,AQNT,ASN,ASNC,ASNT,ABN,ABNC,ABNT,AMN,AMNC,AMNT,TSN,TSNC,TSNT,FN,FNC,FNT unhappy;
+  AMNUC["R105 ∉ association catalog<br/>Unit metadata arrives A32 then A14<br/>UnknownAssociationException lists both pairs as A14 then A32"]
+  AMNUT["HasAssociationSelectorValidationUnitTest<br/>testSelectorFromOtherCatalogThrowsUnknownAssociationException<br/>✓ explicit · node unit · exact complete error message<br/>Verifies all choices and stable code ordering"]
+  AMN --> AMNUC
+  AMNUC --> AMNUT
+  class AMNUC,AMNUT unhappy;
 ```
 
 ### has-association-behavior-coverage.mmd

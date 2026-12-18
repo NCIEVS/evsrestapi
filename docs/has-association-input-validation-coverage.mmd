@@ -1,6 +1,7 @@
 %% Scoped to PR #550: HasAssociation; no tests or domains changed.
 %% Skills: elijahsimkin/claude-skills main c1a76c336048c576deb22de4c7c8dcb663956f15
-%% Application: dea0d472ddd98548ebc9b039745fa1f40b8f98de; approved scope and cases unchanged.
+%% Original application snapshot: dea0d472ddd98548ebc9b039745fa1f40b8f98de.
+%% Error-list contract and assertions refreshed in this PR; approved domains and counts unchanged.
 %%{init: {'theme':'neutral','flowchart':{'htmlLabels':true,'nodeSpacing':24,'rankSpacing':40},'themeVariables':{'fontSize':'15px'}}}%%
 flowchart LR
   classDef happy fill:#E1F5EE,stroke:#0F6E56,color:#085041;
@@ -30,7 +31,7 @@ flowchart LR
   AMYTU["HasAssociationSelectorValidationUnitTest<br/>testKnownSelectorPassesUsingItsOwnCatalog<br/>✓ explicit · node unit · code and name per node"]
   AMYTH["SearchControllerHasAssociationBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ implicit · endpoint acceptance via behavior<br/>Dedicated endpoint acceptance test: no test<br/>Approved behavior/validation separation retained"]
   AMN["association ∉ AssociationNames(t) ∪ AssociationCodes(t)<br/>Guard after NotBlank"]
-  AMNC["{&quot;__EVS_UNKNOWN_ASSOCIATION__&quot;,<br/>&quot;R105&quot;,<br/>&quot;is_value_for_gdc_property&quot;,<br/>&quot;Is_Value_For_GDC_Propert&quot;,<br/>&quot;s_Value_For_GDC_Property&quot;,<br/>&quot;Is_Value_For_GDC_Propertyx&quot;,<br/>&quot; Is_Value_For_GDC_Property &quot;,<br/>&quot;Is_Value_For_GDC_Property*&quot;}<br/>→ HTTP 400; names field, value, terminology<br/>UnknownAssociationException translated by SearchController"]
+  AMNC["{&quot;__EVS_UNKNOWN_ASSOCIATION__&quot;,<br/>&quot;R105&quot;,<br/>&quot;is_value_for_gdc_property&quot;,<br/>&quot;Is_Value_For_GDC_Propert&quot;,<br/>&quot;s_Value_For_GDC_Property&quot;,<br/>&quot;Is_Value_For_GDC_Propertyx&quot;,<br/>&quot; Is_Value_For_GDC_Property &quot;,<br/>&quot;Is_Value_For_GDC_Property*&quot;}<br/>→ HTTP 400; names field, value, terminology<br/>Lists valid association codes and names in code order<br/>UnknownAssociationException translated by SearchController"]
   AMNT["SearchControllerHasAssociationInputValidationTests<br/>testUnknownSelectorReturnsBadRequestWithFieldError<br/>✓ explicit · endpoint · 8 per node"]
   TP["body.target : String ∪ {null}<br/>Owner: HasRelationship, inherited by all four nodes<br/>Optional; omitted binds null<br/>Any String is in the approved target domain"]
   TSY["JSON target is String"]
@@ -113,3 +114,8 @@ flowchart LR
   FNC --> FNT
   class AQY,AQYC,AQYT,ASY,ASYC,ASYT,ABY,ABYC,ABYT,AMY,AMYC,AMYTU,AMYTH,TSY,TSYC,TSYT,TOY,TOYC,TOYT,TMY,TMYC,TMYT,FY,FYC,FYT happy;
   class AQN,AQNC,AQNT,ASN,ASNC,ASNT,ABN,ABNC,ABNT,AMN,AMNC,AMNT,TSN,TSNC,TSNT,FN,FNC,FNT unhappy;
+  AMNUC["R105 ∉ association catalog<br/>Unit metadata arrives A32 then A14<br/>UnknownAssociationException lists both pairs as A14 then A32"]
+  AMNUT["HasAssociationSelectorValidationUnitTest<br/>testSelectorFromOtherCatalogThrowsUnknownAssociationException<br/>✓ explicit · node unit · exact complete error message<br/>Verifies all choices and stable code ordering"]
+  AMN --> AMNUC
+  AMNUC --> AMNUT
+  class AMNUC,AMNUT unhappy;
