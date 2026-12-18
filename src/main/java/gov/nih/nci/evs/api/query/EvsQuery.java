@@ -10,7 +10,6 @@ import gov.nih.nci.evs.api.model.IncludeParam;
 import gov.nih.nci.evs.api.model.Terminology;
 import gov.nih.nci.evs.api.util.TerminologyUtils;
 import java.util.List;
-import java.util.Map;
 import org.opensearch.data.client.orhlc.NativeSearchQueryBuilder;
 import org.opensearch.data.core.OpenSearchOperations;
 import org.opensearch.index.query.QueryBuilder;
@@ -130,29 +129,14 @@ public abstract class EvsQuery {
   }
 
   /**
-   * Fails if this query names a role the searched terminology doesn't have. Leaves without a role
-   * have nothing to check; nodes that name a role check it, and nodes that hold other queries check
-   * their children.
+   * Let each selector-bearing node choose its catalog without controller subtype checks. The
+   * default leaves nodes without a selector-specific rule free of metadata dependencies.
    *
-   * @param terminology the terminology searched, for the error message, e.g. ncit 25.12e
-   * @param roleNameByCode the terminology's roles, each code with its name
-   * @throws UnknownRoleException if a role isn't one of the terminology's, by code or name
+   * @param metadata catalogs for the current searched terminology
+   * @throws Exception if metadata cannot be read or a selector is invalid
    */
-  public void checkRoles(final String terminology, final Map<String, String> roleNameByCode) {
-    // n/a: no role to check
-  }
-
-  /**
-   * Lets the controller validate any node without branching on its subtype. Nodes with an
-   * association selector override this hook; the default permits nodes without one.
-   *
-   * @param terminology the searched terminology's label for the error message
-   * @param associationNameByCode the terminology's association names by code
-   * @throws UnknownAssociationException if an association is unknown by both code and name
-   */
-  public void checkAssociations(
-      final String terminology, final Map<String, String> associationNameByCode) {
-    // n/a: no association to check
+  public void checkSelectors(final SelectorMetadata metadata) throws Exception {
+    // Nodes without selectors must not trigger metadata lookups.
   }
 
   /**
