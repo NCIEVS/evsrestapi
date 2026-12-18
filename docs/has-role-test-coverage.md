@@ -4,6 +4,16 @@ PR #531; code/test source revision `fec0c2a65c4e5cd6b081592588b42edaec58ae24`. S
 
 This PR owns **17 rejected endpoint + 20 valid behavior + 8 JSON cases = 45** of the four-node 172-case plan. The JSON count includes six shared whitespace cases and two HasRole field cases. Selector validation unit checks are outside that plan.
 
+## Composite validation compatibility
+
+The complete #531 diff removes the former `checkRoles` overrides from `And`, `Or`, and `Not`; it does not add recursive `validate` forwarding. This changes unknown-role handling inside composites from HTTP 400 to normal query execution. `And` can return an empty result, `Or` can retain its valid alternatives, and `Not` can broaden the match set. Direct HasRole metadata validation remains active. Composite selector validation is deferred to the logical-node work.
+
+And/Or request bodies use `children`; Not uses `child`. For example, `{"type":"And","children":[{"type":"HasRole","role":"Not_A_Role","target":"C12971"}]}` exercises this deferred validation. `queries` is not a supported And property.
+
+The old mixed coverage map is retired and no longer labels the deleted nested-role rejection tests as explicitly covered. These per-node diagrams cover direct HasRole requests only. The release notes separately require all four relationship keyword mappings and their backfill before deployment; the locally completed migration does not establish deployment readiness elsewhere.
+
+Blank role strings continue through the existing role-membership check and receive its available-role list. Blank association strings are rejected by NotBlank with a field message. Both are HTTP 400; standardizing those message formats is not part of this documentation correction.
+
 ## Scope and conventions
 
 Requests use the explicit singleton `{"ncit_25.12e"}`. Both selector forms occur in every behavior product, including nonmatching and omitted/null-target groups. The application selector domain is the searched terminology's exact role names/codes; NotNull applies before node metadata validation. Target strings are valid even if no concept matches; omission binds null and both states remain separate test choices. Valid inputs remain in BehaviorTests; rejected requests remain in InputValidationTests; JSON preservation remains at the mapper layer.
@@ -20,9 +30,13 @@ These findings came from read-only enumeration of the original NCIt 25.12e infer
 
 ## Verification and limits
 
-The preceding four-node run had 164 passed, 8 failed, 0 skipped across 172 cases. All 68 rejected requests and 14 JSON cases passed. Each node has two existing full-name behavior failures against the unchanged local index, which lacks the keyword fields assumed after the production remap. The latest exception-ownership update passed 47 focused checks. The include PR independently passed its four cases. This documentation update does not rerun application tests or modify data.
+Current #531 verification against the separately backfilled local NCIt index passes all **49 current checks**: 17 rejected requests, 20 valid behavior cases, two node JSON bindings, six shared JSON strings and four selector units. Compilation and Spotless pass. This includes the full-name cases that previously failed before the local mapping/backfill.
 
-The result oracle checks the exact declared total and ordered page for NCIt 25.12e, not every page. Source/provenance and expected code lists are recorded in [relationship-ncit.md](../src/test/resources/query-expectations/relationship-ncit.md). Schema/parser defaults, licensed fixtures and composites are outside these node diagrams.
+The three original develop-mcp nested-role rejection tests were also replayed from temporary sources/output outside the project tree. All three failed their expected-400 assertions with actual HTTP 200: `testHasRoleWithUnknownRoleInAndReturnsBadRequest`, `testHasRoleWithUnknownRoleInOrReturnsBadRequest`, and `testHasRoleWithUnknownRoleInNotReturnsBadRequest`. These are confirmed compatibility regressions under the explicitly deferred composite selector validation; they are not credited as passing coverage or silently included in the 49 current checks. No composite forwarding or production Java change is added by this documentation correction.
+
+The earlier full four-node 172-case run had 164 passed and eight full-name failures on the then-unmigrated local index. That is historical evidence, not the current HasRole result. Tests never prepare or migrate the index; the separate operator migration does not establish readiness of other environments.
+
+The result oracle checks the exact declared total and ordered page for NCIt 25.12e, not every page. Source/provenance and expected code lists are recorded in [relationship-ncit.md](../src/test/resources/query-expectations/relationship-ncit.md). Generic parser limits, licensed fixtures and composite behavior are outside the direct-node diagrams.
 
 ## Rejected requests: exact evidence
 
@@ -222,7 +236,7 @@ flowchart LR
   HROP["Expected UNRESTRICTED_PAGE<br/>Dependent oracle, not another independent input<br/>Exact total + ordered codes + version; fixed page tuple"]
   HROT["SearchControllerHasRoleBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ explicit · endpoint · 4 parameterized cases"]
   HRX["Same-entry exclusion: covered by existing matching cases<br/>R105 × C36873 asserts total 308<br/>C128289 (Vulvar Nevus): R105 → C12922; R139 → C36873<br/>No R105 → C36873 on that concept<br/>Separate-entry matching would add 92 false matches<br/>The zero-result cases alone do not expose this mistake"]
-  L["All 20 selected combinations are present; no sampling.<br/>The matching/nonmatching/optional unions partition the target choices.<br/>Omitted and explicit null remain distinct.<br/>Include, paging/defaults and JSON stay separate.<br/>Prior execution: 18 passed; 2 full-name cases failed locally.<br/>Same-entry findings are source-backed; no mutation tests were executed."]
+  L["All 20 selected combinations are present; no sampling.<br/>The matching/nonmatching/optional unions partition the target choices.<br/>Omitted and explicit null remain distinct.<br/>Include, paging/defaults and JSON stay separate.<br/>Current direct behavior execution: all 20 passed after the separate local backfill.<br/>Same-entry findings are source-backed; no mutation tests were executed."]
   E --> HR
   HR --> HRS
   HRS --> HRM
