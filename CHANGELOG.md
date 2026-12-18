@@ -18,6 +18,17 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   match an association code or name in the searched terminology's metadata; unknown-selector
   errors list the valid codes and names. Nonmatching target strings remain valid and return
   HTTP 200 with empty results. This behavior change affects API clients, including MCP integrations.
+- Relationship target names now match complete, case-sensitive preferred names. **Before
+  deployment**, add and backfill `relatedName.keyword` in `roles`, `inverseRoles`, `associations`,
+  and `inverseAssociations` for every affected concept index, following
+  [the mapping/backfill procedure](OPENSEARCH.md#exact-relationship-target-names). Without this
+  migration, valid full-name targets silently return HTTP 200 with empty results; code targets
+  continue to work.
+- The selector-validation refactor removes recursive `checkRoles` forwarding from `And`, `Or`,
+  and `Not`. Unknown roles nested inside these operators no longer produce HTTP 400 and instead
+  execute under normal composite semantics: `And` can return no matches, `Or` can return its other
+  matches, and `Not` can broaden results. Composite selector validation is deferred to the logical
+  node work; direct `HasRole` requests still reject unknown role names/codes.
 
 ## [2.5.0.RELEASE] - 2026-08-28
 ### Changed
