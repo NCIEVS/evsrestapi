@@ -27,7 +27,7 @@ class HasInverseAssociationSelectorValidationUnitTest {
     final SelectorMetadata metadata = mock(SelectorMetadata.class);
     when(metadata.fetchAssociations()).thenReturn(Map.of("A32", "Is_Value_For_GDC_Property"));
 
-    new HasInverseAssociation(selector).checkSelectors(metadata);
+    new HasInverseAssociation(selector).validate(metadata);
 
     verify(metadata).fetchAssociations();
     verify(metadata, never()).fetchRoles();
@@ -40,7 +40,7 @@ class HasInverseAssociationSelectorValidationUnitTest {
     when(metadata.fetchAssociations()).thenReturn(Map.of("A32", "Is_Value_For_GDC_Property"));
     when(metadata.fetchRoles()).thenReturn(Map.of("R105", "Disease_Has_Abnormal_Cell"));
 
-    assertThatThrownBy(() -> new HasInverseAssociation("R105").checkSelectors(metadata))
+    assertThatThrownBy(() -> new HasInverseAssociation("R105").validate(metadata))
         .isInstanceOf(UnknownAssociationException.class)
         .hasMessageContaining("R105")
         .hasMessageContaining("ncit 25.12e");

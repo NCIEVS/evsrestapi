@@ -74,7 +74,7 @@ public final class HasInverseAssociation extends HasRelationship {
    * selector catalog and reject the same unknown values.
    */
   @Override
-  public void checkSelectors(final SelectorMetadata metadata) throws Exception {
+  public void validate(final SelectorMetadata metadata) throws Exception {
     final Map<String, String> associationNameByCode = metadata.fetchAssociations();
 
     final boolean isKnownAssociation =
