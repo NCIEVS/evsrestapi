@@ -86,7 +86,7 @@ public final class HasInverseAssociation extends HasRelationship {
         associationNameByCode.containsKey(getAssociation())
             || associationNameByCode.containsValue(getAssociation());
     if (!isKnownAssociation) {
-      throw new UnknownAssociationException(
+      throw new InvalidAssociationSelectorException(
           getAssociation(), terminology.getTerminology() + " " + terminology.getVersion());
     }
   }

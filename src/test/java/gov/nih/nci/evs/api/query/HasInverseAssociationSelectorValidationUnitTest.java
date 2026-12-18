@@ -43,7 +43,7 @@ class HasInverseAssociationSelectorValidationUnitTest {
   }
 
   @Test
-  void testSelectorFromOtherCatalogThrowsUnknownAssociationException() throws Exception {
+  void testSelectorFromOtherCatalogThrowsInvalidAssociationSelectorException() throws Exception {
     when(osQueryService.getAssociations(eq(terminology), any(IncludeParam.class)))
         .thenReturn(List.of(getMetadataConcept("A32", "Is_Value_For_GDC_Property")));
     when(osQueryService.getRoles(eq(terminology), any(IncludeParam.class)))
@@ -51,7 +51,7 @@ class HasInverseAssociationSelectorValidationUnitTest {
 
     assertThatThrownBy(
             () -> new HasInverseAssociation("R105").validate(terminology, osQueryService))
-        .isInstanceOf(UnknownAssociationException.class)
+        .isInstanceOf(InvalidAssociationSelectorException.class)
         .hasMessageContaining("R105")
         .hasMessageContaining("ncit 25.12e");
     verify(osQueryService).getAssociations(eq(terminology), any(IncludeParam.class));
