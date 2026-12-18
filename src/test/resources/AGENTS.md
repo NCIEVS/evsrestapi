@@ -29,3 +29,9 @@ model, and utility tests.
 - Keep fixture names descriptive and aligned with the test class or behavior using them.
 - Do not add real credentials or local machine paths.
 - Prefer updating existing fixture families over introducing new one-off directories.
+
+## Reviewed relationship query fixtures
+
+- query-expectations/ records provenance and data prerequisites for fixed NCIt pages.
+- Expected values stay literal beside their consuming tests. Do not refresh them from endpoint
+  responses or alter vocabulary to satisfy a test.

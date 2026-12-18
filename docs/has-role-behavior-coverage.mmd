@@ -1,0 +1,34 @@
+%% Scoped to PR #531: HasRole; no tests or domains changed.
+%% Skills: elijahsimkin/claude-skills main c1a76c336048c576deb22de4c7c8dcb663956f15
+%% Application: dea0d472ddd98548ebc9b039745fa1f40b8f98de; approved scope and cases unchanged.
+%%{init: {'theme':'neutral','flowchart':{'htmlLabels':true,'nodeSpacing':24,'rankSpacing':40},'themeVariables':{'fontSize':'15px'}}}%%
+flowchart LR
+  classDef happy fill:#E1F5EE,stroke:#0F6E56,color:#085041;
+  classDef unhappy fill:#FAECE7,stroke:#993C1D,color:#712B13;
+  E["SearchController.search<br/>POST /api/v1/concept/{terminology}/search<br/>HasRole · PR #531 · 20 valid-query cases<br/>Complete approved selector × target product"]
+  HR["HasRole · PR #531<br/>roles selector; forward relationship list<br/>Inputs: terminology, role, target<br/>Selected product: 1 × 2 × 10 = 20"]
+  HRS["Selected role domain<br/>{&quot;R105&quot;,<br/>&quot;Disease_Has_Abnormal_Cell&quot;}<br/>Both forms cross every target choice"]
+  HRM["Exact code/full-name targets<br/>{&quot;C36873&quot;,<br/>&quot;Melanoma Cell&quot;}<br/>4 cases after crossing both selector forms"]
+  HRMP["Expected MATCHING_PAGE<br/>Dependent oracle, not another independent input<br/>Exact total + ordered codes + version; fixed page tuple"]
+  HRMT["SearchControllerHasRoleBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ explicit · endpoint · 4 parameterized cases"]
+  HRZ["Valid nonmatching target strings<br/>{&quot;melanoma cell&quot;,<br/>&quot;melanoma&quot;,<br/>&quot; Melanoma Cell &quot;,<br/>&quot;__EVS_UNKNOWN_TARGET__&quot;,<br/>&quot;&quot;,<br/>&quot; &quot;}<br/>12 cases after crossing both selector forms"]
+  HRZP["Expected EMPTY_PAGE<br/>Dependent oracle, not another independent input<br/>Exact total + ordered codes + version; fixed page tuple"]
+  HRZT["SearchControllerHasRoleBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ explicit · endpoint · 12 parameterized cases"]
+  HRO["Optional target states<br/>{omitted, explicit null}<br/>4 cases after crossing both selector forms"]
+  HROP["Expected UNRESTRICTED_PAGE<br/>Dependent oracle, not another independent input<br/>Exact total + ordered codes + version; fixed page tuple"]
+  HROT["SearchControllerHasRoleBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ explicit · endpoint · 4 parameterized cases"]
+  HRX["Same-entry exclusion: covered by existing matching cases<br/>R105 × C36873 asserts total 308<br/>C128289 (Vulvar Nevus): R105 → C12922; R139 → C36873<br/>No R105 → C36873 on that concept<br/>Separate-entry matching would add 92 false matches<br/>The zero-result cases alone do not expose this mistake"]
+  L["All 20 selected combinations are present; no sampling.<br/>The matching/nonmatching/optional unions partition the target choices.<br/>Omitted and explicit null remain distinct.<br/>Include, paging/defaults and JSON stay separate.<br/>Current direct behavior execution: all 20 passed after the separate local backfill.<br/>Same-entry findings are source-backed; no mutation tests were executed."]
+  E --> HR
+  HR --> HRS
+  HRS --> HRM
+  HRM --> HRMP
+  HRMP --> HRMT
+  HRS --> HRZ
+  HRZ --> HRZP
+  HRZP --> HRZT
+  HRS --> HRO
+  HRO --> HROP
+  HROP --> HROT
+  HRMT --> HRX
+  class HRM,HRMP,HRMT,HRZ,HRZP,HRZT,HRO,HROP,HROT,HRX happy;

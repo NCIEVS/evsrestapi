@@ -1,6 +1,9 @@
 package gov.nih.nci.evs.api.query;
 
-import jakarta.validation.constraints.NotNull;
+import gov.nih.nci.evs.api.model.IncludeParam;
+import gov.nih.nci.evs.api.model.Terminology;
+import gov.nih.nci.evs.api.service.OpensearchQueryService;
+import jakarta.validation.constraints.NotBlank;
 import java.util.Map;
 
 /**
@@ -42,7 +45,7 @@ public final class HasRole extends HasRelationship {
    *
    * @return the role name or code
    */
-  @NotNull
+  @NotBlank
   public String getRole() {
     return getRelationshipType();
   }
@@ -58,11 +61,16 @@ public final class HasRole extends HasRelationship {
 
   /* see superclass */
   @Override
-  public void checkRoles(final String terminology, final Map<String, String> roleNameByCode) {
+  public void validate(final Terminology terminology, final OpensearchQueryService osQueryService)
+      throws Exception {
+    final Map<String, String> roleNameByCode =
+        getNamesByCode(osQueryService.getRoles(terminology, new IncludeParam("minimal")));
+
     final boolean isKnownRole =
         roleNameByCode.containsKey(getRole()) || roleNameByCode.containsValue(getRole());
     if (!isKnownRole) {
-      throw new UnknownRoleException(getRole(), terminology, roleNameByCode);
+      throw new UnknownRoleException(
+          getRole(), terminology.getTerminology() + " " + terminology.getVersion(), roleNameByCode);
     }
   }
 

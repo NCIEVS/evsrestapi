@@ -10,7 +10,9 @@ import java.util.List;
 import org.springframework.data.annotation.Transient;
 import org.springframework.data.elasticsearch.annotations.Field;
 import org.springframework.data.elasticsearch.annotations.FieldType;
+import org.springframework.data.elasticsearch.annotations.InnerField;
 import org.springframework.data.elasticsearch.annotations.Mapping;
+import org.springframework.data.elasticsearch.annotations.MultiField;
 
 /** Represents a connection between two concepts. */
 @Schema(description = "Represents a connection between two concepts")
@@ -29,8 +31,14 @@ public class Relationship extends BaseModel implements Comparable<Relationship> 
   @Field(type = FieldType.Keyword)
   private String relatedCode;
 
-  /** The related name. */
-  @Field(type = FieldType.Text)
+  /**
+   * Relationship targets need the whole, case-sensitive preferred name, which text analysis splits
+   * and lowercases. A keyword subfield provides that identity match while retaining the existing
+   * text mapping, whose field type cannot be changed in place.
+   */
+  @MultiField(
+      mainField = @Field(type = FieldType.Text),
+      otherFields = @InnerField(suffix = "keyword", type = FieldType.Keyword))
   private String relatedName;
 
   /** The source. */
