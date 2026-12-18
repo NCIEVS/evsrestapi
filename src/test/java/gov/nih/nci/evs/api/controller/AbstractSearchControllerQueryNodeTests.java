@@ -17,7 +17,10 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-/** Direct endpoint requests and fixed response assertions shared by query-node suites. */
+/**
+ * Keep requests free of metadata lookups and data preparation so tests exercise normal endpoint
+ * validation and search.
+ */
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @Execution(ExecutionMode.SAME_THREAD)
 @AutoConfigureMockMvc(print = MockMvcPrint.NONE)
@@ -62,7 +65,10 @@ abstract class AbstractSearchControllerQueryNodeTests extends AbstractSearchCont
     return ThreadLocalMapper.get().readTree(content);
   }
 
-  /** Compares only reviewed literal answers; it never derives matches from source records. */
+  /**
+   * Use source-reviewed literal pages as an independent oracle; deriving expectations from the
+   * response would allow an incorrect match set to validate itself.
+   */
   protected void verifyExpectedPage(final JsonNode result, final ExpectedPage page) {
     assertThat(result.path("total").isIntegralNumber()).isTrue();
     assertThat(result.path("total").asLong()).isEqualTo(page.total());
