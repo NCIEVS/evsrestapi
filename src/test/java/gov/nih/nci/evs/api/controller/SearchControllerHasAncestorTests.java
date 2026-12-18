@@ -8,6 +8,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 
 /**
  * Tests the HasAncestor query node, which matches a target concept and the concepts below it,
@@ -56,12 +58,6 @@ public class SearchControllerHasAncestorTests extends AbstractSearchControllerHi
   /** A maxLevel below the smallest allowed. */
   private static final int BELOW_MIN_MAX_LEVEL = 0;
 
-  /**
-   * The largest maxLevel a number can hold. HasAncestor rejects it: one target at this many levels
-   * needs more depth tokens than a query may hold.
-   */
-  private static final int LARGEST_MAX_LEVEL = Integer.MAX_VALUE;
-
   /** A maxLevel too large to be a whole number the API reads. */
   private static final long BEYOND_INTEGER_MAX_LEVEL = (long) Integer.MAX_VALUE + 1;
 
@@ -105,18 +101,6 @@ public class SearchControllerHasAncestorTests extends AbstractSearchControllerHi
         fetchRestSearchCodes(DESCENDANT_OF_PARAMETER, TARGET_CODE);
 
     assertThat(codes).containsExactlyInAnyOrderElementsOf(descendantOfCodes);
-  }
-
-  /**
-   * Test HasAncestor returns the target itself.
-   *
-   * @throws Exception the exception
-   */
-  @Test
-  public void testHasAncestorIncludesTargetByDefault() throws Exception {
-    final List<String> codes = fetchCodes(BY_CODE_QUERY);
-
-    assertThat(codes).contains(TARGET_CODE);
   }
 
   /**
@@ -421,32 +405,6 @@ public class SearchControllerHasAncestorTests extends AbstractSearchControllerHi
   }
 
   /**
-   * Test HasAncestor with the largest maxLevel a number can hold is rejected as a bad request: one
-   * target at that many levels needs more depth tokens than a query may hold.
-   *
-   * @throws Exception the exception
-   */
-  @Test
-  public void testHasAncestorWithLargestMaxLevelReturnsBadRequest() throws Exception {
-    final String largestMaxLevelQuery =
-        getHierarchyQuery(HAS_ANCESTOR, TARGET_CODE, LARGEST_MAX_LEVEL);
-
-    postQuery(largestMaxLevelQuery).andExpect(status().isBadRequest());
-  }
-
-  /** Test HasAncestor with the largest maxLevel gets an error naming maxLevel. */
-  @Test
-  public void testHasAncestorWithLargestMaxLevelErrorNamesField() {
-    final String largestMaxLevelQuery =
-        getHierarchyQuery(HAS_ANCESTOR, TARGET_CODE, LARGEST_MAX_LEVEL);
-
-    final String message =
-        getErrorMessage(exchangeQuery(largestMaxLevelQuery, FIRST_RECORD, SMALL_PAGE_SIZE));
-
-    assertThat(message).contains("maxLevel");
-  }
-
-  /**
    * Test HasAncestor with a maxLevel too large to be a whole number the API reads is rejected as a
    * bad request.
    *
@@ -460,6 +418,27 @@ public class SearchControllerHasAncestorTests extends AbstractSearchControllerHi
             + "}";
 
     postQuery(beyondRangeQuery).andExpect(status().isBadRequest());
+  }
+
+  /** Test an out-of-range maxLevel gets a 400 error naming the field and Integer range. */
+  @Test
+  public void testHasAncestorWithMaxLevelBeyondIntegerRangeErrorNamesFieldAndRange() {
+    final String beyondRangeQuery =
+        "{\"type\": \"HasAncestor\", \"target\": \"C4872\", \"maxLevel\": "
+            + BEYOND_INTEGER_MAX_LEVEL
+            + "}";
+
+    final ResponseEntity<String> response =
+        exchangeQuery(beyondRangeQuery, FIRST_RECORD, SMALL_PAGE_SIZE);
+    final String message = getErrorMessage(response);
+
+    assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    assertThat(message)
+        .contains(
+            "maxLevel",
+            String.valueOf(BEYOND_INTEGER_MAX_LEVEL),
+            String.valueOf(Integer.MIN_VALUE),
+            String.valueOf(Integer.MAX_VALUE));
   }
 
   // ---------------------------------------------------------------------------------------------

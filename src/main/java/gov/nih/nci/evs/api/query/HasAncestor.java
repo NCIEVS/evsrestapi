@@ -1,6 +1,7 @@
 package gov.nih.nci.evs.api.query;
 
 import gov.nih.nci.evs.api.model.Terminology;
+import gov.nih.nci.evs.api.service.HierarchyDepthProvider;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -88,19 +89,6 @@ public class HasAncestor extends HasHierarchyRelative {
    * @return the tokens
    */
   static List<String> getDepthTokens(final Collection<String> targetCodes, final int maxLevel) {
-    final long tokenCount = (long) targetCodes.size() * maxLevel;
-    final boolean hasTooManyTokens = tokenCount > MatchAnyOf.MAX_VALUES;
-    if (hasTooManyTokens) {
-      throw new QueryTooBroadException(
-          "Too many targets for maxLevel "
-              + maxLevel
-              + ": "
-              + targetCodes.size()
-              + " targets gives more than "
-              + MatchAnyOf.MAX_VALUES
-              + " depth tokens");
-    }
-
     final List<String> tokens = new ArrayList<>();
     for (final String code : targetCodes) {
       tokens.addAll(getTargetDepthTokens(code, maxLevel));
@@ -143,7 +131,11 @@ public class HasAncestor extends HasHierarchyRelative {
           .fetchOpenSearchQuery(operations, List.of(terminology));
     }
 
-    return new MatchAnyOf(ANCESTOR_DEPTHS_FIELD, getDepthTokens(targetCodes, getMaxLevel()))
+    final int maxLevel =
+        HierarchyDepthProvider.fetchClampedMaxLevel(
+            operations, terminology.getIndexName(), getMaxLevel());
+
+    return new MatchAnyOf(ANCESTOR_DEPTHS_FIELD, getDepthTokens(targetCodes, maxLevel))
         .fetchOpenSearchQuery(operations, List.of(terminology));
   }
 }

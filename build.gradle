@@ -214,7 +214,10 @@ def selfContainedTestPatterns = [
   'gov.nih.nci.evs.api.service.BaseLoaderServiceTest',
   'gov.nih.nci.evs.api.service.CaptchaServiceTest',
   'gov.nih.nci.evs.api.service.HierarchyUtilsTest',
+  'gov.nih.nci.evs.api.service.HierarchyDepthCacheTest',
   'gov.nih.nci.evs.api.service.OpenSearchServiceImplTest',
+  'gov.nih.nci.evs.api.service.OpenSearchLimitReasonTest',
+  'gov.nih.nci.evs.api.query.QueryConstructionDoesNotRejectOrTruncateValuesTest',
   'gov.nih.nci.evs.api.service.OpensearchOperationsServiceImplTest',
   'gov.nih.nci.evs.api.service.OpensearchQueryCacheServiceTest'
 ]

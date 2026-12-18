@@ -187,7 +187,7 @@ classDiagram
 | `HasSynonym` | Matches concepts with a synonym whose name, and optionally source, term type, and sub-source, match on the same synonym entry. Searches the remodeled `synonyms` list. The name is compared to the synonym's `normName`, after normalizing it the same way (`ConceptUtils.normalize`), so matching ignores case and punctuation; the other fields are compared exactly. Combine nodes with the concept-level `And`/`Or`/`Not`; OR or NOT between fields of one synonym isn't supported yet. |
 | `QualifierCondition` | A condition on one property entry's qualifiers, checked inside `HasProperty`'s nested query on that entry. `AllQualifiers`, `AnyQualifiers`, and `NoQualifiers` combine conditions (`bool` `must`, `should`, `must_not`). They're separate from the concept-level `And`/`Or`/`Not`, which combine sets of concepts and so can't keep qualifiers on one entry; the Javadoc explains the choice and the generic alternative. |
 | `PropertyQualifier` | The leaf `QualifierCondition`: a qualifier a `HasProperty` property must have, a type name or code, optionally with a value, compared exactly on one qualifier entry of that same property. Built into the property's nested query, not run as a separate search, because a separate search can only say which concepts have the qualifier, not which property it's on. Remodeled qualifiers (a synonym's source, a definition's source, map fields) aren't property qualifiers. |
-| `MatchAnyOf` | The package-private leaf nodes are built from: a field equal to any of a set of values, as one `terms` query (case sensitive, whole value). Rejects more than 65,536 values, OpenSearch's default limit. |
+| `MatchAnyOf` | The package-private leaf nodes are built from: a field equal to any of a set of values, as one `terms` query (case sensitive, whole value). OpenSearch enforces the index's configured terms limit. |
 | `NameOrCodeMatch` | Package-private. A name field or a code field equal to any of a set of names or codes: two `MatchAnyOf`s, either one enough. Used for a relationship's type and target, a property's or qualifier's type, and the hierarchy targets. |
 | `HasHierarchyRelative` | Base type for hierarchy nodes. The targets are the concepts whose name or code is `target`. When the concept's own fields can't answer the query yet, it looks up the target codes first (`fetchTargetCodes`), then, for each terminology version, matches the targets' relatives only in that terminology's index (see [Hierarchy queries](#hierarchy-queries)). Handles `maxLevel` (shortest distance, at least 1). Subclasses implement `fetchRelativesQuery`. A target that matches no concept matches nothing. |
 | `HasAncestor` | Matches concepts below the targets, optionally within `maxLevel` levels, and the targets themselves. `ancestors` holds codes only, so it always looks up the target codes first. It then matches with one query on `ancestors` (or `ancestorDepths` with `maxLevel`). Convenience constructors take a code. |
@@ -401,9 +401,16 @@ terminology's index), and `InSubset` (which reads each terminology's
 `subsetMember` metadata). So the same tree can run against any terminologies, and a node can run a
 child against different ones.
 
-**Limit:** one `terms` query accepts at most 65,536 codes (OpenSearch's default
-`index.max_terms_count`). A hierarchy lookup finding more targets or relatives than that fails,
-instead of cutting the codes short and silently returning wrong results.
+**Limit:** OpenSearch enforces each target index's `index.max_terms_count` setting when it
+executes a `terms` query. The search service translates a terms-limit rejection into
+`QueryTooBroadException`, which the query endpoint returns as HTTP 400 with guidance naming request fields, without backend host or index details.
+Query building and hierarchy expansion do not impose a separate terms-count cap or truncate codes.
+GET `descendantOf` and POST `HasAncestor` clamp `maxLevel` to the maximum distance already stored
+in `ancestorDepths` before allocating tokens. A shared Spring singleton caches the aggregation result
+by concrete index UUID; each lookup resolves the current UUID so replacing an index refreshes the
+bound. Index contents must remain stable while serving searches; mutating an existing index's
+hierarchy in place requires restarting the API to clear the cache. No mapping changes or reload
+are required. Failed or incomplete aggregations are not cached and do not generate depth tokens.
 
 **Reindex:** `roles`, `inverseRoles`, `associations`, and `inverseAssociations` are nested.
 Concept indexes loaded before that mapping need a reindex for `HasRole`, `HasInverseRole`,

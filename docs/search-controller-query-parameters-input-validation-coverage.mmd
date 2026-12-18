@@ -1,0 +1,228 @@
+%% Current shared POST parameter validation; source snapshot c18521b5 (PR #528).
+%% Skill: claude-skills/main c1a76c3. Green/red = expected outcome, not coverage.
+%% Endpoint statuses assume all other inputs valid. Guard-only evidence is labeled.
+%% No node matching/composition coverage and no incidental parser-resource defaults.
+%% QP = SearchControllerQueryParameterTests; PG = SearchControllerQueryPagingTests;
+%% QL = SearchControllerQueryLimitsTests. All test leaves refer to endpoint tests.
+%% Owners: SearchController.search/getQuerySearchCriteria; SearchCriteriaWithoutTerminology;
+%% IncludeParam; EvsQuery.checkDepth; TerminologyUtils. See README.md.
+flowchart LR
+  E["SearchController.search<br/>POST /api/v1/concept/{terminology}/search<br/>Shared parameters and request envelope"]
+  T["terminology : String<br/>Required indexed terminology name or version"]
+  E --> T
+  TY["Terminology resolves"]
+  T --> TY
+  T1["ncit → 200"]
+  TY --> T1
+  T1T["✓ explicit · endpoint<br/>QP.testTerminologyByNameReturnsOk"]
+  T1 --> T1T
+  T2["ncit_25.12e → 200"]
+  TY --> T2
+  T2T["✓ explicit · endpoint<br/>QP.testTerminologyByNameAndVersionReturnsOk"]
+  T2 --> T2T
+  TN["Terminology missing or unresolved"]
+  T --> TN
+  T3["Missing path segment → 405"]
+  TN --> T3
+  T3T["✓ explicit · endpoint<br/>QP.testWithoutTerminologyReturnsMethodNotAllowed"]
+  T3 --> T3T
+  T4["Whitespace path → 404"]
+  TN --> T4
+  T4T["✓ explicit · endpoint<br/>QP.testBlankTerminologyReturnsNotFound"]
+  T4 --> T4T
+  T5["notaterminology → 404"]
+  TN --> T5
+  T5T["✓ explicit · endpoint<br/>QP.testUnknownTerminologyReturnsNotFound"]
+  T5 --> T5T
+  F["fromRecord : Integer<br/>Optional; default 0; fromRecord ≥ MIN_FROM_RECORD (0)<br/>Also subject to result window"]
+  E --> F
+  FY["fromRecord ≥ 0"]
+  F --> FY
+  F0["Omitted → 200 (default 0 in source)"]
+  FY --> F0
+  F0T["✓ explicit · endpoint<br/>PG.testWithoutFromRecordReturnsOk"]
+  F0 --> F0T
+  F1["0 → 200; at minimum"]
+  FY --> F1
+  F1T["✓ explicit · endpoint<br/>PG.testFromRecordAtMinimumReturnsOk"]
+  F1 --> F1T
+  F2["20 → 200; ordinary value"]
+  FY --> F2
+  F2T["✓ explicit · endpoint<br/>PG.testFromRecordAboveMinimumReturnsOk"]
+  F2 --> F2T
+  FN["fromRecord &lt; 0"]
+  F --> FN
+  F3["-1 → 400"]
+  FN --> F3
+  F3T["✓ explicit · endpoint<br/>PG.testNegativeFromRecordReturnsBadRequest"]
+  F3 --> F3T
+  P["pageSize : Integer<br/>Optional; default 10<br/>MIN_PAGE_SIZE (1) ≤ pageSize ≤ MAX_PAGE_SIZE (1000)"]
+  E --> P
+  PY["1 ≤ pageSize ≤ 1000"]
+  P --> PY
+  P0["Omitted → 200 (default 10 in source)"]
+  PY --> P0
+  P0T["✓ explicit · endpoint<br/>PG.testWithoutPageSizeReturnsOk"]
+  P0 --> P0T
+  P1["1 → 200; at minimum"]
+  PY --> P1
+  P1T["✓ explicit · endpoint<br/>PG.testPageSizeAtMinimumReturnsOk"]
+  P1 --> P1T
+  P2["50 → 200; inside range"]
+  PY --> P2
+  P2T["✓ explicit · endpoint<br/>PG.testPageSizeBetweenMinimumAndMaximumReturnsOk"]
+  P2 --> P2T
+  P3["1000 → 200; at maximum"]
+  PY --> P3
+  P3T["✓ explicit · endpoint<br/>PG.testPageSizeAtMaximumReturnsOk"]
+  P3 --> P3T
+  PN["pageSize &lt; 1"]
+  P --> PN
+  P4["0 → 400; error names pageSize"]
+  PN --> P4
+  P4T["✓ explicit · endpoint<br/>PG.testPageSizeBelowMinimumReturnsBadRequest<br/>QL.testPageSizeOutOfRangeErrorNamesParameter"]
+  P4 --> P4T
+  PX["pageSize &gt; 1000"]
+  P --> PX
+  P5["1001 → 400"]
+  PX --> P5
+  P5T["✓ explicit · endpoint<br/>PG.testPageSizeAboveMaximumReturnsBadRequest"]
+  P5 --> P5T
+  W["fromRecord + pageSize : long sum<br/>Sum ≤ MAX_RESULT_WINDOW (300000)<br/>After defaults; addition uses long to avoid overflow"]
+  E --> W
+  WY["Sum ≤ 300000"]
+  W --> WY
+  W1["1000 + 10 = 1010 → 200"]
+  WY --> W1
+  W1T["✓ explicit · endpoint<br/>QL.testPageEndingWithinResultWindowReturnsOk"]
+  W1 --> W1T
+  W2["299990 + 10 = 300000 → 200"]
+  WY --> W2
+  W2T["✓ explicit · endpoint<br/>QL.testPageEndingAtResultWindowReturnsOk"]
+  W2 --> W2T
+  WN["Sum &gt; 300000"]
+  W --> WN
+  W3["299991 + 10 = 300001 → 400<br/>Error names limit 300000"]
+  WN --> W3
+  W3T["✓ explicit · endpoint<br/>QL.testPageEndingPastResultWindowReturnsBadRequest<br/>QL.testPageEndingPastResultWindowErrorNamesLimit"]
+  W3 --> W3T
+  L["X-EVSRESTAPI-License-Key : String<br/>Required for licensed terminology; optional otherwise"]
+  E --> L
+  LY["Required license supplied, or terminology unlicensed"]
+  L --> LY
+  L1["mdr + configured UI license → 200"]
+  LY --> L1
+  L1T["✓ explicit · endpoint<br/>QP.testLicensedTerminologyWithLicenseKeyReturnsOk"]
+  L1 --> L1T
+  L2["ncit + omitted key → 200"]
+  LY --> L2
+  L2T["✓ explicit · endpoint<br/>QP.testUnlicensedTerminologyWithoutLicenseKeyReturnsOk"]
+  L2 --> L2T
+  L3["ncit + configured key → 200"]
+  LY --> L3
+  L3T["✓ explicit · endpoint<br/>QP.testUnlicensedTerminologyWithLicenseKeyReturnsOk"]
+  L3 --> L3T
+  LN["Licensed terminology without required key"]
+  L --> LN
+  L4["mdr + omitted key → 403<br/>Error names license header"]
+  LN --> L4
+  L4T["✓ explicit · endpoint<br/>QP.testLicensedTerminologyWithoutLicenseKeyReturnsForbidden<br/>QP.testLicensedTerminologyWithoutLicenseKeyErrorNamesHeader"]
+  L4 --> L4T
+  LP["pageSize for licensed terminology : Integer<br/>pageSize ≤ MAX_LICENSED_PAGE_SIZE (10)<br/>POST has no SearchCriteria.term exemption; valid license assumed"]
+  E --> LP
+  LPY["1 ≤ pageSize ≤ 10"]
+  LP --> LPY
+  LP1["mdr, size 1 → 200; global minimum"]
+  LPY --> LP1
+  LP1T["planned · no test · endpoint<br/>QP.testLicensedTerminologyPageSizeAtMinimumReturnsOk"]
+  LP1 --> LP1T
+  LP2["mdr, size 5 → 200; inside range"]
+  LPY --> LP2
+  LP2T["✓ explicit · endpoint<br/>QP.testLicensedTerminologyPageSizeBelowLimitReturnsOk"]
+  LP2 --> LP2T
+  LP3["mdr, size 10 → 200; licensed maximum"]
+  LPY --> LP3
+  LP3T["✓ explicit · endpoint<br/>QP.testLicensedTerminologyPageSizeAtLimitReturnsOk"]
+  LP3 --> LP3T
+  LPN["pageSize &gt; 10"]
+  LP --> LPN
+  LP4["mdr, size 11 → 400<br/>Error names limit 10"]
+  LPN --> LP4
+  LP4T["✓ explicit · endpoint<br/>QP.testLicensedTerminologyPageSizeOverLimitReturnsBadRequest<br/>QP.testLicensedTerminologyPageSizeOverLimitErrorNamesLimit"]
+  LP4 --> LP4T
+  I["include : String<br/>Optional; default minimal<br/>Comma-separated, trimmed, case-sensitive tokens<br/>Allowed = {minimal, summary, full, *, synonyms, definitions, properties, children, descendants, ancestors, parents, associations, inverseAssociations, roles, logicalDefinition, inverseRoles, maps, highlights, disjointWith, paths, extensions, history, subsetLink, mapsetLink}"]
+  E --> I
+  IY["Every parsed token ∈ allowed set"]
+  I --> IY
+  I1["Omitted → 200 (minimal in source)"]
+  IY --> I1
+  I1T["✓ explicit · endpoint<br/>PG.testWithoutFromRecordReturnsOk"]
+  I1 --> I1T
+  I2["minimal → 200"]
+  IY --> I2
+  I2T["✓ explicit · endpoint<br/>QP.testEveryNodeTypeWithEveryFieldReturnsOk (all registered samples)"]
+  I2 --> I2T
+  I3["Each remaining allowed token, and synonyms,definitions<br/>Pass IncludeParam guard; endpoint acceptance untested"]
+  IY --> I3
+  I3T["planned · no test · endpoint<br/>QP.testRecognizedIncludeValuesReturnOk"]
+  I3 --> I3T
+  IN["A parsed token ∉ allowed set"]
+  I --> IN
+  I4["bogus / MINIMAL / empty / whitespace → 400<br/>IncludeParam error: Invalid includes value"]
+  IN --> I4
+  I4T["planned · no test · endpoint<br/>QP.testInvalidIncludeReturnsBadRequest"]
+  I4 --> I4T
+  H["Content-Type / Accept : media types<br/>Mapping consumes and produces application/json"]
+  E --> H
+  HY["Compatible JSON request and response"]
+  H --> HY
+  H1["Content-Type application/json; Accept omitted → 200"]
+  HY --> H1
+  H1T["✓ explicit · endpoint<br/>QP.testTerminologyByNameReturnsOk"]
+  H1 --> H1T
+  HN["Incompatible request or response media type"]
+  H --> HN
+  H2["Content-Type text/plain → expected 415 (MVC mapping)<br/>Not verified by dedicated endpoint test"]
+  HN --> H2
+  H2T["planned · no test · endpoint<br/>QP.testUnsupportedContentTypeReturnsUnsupportedMediaType"]
+  H2 --> H2T
+  H3["Accept text/html → expected 406 (MVC mapping)<br/>Not verified by dedicated endpoint test"]
+  HN --> H3
+  H3T["planned · no test · endpoint<br/>QP.testUnsupportedAcceptReturnsNotAcceptable"]
+  H3 --> H3T
+  B["body : EvsQuery<br/>Required JSON query; registered type and declared fields<br/>Node-specific restrictions have separate maps"]
+  E --> B
+  BY["Body present; registered type and declared fields"]
+  B --> BY
+  B1["Each registered sample → 200<br/>And, Or, Not, HasProperty, HasSynonym, InSubset,<br/>Exact, StartsWith, Contains, Fuzzy, HasAncestor,<br/>HasDescendant, HasRole, HasInverseRole,<br/>HasAssociation, HasInverseAssociation"]
+  BY --> B1
+  B1T["✓ explicit · endpoint<br/>QP.testEveryNodeTypeWithEveryFieldReturnsOk<br/>Binding/type registration only; no composition behavior credited"]
+  B1 --> B1T
+  BN["Required body absent"]
+  B --> BN
+  B2["No request body → 400"]
+  BN --> B2
+  B2T["✓ explicit · endpoint<br/>QP.testWithoutBodyReturnsBadRequest"]
+  B2 --> B2T
+  D["query depth : Integer<br/>EvsQuery.MAX_QUERY_DEPTH (10)<br/>Shared tree-shape guard; no node composition semantics"]
+  E --> D
+  DY["Depth ≤ 10"]
+  D --> DY
+  D1["Depth 3 → 200"]
+  DY --> D1
+  D1T["✓ explicit · endpoint<br/>QL.testQueryWithinMaxDepthReturnsOk"]
+  D1 --> D1T
+  D2["Depth 10 → 200"]
+  DY --> D2
+  D2T["✓ explicit · endpoint<br/>QL.testQueryAtMaxDepthReturnsOk"]
+  D2 --> D2T
+  DN["Depth &gt; 10"]
+  D --> DN
+  D3["Depth 11 → 400<br/>Error names maximum 10"]
+  DN --> D3
+  D3T["✓ explicit · endpoint<br/>QL.testQueryPastMaxDepthReturnsBadRequest<br/>QL.testQueryPastMaxDepthErrorNamesLimit"]
+  D3 --> D3T
+  classDef happy fill:#E1F5EE,stroke:#0F6E56,color:#085041;
+  classDef unhappy fill:#FAECE7,stroke:#993C1D,color:#712B13;
+  class TY,T1,T1T,T2,T2T,FY,F0,F0T,F1,F1T,F2,F2T,PY,P0,P0T,P1,P1T,P2,P2T,P3,P3T,WY,W1,W1T,W2,W2T,LY,L1,L1T,L2,L2T,L3,L3T,LPY,LP1,LP1T,LP2,LP2T,LP3,LP3T,IY,I1,I1T,I2,I2T,I3,I3T,HY,H1,H1T,BY,B1,B1T,DY,D1,D1T,D2,D2T happy;
+  class TN,T3,T3T,T4,T4T,T5,T5T,FN,F3,F3T,PN,P4,P4T,PX,P5,P5T,WN,W3,W3T,LN,L4,L4T,LPN,LP4,LP4T,IN,I4,I4T,HN,H2,H2T,H3,H3T,BN,B2,B2T,DN,D3,D3T unhappy;
