@@ -20,9 +20,8 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 /**
- * NCIt HasRole search behavior across target, offset, include, and page size choices. Each case
- * checks the returned page and one representative concept without pinning its identity to a
- * particular NCIt release.
+ * Fixed NCIt 25.12e pages catch matching regressions, while the retained paging, include and
+ * default checks protect what callers receive as request parameters change.
  */
 public class SearchControllerHasRoleBehaviorTests extends AbstractSearchControllerQueryNodeTests {
 
@@ -1107,7 +1106,7 @@ public class SearchControllerHasRoleBehaviorTests extends AbstractSearchControll
 
   // (terminology, selector, target fields, fixed page): 1 x 2 x 2 + 1 x 1 x 6 + 1 x 1 x 2 = 12
   // cases.
-  // Target omission/null are a separate product from string values.
+  // Keep omission/null outside the string product so optional-target behavior remains visible.
   private static Stream<Arguments> getReviewedInputsWithExpectedPages() {
     return union(
         cross(

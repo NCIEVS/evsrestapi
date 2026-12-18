@@ -19,7 +19,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 
-/** Seventeen rejected standalone HasRole requests against NCIt 25.12e. */
+/** Vary one invalid field at a time so a binding failure cannot mask selector validation. */
 @Tag("relationship-plan")
 class SearchControllerHasRoleInputValidationTests extends AbstractSearchControllerQueryNodeTests {
 
@@ -105,6 +105,8 @@ class SearchControllerHasRoleInputValidationTests extends AbstractSearchControll
             result -> {
               assertThat(result.getResolvedException())
                   .isInstanceOf(HttpMessageNotReadableException.class);
+              // The outer parse error omits the property; Jackson's path identifies the failing
+              // field.
               final JsonMappingException error =
                   (JsonMappingException) result.getResolvedException().getCause();
               assertThat(error.getPath())
