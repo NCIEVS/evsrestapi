@@ -7,7 +7,7 @@ import gov.nih.nci.evs.api.configuration.JacksonConfiguration;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-/** Concrete subtype and property binding; shared whitespace variants are tested once. */
+/** Verify concrete field wiring without repeating the shared whitespace preservation matrix. */
 @Tag("relationship-plan")
 class HasInverseRoleJsonDeserializationTests {
   private final ObjectMapper mapper = new JacksonConfiguration().objectMapper();

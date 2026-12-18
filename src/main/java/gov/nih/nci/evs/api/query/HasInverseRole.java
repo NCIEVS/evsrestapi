@@ -68,7 +68,10 @@ public final class HasInverseRole extends HasRelationship {
     setRelationshipType(role);
   }
 
-  /* see superclass */
+  /**
+   * Incoming edges retain the forward role's type, so reversing direction must use the same
+   * selector catalog and reject the same unknown values.
+   */
   @Override
   public void checkRoles(final String terminology, final Map<String, String> roleNameByCode) {
     final boolean isKnownRole =
