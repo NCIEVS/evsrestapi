@@ -58,11 +58,13 @@ public final class HasRole extends HasRelationship {
 
   /* see superclass */
   @Override
-  public void checkRoles(final String terminology, final Map<String, String> roleNameByCode) {
+  public void checkSelectors(final SelectorMetadata metadata) throws Exception {
+    final Map<String, String> roleNameByCode = metadata.fetchRoles();
+
     final boolean isKnownRole =
         roleNameByCode.containsKey(getRole()) || roleNameByCode.containsValue(getRole());
     if (!isKnownRole) {
-      throw new UnknownRoleException(getRole(), terminology, roleNameByCode);
+      throw new UnknownRoleException(getRole(), metadata.getTerminologyLabel(), roleNameByCode);
     }
   }
 
