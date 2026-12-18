@@ -69,7 +69,10 @@ public final class HasInverseAssociation extends HasRelationship {
     setRelationshipType(association);
   }
 
-  /* see superclass */
+  /**
+   * Incoming edges retain the forward association's type, so reversing direction must use the same
+   * selector catalog and reject the same unknown values.
+   */
   @Override
   public void checkAssociations(
       final String terminology, final Map<String, String> associationNameByCode) {

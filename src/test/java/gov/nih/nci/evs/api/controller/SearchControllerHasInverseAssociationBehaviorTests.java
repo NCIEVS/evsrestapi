@@ -12,7 +12,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/** Valid HasInverseAssociation queries compared with source-reviewed fixed NCIt pages. */
+/** Compare with source-reviewed pages so HTTP 200 cannot hide incorrect matching. */
 class SearchControllerHasInverseAssociationBehaviorTests
     extends AbstractSearchControllerQueryNodeTests {
 
@@ -30,7 +30,7 @@ class SearchControllerHasInverseAssociationBehaviorTests
 
   // (terminology, selector, target fields, fixed page): 1 x 2 x 2 + 1 x 1 x 6 + 1 x 1 x 2 = 12
   // cases.
-  // Target omission/null are a separate product from string values.
+  // Keep omission/null outside the string product so optional-target behavior remains visible.
   private static Stream<Arguments> getReviewedInputsWithExpectedPages() {
     return union(
         cross(
