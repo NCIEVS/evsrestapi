@@ -9,7 +9,7 @@ Endpoint tests assume the production mapping and remap are already prepared, inc
 relatedName.keyword subfields. Mapping correctness is outside these node suites; they do not test
 or perform mapping changes. OPENSEARCH.md retains the operator migration instructions.
 
-The planned four-node inventory is 68 rejected endpoint cases, 61 valid behavior cases and 14 JSON
-deserialization cases (six shared string cases plus two field cases per node): 143 total. Shared query/helper tests remain outside that inventory.
+The planned four-node inventory is 68 rejected endpoint cases, 90 valid behavior cases and 14 JSON
+deserialization cases (six shared string cases plus two field cases per node): 172 total. Shared query/helper tests remain outside that inventory.
 Paging and defaults are covered by existing endpoint tests; include projection checks live in
 a separate query-response PR with fixed paging, independently of node matching. Empty string and one space are the only endpoint whitespace representatives.
