@@ -14,8 +14,8 @@ import gov.nih.nci.evs.api.model.sparql.Bindings;
 import gov.nih.nci.evs.api.model.sparql.Sparql;
 import gov.nih.nci.evs.api.properties.GraphProperties;
 import gov.nih.nci.evs.api.query.EvsQuery;
+import gov.nih.nci.evs.api.query.InvalidAssociationSelectorException;
 import gov.nih.nci.evs.api.query.QueryTooBroadException;
-import gov.nih.nci.evs.api.query.UnknownAssociationException;
 import gov.nih.nci.evs.api.query.UnknownRoleException;
 import gov.nih.nci.evs.api.service.MetadataService;
 import gov.nih.nci.evs.api.service.OpenSearchService;
@@ -748,7 +748,7 @@ public class SearchController extends BaseController {
     for (final Terminology terminology : terminologies) {
       try {
         query.validate(terminology, osQueryService);
-      } catch (final UnknownRoleException | UnknownAssociationException e) {
+      } catch (final UnknownRoleException | InvalidAssociationSelectorException e) {
         throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage(), e);
       }
     }
