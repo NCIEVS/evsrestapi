@@ -12,7 +12,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Tag;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -26,6 +25,7 @@ class SearchControllerHasRoleInputValidationTests extends AbstractSearchControll
 
   private static Stream<Arguments> getInvalidSelectorInputs() {
     return cross(
+        List.of(NCIT),
         List.of(
             "",
             " ",
@@ -40,15 +40,14 @@ class SearchControllerHasRoleInputValidationTests extends AbstractSearchControll
         List.of("C36873"));
   }
 
-  @ParameterizedTest(name = "{index}: selector={0}; target={1}")
+  @ParameterizedTest(name = "{index}: terminology={0}; selector={1}; target={2}")
   @MethodSource("getInvalidSelectorInputs")
   void testInvalidSelectorReturnsBadRequestWithFieldError(
-      final String selector, final String target) {
+      final String terminology, final String selector, final String target) {
     final ObjectNode query =
         getQuery(getInputFields("role", selector), getInputFields("target", target));
 
-    final ResponseEntity<String> response =
-        exchangeQuery(REQUESTED_TERMINOLOGY, query.toString(), 0, 10);
+    final ResponseEntity<String> response = exchangeQuery(terminology, query.toString(), 0, 10);
 
     assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
     assertThat(getErrorMessage(response))
@@ -61,18 +60,18 @@ class SearchControllerHasRoleInputValidationTests extends AbstractSearchControll
 
   private static Stream<Arguments> getMissingSelectorInputs() {
     return cross(
+        List.of(NCIT),
         List.of(ThreadLocalMapper.get().createObjectNode(), getInputFields("role", null)),
         List.of("C36873"));
   }
 
-  @ParameterizedTest(name = "{index}: selector fields={0}")
+  @ParameterizedTest(name = "{index}: terminology={0}; selector fields={1}")
   @MethodSource("getMissingSelectorInputs")
   void testMissingSelectorReturnsBadRequestNamingField(
-      final ObjectNode selectorFields, final String target) {
+      final String terminology, final ObjectNode selectorFields, final String target) {
     final ObjectNode query = getQuery(selectorFields, getInputFields("target", target));
 
-    final ResponseEntity<String> response =
-        exchangeQuery(REQUESTED_TERMINOLOGY, query.toString(), 0, 10);
+    final ResponseEntity<String> response = exchangeQuery(terminology, query.toString(), 0, 10);
 
     assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
     assertThat(getErrorMessage(response)).contains("role");
@@ -81,21 +80,26 @@ class SearchControllerHasRoleInputValidationTests extends AbstractSearchControll
   private static Stream<Arguments> getStructuredInputs() {
     return union(
         cross(
+            List.of(NCIT),
             List.of(getInputFields("role", Map.of()), getInputFields("role", List.of())),
             List.of(getInputFields("target", "C36873")),
             List.of("role")),
         cross(
+            List.of(NCIT),
             List.of(getInputFields("role", "R105")),
             List.of(getInputFields("target", Map.of()), getInputFields("target", List.of())),
             List.of("target")));
   }
 
-  @ParameterizedTest(name = "{index}: invalid field={2}; selector={0}; target={1}")
+  @ParameterizedTest(name = "{index}: terminology={0}; invalid field={3}; selector={1}; target={2}")
   @MethodSource("getStructuredInputs")
   void testStructuredStringFieldReturnsBadRequestWithBindingError(
-      final ObjectNode selectorFields, final ObjectNode targetFields, final String field)
+      final String terminology,
+      final ObjectNode selectorFields,
+      final ObjectNode targetFields,
+      final String field)
       throws Exception {
-    postNodeQuery(getQuery(selectorFields, targetFields), "minimal", 0, 10)
+    postNodeQuery(terminology, getQuery(selectorFields, targetFields), "minimal", 0, 10)
         .andExpect(status().isBadRequest())
         .andExpect(
             result -> {
@@ -109,13 +113,18 @@ class SearchControllerHasRoleInputValidationTests extends AbstractSearchControll
             });
   }
 
-  @Test
-  void testUnknownFieldReturnsBadRequestNamingField() throws Exception {
+  private static Stream<Arguments> getUnknownFieldTerminologies() {
+    return cross(List.of(NCIT));
+  }
+
+  @ParameterizedTest(name = "{index}: terminology={0}")
+  @MethodSource("getUnknownFieldTerminologies")
+  void testUnknownFieldReturnsBadRequestNamingField(final String terminology) throws Exception {
     final ObjectNode query =
         getQuery(getInputFields("role", "R105"), getInputFields("target", "C36873"));
     query.put("source", "NCI");
 
-    postNodeQuery(query, "minimal", 0, 10)
+    postNodeQuery(terminology, query, "minimal", 0, 10)
         .andExpect(status().isBadRequest())
         .andExpect(
             result ->
