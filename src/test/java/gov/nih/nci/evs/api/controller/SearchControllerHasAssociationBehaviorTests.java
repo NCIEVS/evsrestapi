@@ -33,7 +33,7 @@ class SearchControllerHasAssociationBehaviorTests extends AbstractSearchControll
               "C100809", "C1009"));
   private static final ExpectedPage EMPTY_PAGE = new ExpectedPage(0, 10, 0, List.of());
 
-  // (terminology, selector, target fields, fixed page): 1 x 2 x 2 + 1 x 1 x 11 + 1 x 1 x 2 = 17
+  // (terminology, selector, target fields, fixed page): 1 x 2 x 2 + 1 x 2 x 11 + 1 x 2 x 2 = 30
   // cases.
   // Keep omission/null outside the string product so optional-target behavior remains visible.
   private static Stream<Arguments> getReviewedInputsWithExpectedPages() {
@@ -47,7 +47,7 @@ class SearchControllerHasAssociationBehaviorTests extends AbstractSearchControll
             List.of(MATCHING_PAGE)),
         cross(
             List.of(NCIT),
-            List.of("A32"),
+            List.of("A32", "Is_Value_For_GDC_Property"),
             List.of(
                 getTargetFields("family"),
                 getTargetFields("family cancer history relative primary diagnosis question"),
@@ -63,7 +63,7 @@ class SearchControllerHasAssociationBehaviorTests extends AbstractSearchControll
             List.of(EMPTY_PAGE)),
         cross(
             List.of(NCIT),
-            List.of("A32"),
+            List.of("A32", "Is_Value_For_GDC_Property"),
             List.of(ThreadLocalMapper.get().createObjectNode(), getTargetFields(null)),
             List.of(UNRESTRICTED_PAGE)));
   }
