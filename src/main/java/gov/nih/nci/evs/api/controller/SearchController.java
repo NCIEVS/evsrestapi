@@ -727,7 +727,7 @@ public class SearchController extends BaseController {
     final List<Terminology> terminologies =
         parseAndValidateTerminologiesFromSearchCriteria(searchCriteria, license);
 
-    checkQuerySelectors(query, terminologies);
+    validateQuery(query, terminologies);
 
     final ConceptResultList results;
     try {
@@ -743,14 +743,14 @@ public class SearchController extends BaseController {
   }
 
   /**
-   * Report invalid selectors before searching so callers can distinguish an input error from a
-   * valid query with no matching concepts. The node decides which metadata catalog it needs.
+   * Let the node validate before searching so invalid input is distinguishable from a valid query
+   * with no matching concepts. Each node defines its own rules.
    */
-  private void checkQuerySelectors(final EvsQuery query, final List<Terminology> terminologies)
+  private void validateQuery(final EvsQuery query, final List<Terminology> terminologies)
       throws Exception {
     for (final Terminology terminology : terminologies) {
       try {
-        query.checkSelectors(getSelectorMetadata(terminology));
+        query.validate(getSelectorMetadata(terminology));
       } catch (final UnknownRoleException | UnknownAssociationException e) {
         throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage(), e);
       }
