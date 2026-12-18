@@ -5,11 +5,11 @@ separate. Endpoint providers contain literal domains composed with shared cross/
 each endpoint provider begins with the explicit singleton List.of(NCIT), and each behavior group is paired with one reviewed ExpectedPage. The terminology argument is passed through to the shared request helper. See relationship-ncit.md for source
 provenance. Tests do not compute answers, prefetch metadata/witnesses, or change indexed vocabulary.
 
-The exact target-name query requires nested relationship lists with populated relatedName.keyword
-subfields. OPENSEARCH.md documents the operator migration. Mapping generation is independently
-covered by RelationshipMappingUnitTest; tests never run the migration themselves.
+Endpoint tests assume the production mapping and remap are already prepared, including populated
+relatedName.keyword subfields. Mapping correctness is outside these node suites; they do not test
+or perform mapping changes. OPENSEARCH.md retains the operator migration instructions.
 
 The planned four-node inventory is 68 rejected endpoint cases, 53 valid behavior cases and 14 JSON
-deserialization cases (six shared string cases plus two field cases per node): 135 total. Existing
-paging/include/default and source-witness assertions plus shared mapping/helper tests are retained
-outside that inventory. Empty string and one space are the only endpoint whitespace representatives.
+deserialization cases (six shared string cases plus two field cases per node): 135 total. Source-witness assertions and shared query/helper tests remain outside that inventory.
+Paging and defaults are covered by existing endpoint tests; include projection checks live in
+SearchControllerQueryResponseBehaviorTests with fixed paging, independently of node matching. Empty string and one space are the only endpoint whitespace representatives.
