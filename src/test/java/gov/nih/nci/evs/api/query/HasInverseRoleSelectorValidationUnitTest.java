@@ -27,7 +27,7 @@ class HasInverseRoleSelectorValidationUnitTest {
     final SelectorMetadata metadata = mock(SelectorMetadata.class);
     when(metadata.fetchRoles()).thenReturn(Map.of("R105", "Disease_Has_Abnormal_Cell"));
 
-    new HasInverseRole(selector).checkSelectors(metadata);
+    new HasInverseRole(selector).validate(metadata);
 
     verify(metadata).fetchRoles();
     verify(metadata, never()).fetchAssociations();
@@ -40,7 +40,7 @@ class HasInverseRoleSelectorValidationUnitTest {
     when(metadata.fetchRoles()).thenReturn(Map.of("R105", "Disease_Has_Abnormal_Cell"));
     when(metadata.fetchAssociations()).thenReturn(Map.of("A32", "Is_Value_For_GDC_Property"));
 
-    assertThatThrownBy(() -> new HasInverseRole("A32").checkSelectors(metadata))
+    assertThatThrownBy(() -> new HasInverseRole("A32").validate(metadata))
         .isInstanceOf(UnknownRoleException.class)
         .hasMessageContaining("A32")
         .hasMessageContaining("ncit 25.12e");

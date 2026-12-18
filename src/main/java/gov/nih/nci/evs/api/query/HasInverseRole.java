@@ -73,7 +73,7 @@ public final class HasInverseRole extends HasRelationship {
    * selector catalog and reject the same unknown values.
    */
   @Override
-  public void checkSelectors(final SelectorMetadata metadata) throws Exception {
+  public void validate(final SelectorMetadata metadata) throws Exception {
     final Map<String, String> roleNameByCode = metadata.fetchRoles();
 
     final boolean isKnownRole =
