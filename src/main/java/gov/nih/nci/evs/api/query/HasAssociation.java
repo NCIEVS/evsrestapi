@@ -62,9 +62,7 @@ public final class HasAssociation extends HasRelationship {
     setRelationshipType(association);
   }
 
-  /**
-   * Validates this node's selector against the supplied terminology association codes and names.
-   */
+  /** Check metadata so an unknown selector is rejected even when no concepts would match it. */
   @Override
   public void checkAssociations(
       final String terminology, final Map<String, String> associationNameByCode) {
