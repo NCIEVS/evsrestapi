@@ -16,6 +16,7 @@ import gov.nih.nci.evs.api.model.sparql.Sparql;
 import gov.nih.nci.evs.api.properties.GraphProperties;
 import gov.nih.nci.evs.api.query.EvsQuery;
 import gov.nih.nci.evs.api.query.QueryTooBroadException;
+import gov.nih.nci.evs.api.query.SelectorMetadata;
 import gov.nih.nci.evs.api.query.UnknownAssociationException;
 import gov.nih.nci.evs.api.query.UnknownRoleException;
 import gov.nih.nci.evs.api.service.MetadataService;
@@ -726,8 +727,7 @@ public class SearchController extends BaseController {
     final List<Terminology> terminologies =
         parseAndValidateTerminologiesFromSearchCriteria(searchCriteria, license);
 
-    checkQueryRoles(query, terminologies);
-    checkQueryAssociations(query, terminologies);
+    checkQuerySelectors(query, terminologies);
 
     final ConceptResultList results;
     try {
@@ -743,39 +743,41 @@ public class SearchController extends BaseController {
   }
 
   /**
-   * Fails with a bad request if the query names a role a searched terminology doesn't have, listing
-   * that terminology's roles.
-   *
-   * @param query the query tree
-   * @param terminologies the terminologies searched
-   * @throws Exception the exception
+   * Report invalid selectors before searching so callers can distinguish an input error from a
+   * valid query with no matching concepts. The node decides which metadata catalog it needs.
    */
-  private void checkQueryRoles(final EvsQuery query, final List<Terminology> terminologies)
+  private void checkQuerySelectors(final EvsQuery query, final List<Terminology> terminologies)
       throws Exception {
     for (final Terminology terminology : terminologies) {
-      final String terminologyLabel = terminology.getTerminology() + " " + terminology.getVersion();
       try {
-        query.checkRoles(terminologyLabel, fetchRoleNameByCode(terminology));
-      } catch (final UnknownRoleException e) {
+        query.checkSelectors(getSelectorMetadata(terminology));
+      } catch (final UnknownRoleException | UnknownAssociationException e) {
         throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage(), e);
       }
     }
   }
 
   /**
-   * Report a misspelled association as a bad request before searching, so callers can distinguish
-   * an invalid selector from a valid query with no matching concepts.
+   * Keep catalog access scoped to the searched release and this request. Lazy access lets each node
+   * load only its own selector category, and nodes without selectors need no catalog.
    */
-  private void checkQueryAssociations(final EvsQuery query, final List<Terminology> terminologies)
-      throws Exception {
-    for (final Terminology terminology : terminologies) {
-      final String terminologyLabel = terminology.getTerminology() + " " + terminology.getVersion();
-      try {
-        query.checkAssociations(terminologyLabel, fetchAssociationNameByCode(terminology));
-      } catch (final UnknownAssociationException e) {
-        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage(), e);
+  private SelectorMetadata getSelectorMetadata(final Terminology terminology) {
+    return new SelectorMetadata() {
+      @Override
+      public String getTerminologyLabel() {
+        return terminology.getTerminology() + " " + terminology.getVersion();
       }
-    }
+
+      @Override
+      public Map<String, String> fetchRoles() throws Exception {
+        return fetchRoleNameByCode(terminology);
+      }
+
+      @Override
+      public Map<String, String> fetchAssociations() throws Exception {
+        return fetchAssociationNameByCode(terminology);
+      }
+    };
   }
 
   /**
