@@ -129,14 +129,14 @@ public abstract class EvsQuery {
   }
 
   /**
-   * Let each selector-bearing node choose its catalog without controller subtype checks. The
-   * default leaves nodes without a selector-specific rule free of metadata dependencies.
+   * Let each node define its own validation rules without controller subtype checks. The default
+   * imposes no additional rules or metadata lookups.
    *
    * @param metadata catalogs for the current searched terminology
-   * @throws Exception if metadata cannot be read or a selector is invalid
+   * @throws Exception if validation fails or required metadata cannot be read
    */
-  public void checkSelectors(final SelectorMetadata metadata) throws Exception {
-    // Nodes without selectors must not trigger metadata lookups.
+  public void validate(final SelectorMetadata metadata) throws Exception {
+    // Avoid coupling metadata-independent nodes to catalogs they do not use.
   }
 
   /**
