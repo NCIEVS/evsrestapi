@@ -23,12 +23,27 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 @Tag("relationship-plan")
 class SearchControllerHasRoleInputValidationTests extends AbstractSearchControllerQueryNodeTests {
 
-  private static Stream<Arguments> getInvalidSelectorInputs() {
+  private static Stream<Arguments> getBlankSelectorInputs() {
+    return cross(List.of(NCIT), List.of("", " "), List.of("C36873"));
+  }
+
+  @ParameterizedTest(name = "{index}: terminology={0}; selector={1}; target={2}")
+  @MethodSource("getBlankSelectorInputs")
+  void testBlankSelectorReturnsBadRequestWithFieldError(
+      final String terminology, final String selector, final String target) {
+    final ObjectNode query =
+        getQuery(getInputFields("role", selector), getInputFields("target", target));
+
+    final ResponseEntity<String> response = exchangeQuery(terminology, query.toString(), 0, 10);
+
+    assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    assertThat(getErrorMessage(response)).contains("role").contains("must not be blank");
+  }
+
+  private static Stream<Arguments> getUnknownSelectorInputs() {
     return cross(
         List.of(NCIT),
         List.of(
-            "",
-            " ",
             "__EVS_UNKNOWN_ROLE__",
             "A32",
             "disease_has_abnormal_cell",
@@ -41,8 +56,8 @@ class SearchControllerHasRoleInputValidationTests extends AbstractSearchControll
   }
 
   @ParameterizedTest(name = "{index}: terminology={0}; selector={1}; target={2}")
-  @MethodSource("getInvalidSelectorInputs")
-  void testInvalidSelectorReturnsBadRequestWithFieldError(
+  @MethodSource("getUnknownSelectorInputs")
+  void testUnknownSelectorReturnsBadRequestWithFieldError(
       final String terminology, final String selector, final String target) {
     final ObjectNode query =
         getQuery(getInputFields("role", selector), getInputFields("target", target));
@@ -74,7 +89,7 @@ class SearchControllerHasRoleInputValidationTests extends AbstractSearchControll
     final ResponseEntity<String> response = exchangeQuery(terminology, query.toString(), 0, 10);
 
     assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-    assertThat(getErrorMessage(response)).contains("role");
+    assertThat(getErrorMessage(response)).contains("role").contains("must not be blank");
   }
 
   private static Stream<Arguments> getStructuredInputs() {

@@ -1,17 +1,18 @@
-%% Scoped to PR #531: HasRole; no tests or domains changed.
+%% Scoped to PR #531: HasRole; approved input choices and case counts preserved.
 %% Skills: elijahsimkin/claude-skills main c1a76c336048c576deb22de4c7c8dcb663956f15
-%% Application: dea0d472ddd98548ebc9b039745fa1f40b8f98de; approved scope and cases unchanged.
+%% Original snapshot: dea0d472ddd98548ebc9b039745fa1f40b8f98de.
+%% NotBlank and the split blank/unknown error assertions describe the current PR.
 %%{init: {'theme':'neutral','flowchart':{'htmlLabels':true,'nodeSpacing':24,'rankSpacing':40},'themeVariables':{'fontSize':'15px'}}}%%
 flowchart LR
   classDef happy fill:#E1F5EE,stroke:#0F6E56,color:#085041;
   classDef unhappy fill:#FAECE7,stroke:#993C1D,color:#712B13;
   E["SearchController.search<br/>POST /api/v1/concept/{terminology}/search<br/>HasRole · PR #531<br/>17 rejected requests; NCIt 25.12e<br/>Shared endpoint limits and licensed terminology tests remain separate"]
-  RP["body.role : String<br/>HasRole<br/>role ∈ RoleNames(t) ∪ RoleCodes(t)<br/>Required; omitted binds null; exact catalog membership<br/>Owners: getter constraints, node validate, Jackson converter"]
+  RP["body.role : String<br/>HasRole<br/>role ∈ nonblank ∩ (RoleNames(t) ∪ RoleCodes(t))<br/>Required; omitted binds null; exact catalog membership<br/>Owners: getter constraints, node validate, Jackson converter"]
   RQY["role ≠ null"]
   RQYC["Present selector in {&quot;R105&quot;,<br/>&quot;Disease_Has_Abnormal_Cell&quot;}"]
   RQYT["SearchControllerHasRoleBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ implicit · endpoint acceptance via behavior<br/>Dedicated endpoint acceptance test: no test<br/>Approved behavior/validation separation retained"]
   RQN["role = null after binding"]
-  RQNC["Selector omitted; explicit null<br/>→ HTTP 400 naming role"]
+  RQNC["Selector omitted; explicit null<br/>→ HTTP 400; role: must not be blank"]
   RQNT["SearchControllerHasRoleInputValidationTests<br/>testMissingSelectorReturnsBadRequestNamingField<br/>✓ explicit · endpoint · 2 cases"]
   RSY["JSON shape is String"]
   RSYC["Selector strings {&quot;R105&quot;,<br/>&quot;Disease_Has_Abnormal_Cell&quot;}"]
@@ -23,9 +24,9 @@ flowchart LR
   RMYC["Exact catalog selector forms<br/>{&quot;R105&quot;,<br/>&quot;Disease_Has_Abnormal_Cell&quot;}"]
   RMYTU["HasRoleSelectorValidationUnitTest<br/>testKnownSelectorPassesUsingItsOwnCatalog<br/>✓ explicit · node unit · code and name per node"]
   RMYTH["SearchControllerHasRoleBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ implicit · endpoint acceptance via behavior<br/>Dedicated endpoint acceptance test: no test<br/>Approved behavior/validation separation retained"]
-  RMN["role ∉ RoleNames(t) ∪ RoleCodes(t)<br/>Guard after NotNull"]
-  RMNC["{&quot;&quot;,<br/>&quot; &quot;,<br/>&quot;__EVS_UNKNOWN_ROLE__&quot;,<br/>&quot;A32&quot;,<br/>&quot;disease_has_abnormal_cell&quot;,<br/>&quot;Disease_Has_Abnormal_Cel&quot;,<br/>&quot;isease_Has_Abnormal_Cell&quot;,<br/>&quot;Disease_Has_Abnormal_Cellx&quot;,<br/>&quot; Disease_Has_Abnormal_Cell &quot;,<br/>&quot;Disease_Has_Abnormal_Cell*&quot;}<br/>→ HTTP 400; names field, value, terminology; available roles listed<br/>UnknownRoleException translated by SearchController"]
-  RMNT["SearchControllerHasRoleInputValidationTests<br/>testInvalidSelectorReturnsBadRequestWithFieldError<br/>✓ explicit · endpoint · 10 per node"]
+  RMN["role ∉ RoleNames(t) ∪ RoleCodes(t)<br/>Guard after NotBlank"]
+  RMNC["{&quot;__EVS_UNKNOWN_ROLE__&quot;,<br/>&quot;A32&quot;,<br/>&quot;disease_has_abnormal_cell&quot;,<br/>&quot;Disease_Has_Abnormal_Cel&quot;,<br/>&quot;isease_Has_Abnormal_Cell&quot;,<br/>&quot;Disease_Has_Abnormal_Cellx&quot;,<br/>&quot; Disease_Has_Abnormal_Cell &quot;,<br/>&quot;Disease_Has_Abnormal_Cell*&quot;}<br/>→ HTTP 400; names field, value, terminology; available roles listed<br/>UnknownRoleException translated by SearchController"]
+  RMNT["SearchControllerHasRoleInputValidationTests<br/>testUnknownSelectorReturnsBadRequestWithFieldError<br/>✓ explicit · endpoint · 8 cases"]
   TP["body.target : String ∪ {null}<br/>Owner: HasRelationship, inherited by all four nodes<br/>Optional; omitted binds null<br/>Any String is in the approved target domain"]
   TSY["JSON target is String"]
   TSYC["Code/full name; empty string; one space; unmatched text"]
@@ -101,3 +102,17 @@ flowchart LR
   FNC --> FNT
   class RQY,RQYC,RQYT,RSY,RSYC,RSYT,RMY,RMYC,RMYTU,RMYTH,TSY,TSYC,TSYT,TOY,TOYC,TOYT,TMY,TMYC,TMYT,FY,FYC,FYT happy;
   class RQN,RQNC,RQNT,RSN,RSNC,RSNT,RMN,RMNC,RMNT,TSN,TSNC,TSNT,FN,FNC,FNT unhappy;
+  RBY["body.role is nonblank"]
+  RBYC["role = &quot;R105&quot; or &quot;Disease_Has_Abnormal_Cell&quot;"]
+  RBYT["SearchControllerHasRoleBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ implicit · endpoint acceptance via behavior"]
+  RBN["body.role is blank (nonnull)"]
+  RBNC["role = &quot;&quot;; role = &quot; &quot;<br/>→ HTTP 400; role: must not be blank"]
+  RBNT["SearchControllerHasRoleInputValidationTests<br/>testBlankSelectorReturnsBadRequestWithFieldError<br/>✓ explicit · endpoint · 2 cases"]
+  RP --> RBY
+  RBY --> RBYC
+  RBYC --> RBYT
+  RP --> RBN
+  RBN --> RBNC
+  RBNC --> RBNT
+  class RBY,RBYC,RBYT happy;
+  class RBN,RBNC,RBNT unhappy;
