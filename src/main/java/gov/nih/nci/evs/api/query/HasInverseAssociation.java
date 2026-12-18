@@ -1,5 +1,8 @@
 package gov.nih.nci.evs.api.query;
 
+import gov.nih.nci.evs.api.model.IncludeParam;
+import gov.nih.nci.evs.api.model.Terminology;
+import gov.nih.nci.evs.api.service.OpensearchQueryService;
 import jakarta.validation.constraints.NotBlank;
 import java.util.Map;
 
@@ -74,14 +77,17 @@ public final class HasInverseAssociation extends HasRelationship {
    * selector catalog and reject the same unknown values.
    */
   @Override
-  public void validate(final SelectorMetadata metadata) throws Exception {
-    final Map<String, String> associationNameByCode = metadata.fetchAssociations();
+  public void validate(final Terminology terminology, final OpensearchQueryService osQueryService)
+      throws Exception {
+    final Map<String, String> associationNameByCode =
+        getNamesByCode(osQueryService.getAssociations(terminology, new IncludeParam("minimal")));
 
     final boolean isKnownAssociation =
         associationNameByCode.containsKey(getAssociation())
             || associationNameByCode.containsValue(getAssociation());
     if (!isKnownAssociation) {
-      throw new UnknownAssociationException(getAssociation(), metadata.getTerminologyLabel());
+      throw new UnknownAssociationException(
+          getAssociation(), terminology.getTerminology() + " " + terminology.getVersion());
     }
   }
 
