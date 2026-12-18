@@ -1,0 +1,77 @@
+package gov.nih.nci.evs.api.controller;
+
+import static gov.nih.nci.evs.api.testhelpers.ParameterizedCases.cross;
+import static gov.nih.nci.evs.api.testhelpers.ParameterizedCases.union;
+
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import gov.nih.nci.evs.api.util.ThreadLocalMapper;
+import java.util.List;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+
+/** Valid HasInverseAssociation queries compared with source-reviewed fixed NCIt pages. */
+class SearchControllerHasInverseAssociationBehaviorTests
+    extends AbstractSearchControllerQueryNodeTests {
+
+  private static final ExpectedPage MATCHING_PAGE =
+      new ExpectedPage(0, 10, 3, List.of("C176985", "C177621", "C178243"));
+  private static final ExpectedPage UNRESTRICTED_PAGE =
+      new ExpectedPage(
+          0,
+          10,
+          353,
+          List.of(
+              "C102562", "C102704", "C103339", "C104014", "C104015", "C104017", "C104018",
+              "C104023", "C104027", "C105721"));
+  private static final ExpectedPage EMPTY_PAGE = new ExpectedPage(0, 10, 0, List.of());
+
+  // (selector, target fields, fixed page): 2 x 2 + 1 x 6 + 1 x 2 = 12 cases.
+  // Target omission/null are a separate product from string values.
+  private static Stream<Arguments> getReviewedInputsWithExpectedPages() {
+    return union(
+        cross(
+            List.of("A32", "Is_Value_For_GDC_Property"),
+            List.of(getTargetFields("C3224"), getTargetFields("Melanoma")),
+            List.of(MATCHING_PAGE)),
+        cross(
+            List.of("A32"),
+            List.of(
+                getTargetFields("melanoma"),
+                getTargetFields("Melan"),
+                getTargetFields(" Melanoma "),
+                getTargetFields("__EVS_UNKNOWN_TARGET__"),
+                getTargetFields(""),
+                getTargetFields(" ")),
+            List.of(EMPTY_PAGE)),
+        cross(
+            List.of("A32"),
+            List.of(ThreadLocalMapper.get().createObjectNode(), getTargetFields(null)),
+            List.of(UNRESTRICTED_PAGE)));
+  }
+
+  @Tag("relationship-plan")
+  @ParameterizedTest(name = "{index}: selector={0}; target={1}; expected={2}")
+  @MethodSource("getReviewedInputsWithExpectedPages")
+  void testValidInputsReturnReviewedExpectedPage(
+      final String selector, final ObjectNode targetFields, final ExpectedPage expectedPage)
+      throws Exception {
+    final ObjectNode query =
+        ThreadLocalMapper.get()
+            .createObjectNode()
+            .put("type", "HasInverseAssociation")
+            .put("association", selector);
+    query.setAll(targetFields);
+
+    final var response =
+        fetchNodeQuery(query, "minimal", expectedPage.fromRecord(), expectedPage.pageSize());
+
+    verifyExpectedPage(response, expectedPage);
+  }
+
+  private static ObjectNode getTargetFields(final String target) {
+    return ThreadLocalMapper.get().createObjectNode().put("target", target);
+  }
+}

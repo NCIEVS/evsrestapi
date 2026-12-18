@@ -1,6 +1,7 @@
 package gov.nih.nci.evs.api.query;
 
-import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.NotBlank;
+import java.util.Map;
 
 /**
  * Matches concepts that another concept's association of the given type points to, optionally from
@@ -11,6 +12,10 @@ import jakarta.validation.constraints.NotNull;
  * matching works. Each entry there mirrors another concept's association, with the same type, and
  * with that other concept as the entry's related concept. So the target here is the association's
  * source: the concept holding the association, not the one it points to.
+ *
+ * <p>The selector is required and must exactly equal a code or name from the searched terminology
+ * metadata. Unknown selectors return HTTP 400. The target is an optional string; omitted/null means
+ * any target, and an accepted nonmatching string returns an empty result.
  */
 public final class HasInverseAssociation extends HasRelationship {
 
@@ -50,7 +55,7 @@ public final class HasInverseAssociation extends HasRelationship {
    *
    * @return the association name or code
    */
-  @NotNull
+  @NotBlank
   public String getAssociation() {
     return getRelationshipType();
   }
@@ -62,6 +67,18 @@ public final class HasInverseAssociation extends HasRelationship {
    */
   public void setAssociation(final String association) {
     setRelationshipType(association);
+  }
+
+  /* see superclass */
+  @Override
+  public void checkAssociations(
+      final String terminology, final Map<String, String> associationNameByCode) {
+    final boolean isKnownAssociation =
+        associationNameByCode.containsKey(getAssociation())
+            || associationNameByCode.containsValue(getAssociation());
+    if (!isKnownAssociation) {
+      throw new UnknownAssociationException(getAssociation(), terminology);
+    }
   }
 
   /* see superclass */
