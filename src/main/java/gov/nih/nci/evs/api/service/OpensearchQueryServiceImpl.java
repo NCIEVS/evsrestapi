@@ -595,9 +595,22 @@ public class OpensearchQueryServiceImpl implements OpensearchQueryService {
     // Cached; copy before applying the include param so callers cannot modify the cached objects
     final List<Concept> copies =
         cacheService.getProperties(terminology).stream()
-            .map(Concept::new)
+            .map(OpensearchQueryServiceImpl::copyCachedConcept)
             .collect(Collectors.toList());
     return ConceptUtils.applyInclude(copies, ip);
+  }
+
+  /**
+   * Copies a cached concept. The {@link Concept} copy constructor leaves out descendants, which
+   * {@link ConceptUtils#applyInclude(List, IncludeParam)} passes through, so copy them here.
+   *
+   * @param concept the cached concept
+   * @return the copy
+   */
+  private static Concept copyCachedConcept(final Concept concept) {
+    final Concept copy = new Concept(concept);
+    copy.setDescendants(new ArrayList<>(concept.getDescendants()));
+    return copy;
   }
 
   /**

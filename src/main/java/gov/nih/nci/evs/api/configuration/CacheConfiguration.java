@@ -25,9 +25,8 @@ public class CacheConfiguration {
   @Autowired CacheManager cacheManager;
 
   /**
-   * Scheduled method to evict all cache managed by spring cache manager. NOTE: while @Cacheable is
-   * no longer used, we'll keep this becuase it has no major effect and will be desired if we bring
-   * back any caching features
+   * Scheduled method to evict all cache managed by spring cache manager. A nightly fallback for the
+   * caches in ehcache.xml; reindex.sh also clears them through {@code DELETE /admin/cache}.
    *
    * <p>The schedule is defined by the cron expression.
    */

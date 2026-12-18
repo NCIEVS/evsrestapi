@@ -51,8 +51,12 @@ public class IndexMetadata {
     completed = other.isCompleted();
     if (other.getTerminology() != null) {
       terminology = new Terminology(other.getTerminology());
-      if (terminology.getMetadata() != null) {
-        terminology.setMetadata(new TerminologyMetadata(terminology.getMetadata()));
+      final TerminologyMetadata metadata = terminology.getMetadata();
+      if (metadata != null) {
+        final TerminologyMetadata metadataCopy = new TerminologyMetadata(metadata);
+        // The metadata copy constructor recounts sourceCt from sources; keep the stored value
+        metadataCopy.setSourceCt(metadata.getSourceCt());
+        terminology.setMetadata(metadataCopy);
       }
       if (terminology.getStats() != null) {
         terminology.setStats(new TerminologyStats(terminology.getStats()));

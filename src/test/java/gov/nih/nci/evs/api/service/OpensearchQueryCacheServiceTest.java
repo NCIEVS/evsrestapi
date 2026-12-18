@@ -20,18 +20,27 @@ import gov.nih.nci.evs.api.model.TerminologyMetadata;
 import gov.nih.nci.evs.api.support.es.IndexMetadata;
 import gov.nih.nci.evs.api.support.es.OpensearchObject;
 import gov.nih.nci.evs.api.util.TerminologyUtils;
+import java.time.Duration;
 import java.util.List;
 import java.util.stream.Stream;
+import javax.cache.Caching;
+import org.ehcache.config.CacheRuntimeConfiguration;
+import org.ehcache.config.ResourceType;
+import org.ehcache.config.SizedResourcePool;
+import org.ehcache.config.units.EntryUnit;
+import org.ehcache.jsr107.Eh107Configuration;
+import org.ehcache.jsr107.EhcacheCachingProvider;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.opensearch.data.core.OpenSearchOperations;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.EnableCaching;
-import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
+import org.springframework.cache.jcache.JCacheCacheManager;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.data.elasticsearch.core.SearchHit;
 import org.springframework.data.elasticsearch.core.SearchHits;
 import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
@@ -46,17 +55,26 @@ import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 @SpringJUnitConfig(OpensearchQueryCacheServiceTest.Config.class)
 class OpensearchQueryCacheServiceTest {
 
-  /** Minimal context with real caching; OpenSearch and terminology utils are mocked below. */
+  /**
+   * Minimal context with caching from the application's ehcache.xml, so the cache names, expiry,
+   * size caps and storing values by reference (they are not Serializable) are exercised. OpenSearch
+   * and terminology utils are mocked below.
+   */
   @Configuration
   @EnableCaching
   @Import({OpensearchQueryCacheService.class, OpensearchQueryServiceImpl.class})
   static class Config {
 
     @Bean
-    CacheManager cacheManager() {
-      return new ConcurrentMapCacheManager(
-          OpensearchQueryCacheService.INDEX_METADATA_CACHE,
-          OpensearchQueryCacheService.PROPERTIES_CACHE);
+    javax.cache.CacheManager jcacheManager() throws Exception {
+      return Caching.getCachingProvider(EhcacheCachingProvider.class.getName())
+          .getCacheManager(
+              new ClassPathResource("ehcache.xml").getURI(), Config.class.getClassLoader());
+    }
+
+    @Bean
+    CacheManager cacheManager(final javax.cache.CacheManager jcacheManager) {
+      return new JCacheCacheManager(jcacheManager);
     }
   }
 
@@ -67,6 +85,8 @@ class OpensearchQueryCacheServiceTest {
   @MockitoBean TerminologyUtils termUtils;
 
   @Autowired CacheManager cacheManager;
+
+  @Autowired javax.cache.CacheManager jcacheManager;
 
   private final Terminology terminology = terminology();
 
@@ -127,6 +147,35 @@ class OpensearchQueryCacheServiceTest {
   }
 
   @Test
+  void propertiesCopiesKeepDescendants() throws Exception {
+    final Concept first =
+        queryService.getProperties(terminology, new IncludeParam("descendants")).get(0);
+    assertEquals(1, first.getDescendants().size());
+    first.getDescendants().clear();
+
+    final Concept second =
+        queryService.getProperties(terminology, new IncludeParam("descendants")).get(0);
+    assertEquals("P2", second.getDescendants().get(0).getCode());
+  }
+
+  @Test
+  void indexMetadataCopyKeepsStoredSourceCt() {
+    final IndexMetadata original = indexMetadata();
+    final TerminologyMetadata metadata = original.getTerminology().getMetadata();
+    metadata.getSources().put("NCI", "NCI Thesaurus");
+    metadata.getSources().put("FDA", "Food and Drug Administration");
+    metadata.setSourceCt(1);
+
+    assertEquals(1, new IndexMetadata(original).getTerminology().getMetadata().getSourceCt());
+  }
+
+  @Test
+  void cachesExpireAfterTenMinutesAndAreCapped() {
+    assertExpiryAndCap(OpensearchQueryCacheService.INDEX_METADATA_CACHE, 10);
+    assertExpiryAndCap(OpensearchQueryCacheService.PROPERTIES_CACHE, 200);
+  }
+
+  @Test
   void indexMetadataCopyIsIndependent() {
     final IndexMetadata original = indexMetadata();
     final IndexMetadata copy = new IndexMetadata(original);
@@ -135,6 +184,20 @@ class OpensearchQueryCacheServiceTest {
     assertEquals(original.getIndexName(), copy.getIndexName());
     assertTrue(original.getTerminology().getLatest());
     assertNull(new IndexMetadata(new IndexMetadata()).getTerminology());
+  }
+
+  @SuppressWarnings("unchecked")
+  private void assertExpiryAndCap(final String name, final long maxEntries) {
+    final Eh107Configuration<Object, Object> eh107 =
+        jcacheManager.getCache(name).getConfiguration(Eh107Configuration.class);
+    final CacheRuntimeConfiguration<Object, Object> config =
+        eh107.unwrap(CacheRuntimeConfiguration.class);
+    assertEquals(
+        Duration.ofMinutes(10), config.getExpiryPolicy().getExpiryForCreation("key", "value"));
+    final SizedResourcePool heap =
+        config.getResourcePools().getPoolForResource(ResourceType.Core.HEAP);
+    assertEquals(maxEntries, heap.getSize());
+    assertEquals(EntryUnit.ENTRIES, heap.getUnit());
   }
 
   @SuppressWarnings("unchecked")
@@ -182,6 +245,9 @@ class OpensearchQueryCacheServiceTest {
     final Synonym synonym = new Synonym();
     synonym.setName("Prop 1");
     property.getSynonyms().add(synonym);
+    final Concept descendant = new Concept();
+    descendant.setCode("P2");
+    property.getDescendants().add(descendant);
     final OpensearchObject object = new OpensearchObject("properties");
     object.setConcepts(List.of(property));
     return object;
