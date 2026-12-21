@@ -91,7 +91,7 @@ class SearchControllerHasAssociationInputValidationTests
     final ResponseEntity<String> response = exchangeQuery(terminology, query.toString(), 0, 10);
 
     assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-    assertThat(getErrorMessage(response)).contains("association");
+    assertThat(getErrorMessage(response)).contains("association").contains("must not be blank");
   }
 
   private static Stream<Arguments> getStructuredInputs() {
