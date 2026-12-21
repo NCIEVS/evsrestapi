@@ -1,17 +1,18 @@
 # HasProperty validation and behavior coverage
 
-Baseline: `develop-mcp` at `bd2317c8b11b80b487e366d66ff66b67cf015241`.
+Baseline: `develop-mcp` at `d34e6930522d9cf04af45dc8f0021aa2d3f5193e`.
 GitHub skills checked at `elijahsimkin/claude-skills` main
 `c1a76c336048c576deb22de4c7c8dcb663956f15`: domain-restriction-discovery,
 contract-coverage-map and behavior-matrix/interaction-analysis. Existing source discovery was reused;
-the user explicitly approved terminology-scoped property and qualifier catalogs and the 120-case plan.
+the approved 120-case plan is retained, plus the requested stored-property regression. The property
+domain now includes stored selectors because metadata omits searchable loader/source properties.
 
 ## Enforced domains
 
 ```text
 HasProperty(t) = {
   type:       ∈ {"HasProperty"}
-  property:   ∈ NonblankStrings ∩ (PropertyNames(t) ∪ PropertyCodes(t))
+  property:   ∈ NonblankStrings ∩ (PropertyNames(t) ∪ PropertyCodes(t) ∪ StoredPropertyTypes(t) ∪ StoredPropertyCodes(t))
   target:     ∈ Strings ∪ {null, omitted}
   qualifiers: ∈ Q(t) ∪ {null, omitted}
 }
@@ -32,8 +33,12 @@ NoQualifiers(t)  = { type: ∈ {"NoQualifiers"}, condition: ∈ Q(t) }
 All fields are required unless `omitted` is present in the domain. Lists can be empty but not null,
 and cannot contain null elements. Unknown fields and malformed JSON shapes are rejected. Strings
 are preserved exactly; Jackson scalar coercion defaults are not changed by this PR.
-Property/qualifier selectors are checked against their separate terminology catalogs. Nonblank unknown
-selectors return 400 with terminology and available code/name pairs. Blank, omitted and null selectors
+`PropertyNames(t)` and `PropertyCodes(t)` come from property metadata; `StoredPropertyTypes(t)` and
+`StoredPropertyCodes(t)` come from concept `properties.type` and `properties.code`. A cached paginated
+aggregation reads the complete stored set, including types with no code, without changing metadata or
+requiring a reload. Metadata choices remain valid even if unused in the concept index. Qualifiers use
+only their separate, complete terminology catalog. Nonblank unknown selectors return 400 with the
+terminology, metadata code/name pairs and additional stored selectors. Blank, omitted and null selectors
 return 400 with `must not be blank`. Qualifier recursion validates all leaves, including alternatives
 and negations. Concept-level And/Or/Not are outside this change: the existing controller validates the
 root EvsQuery and this PR adds no forwarding there.
@@ -72,10 +77,11 @@ omitted/null outer qualifiers adds no restriction. All/Any/No operate inside one
 | No and empty condition lists | 4 | totals0,2,24 |
 | Mixed nested conditions | 2 | totals2,24 |
 | Same-entry adversarial queries | 6 | total0; C49409 is a discriminating witness |
-| **Behavior endpoint total** | **64** | |
+| Stored property absent from metadata | 1 | Logical_Definition: total23423 |
+| **Behavior endpoint total** | **65** | |
 
-**120 endpoint invocations**, plus **4 separate JSON field-wiring cases** and **6 metadata-unit checks**:
-**130 HasProperty-specific checks**. The six shared string whitespace cases (including empty string)
+**121 endpoint invocations**, plus **4 separate JSON field-wiring cases** and **9 selector-unit checks**:
+**134 HasProperty-specific checks**. The six shared string whitespace cases (including empty string)
 are reused, not duplicated. Endpoint providers use the shared cross/union and request/page helpers,
 explicit `List.of(NCIT)`, inline input choices, separate missing/null field objects and fixed page/include
 settings. ExpectedPage is dependent oracle data, not an independent product dimension.
@@ -84,15 +90,16 @@ settings. ExpectedPage is dependent oracle data, not an independent product dime
 
 | Test set | Endpoint method | Cases | Outer property domain |
 |---|---|---:|---|
-| Property matching and qualifier integration | `testPropertyInputsReturnReviewedExpectedPage` | 44 | `{"P211", "GO_Annotation"}` |
+| Property matching and qualifier integration | `testPropertyInputsReturnReviewedExpectedPage` | 45 | `{"P211", "GO_Annotation"}` plus the focused `{"Logical_Definition"}` regression |
 | Qualifier leaf isolation | `testQualifierLeafInputsReturnReviewedExpectedPage` | 6 | `{"P211"}` |
 | Qualifier operator isolation | `testQualifierOperatorsReturnReviewedExpectedPage` | 14 | `{"P211"}` |
 
-The 44 property/integration cases cross both property selector forms. The leaf and operator sets fix
+The original 44 property/integration cases cross both property selector forms. One additional case
+uses Logical_Definition, which has no code and is absent from metadata. The leaf and operator sets fix
 P211 and DNA repair so their failures identify qualifier-field interpretation or composition. The
 comments immediately above those providers explain this intent. All three sets use the same shared
 request/page assertions. The two focused sets are not claims of exhaustive property-form combinations.
-Canonical snapshots confirm their union is exactly the former 64-case behavior provider.
+The original 64 behavior cases are preserved; the stored-property regression brings the total to 65.
 
 ## Qualifier provider composition
 
@@ -104,8 +111,8 @@ not input domains or a reimplementation of boolean matching.
 
 A temporary reflection snapshot compared every provider argument and ExpectedPage record before and
 after the refactor, canonicalizing JSON object-key order while preserving array order and duplicate
-multiplicities. All 56 rejected and 64 behavior cases, their error expectations and page oracles are
-identical. The complete invocation tables below reflect the refactored ordering.
+multiplicities. The original 56 rejected and 64 behavior cases and page oracles are retained. The new
+stored-property case adds its independently reviewed page. The invocation tables below include it.
 
 ## Independent data evidence and assertion strength
 
@@ -124,15 +131,18 @@ whole concept because a different annotation has TAS. Empty All and Any are beha
 
 ## Verification
 
-- Java25 compilation and Spotless pass.
-- All **130 HasProperty checks pass**, no failures or skips.
-- Initial implementation regression verification: **252 passed, 0 failed, 0 skipped** in a Gradle run of **14 seconds**.
-  Includes merged HasRole/HasAssociation node suites, shared JSON/cross-union helpers, and the existing
-  all-node NCIt request-sample checks. No licensed terminology tests were selected.
-- Latest provider-refactor and qualifier-isolation verification: **134 passed, 0 failed, 0 skipped** in a **7-second** Gradle run: all 130 HasProperty checks plus four shared parameterization-helper checks. Spotless passes.
-- All three diagrams render successfully through Kroki POST (HTTP200 and parsed SVG); domains and diagram domains are unchanged; test-method references and focused-set labels match the isolated test methods.
-- Full repository suite was not run. Shared include/paging, concept-level logical behavior and new
-  qualifier resource limits are outside the approved node plan.
+- Focused run: **148 passed, 0 failed, 0 skipped** in **9 seconds**: 134 HasProperty checks,
+  10 property/index-cache checks and four shared parameterization-helper checks. Spotless passes.
+- The stored-property regression returns HTTP 200, total23423 and the source-reviewed first page.
+- Cache checks cover pagination, code-less property types, immutable shared results, concept-index
+  isolation, and retries after timeout, failed shards or I/O failure. Incomplete lookups fail instead
+  of being cached and turned into an unknown-selector HTTP 400.
+- The malformed-field test uses AssertJ's checked `isInstanceOfSatisfying(JsonMappingException.class, …)`
+  cause assertion, matching the merged sibling suites.
+- `make build` passes, including `spotbugsMain` and `spotbugsTest`, in **32 seconds**.
+- All three updated diagrams render through Kroki POST: HTTP 200 and parsed SVG.
+- Full repository suite was not run. Endpoint fixtures use NCIt 25.12e only; no licensed cases,
+  seeding, mapping changes, backfill or reindexing are introduced.
 
 ## Exact executed endpoint cases
 
@@ -201,7 +211,7 @@ with fixed expected-page variables. These are inputs/oracles, not captured API r
 | 55 | `SearchControllerHasPropertyInputValidationTests` | `2: terminology="ncit_25.12e"; query={"type":"HasProperty","property":"P211","target":"DNA repair","qualifiers":{"type":"AnyQualifiers","conditions":[{"type":"PropertyQualifier","qualifier":"P389","target":"TAS"},{"type":"PropertyQualifier","qualifier":"__EVS_UNKNOWN_QUALIFIER__","target":"TAS"}]}}` |
 | 56 | `SearchControllerHasPropertyInputValidationTests` | `3: terminology="ncit_25.12e"; query={"type":"HasProperty","property":"P211","target":"DNA repair","qualifiers":{"type":"NoQualifiers","condition":{"type":"PropertyQualifier","qualifier":"__EVS_UNKNOWN_QUALIFIER__","target":"TAS"}}}` |
 
-### Property matching and qualifier integration — 44 cases
+### Property matching and qualifier integration — 45 cases
 
 `SearchControllerHasPropertyBehaviorTests.testPropertyInputsReturnReviewedExpectedPage`
 
@@ -229,28 +239,29 @@ with fixed expected-page variables. These are inputs/oracles, not captured API r
 | 20 | `ncit_25.12e` | `{"type":"HasProperty","property":"GO_Annotation","qualifiers":{"qualifier":"P389","target":"TAS","type":"PropertyQualifier"}}` | `UNRESTRICTED_TAS_PAGE` |
 | 21 | `ncit_25.12e` | `{"type":"HasProperty","property":"GO_Annotation","qualifiers":{"qualifier":"P389","target":"__EVS_UNKNOWN_VALUE__","type":"PropertyQualifier"}}` | `EMPTY_PAGE` |
 | 22 | `ncit_25.12e` | `{"type":"HasProperty","property":"GO_Annotation"}` | `UNRESTRICTED_PAGE` |
-| 23 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":" "}` | `EMPTY_PAGE` |
-| 24 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":" DNA repair "}` | `EMPTY_PAGE` |
-| 25 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":""}` | `EMPTY_PAGE` |
-| 26 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"DNA REPAIR"}` | `EMPTY_PAGE` |
-| 27 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"DNA repair","qualifiers":null}` | `MATCHING_PAGE` |
-| 28 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"DNA repair","qualifiers":{"qualifier":"P387","target":"GO:0003678","type":"PropertyQualifier"}}` | `EMPTY_PAGE` |
-| 29 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"DNA repair","qualifiers":{"qualifier":"P389","target":"GO:0006281","type":"PropertyQualifier"}}` | `EMPTY_PAGE` |
-| 30 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"DNA repair","qualifiers":{"qualifier":"P389","target":"TAS","type":"PropertyQualifier"}}` | `MATCHING_TAS_PAGE` |
-| 31 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"DNA repair","qualifiers":{"qualifier":"P389","target":"__EVS_UNKNOWN_VALUE__","type":"PropertyQualifier"}}` | `EMPTY_PAGE` |
-| 32 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"DNA repair"}` | `MATCHING_PAGE` |
-| 33 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"DNA repair*"}` | `EMPTY_PAGE` |
-| 34 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"DNA repairx"}` | `EMPTY_PAGE` |
-| 35 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"DNA"}` | `EMPTY_PAGE` |
-| 36 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"Gene or Genome"}` | `EMPTY_PAGE` |
-| 37 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"__EVS_UNKNOWN_VALUE__"}` | `EMPTY_PAGE` |
-| 38 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"repair"}` | `EMPTY_PAGE` |
-| 39 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":null,"qualifiers":{"qualifier":"P389","target":"TAS","type":"PropertyQualifier"}}` | `UNRESTRICTED_TAS_PAGE` |
-| 40 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":null,"qualifiers":{"qualifier":"P389","target":"__EVS_UNKNOWN_VALUE__","type":"PropertyQualifier"}}` | `EMPTY_PAGE` |
-| 41 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":null}` | `UNRESTRICTED_PAGE` |
-| 42 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","qualifiers":{"qualifier":"P389","target":"TAS","type":"PropertyQualifier"}}` | `UNRESTRICTED_TAS_PAGE` |
-| 43 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","qualifiers":{"qualifier":"P389","target":"__EVS_UNKNOWN_VALUE__","type":"PropertyQualifier"}}` | `EMPTY_PAGE` |
-| 44 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211"}` | `UNRESTRICTED_PAGE` |
+| 23 | `ncit_25.12e` | `{"type":"HasProperty","property":"Logical_Definition"}` | `LOGICAL_DEFINITION_PAGE` |
+| 24 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":" "}` | `EMPTY_PAGE` |
+| 25 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":" DNA repair "}` | `EMPTY_PAGE` |
+| 26 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":""}` | `EMPTY_PAGE` |
+| 27 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"DNA REPAIR"}` | `EMPTY_PAGE` |
+| 28 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"DNA repair","qualifiers":null}` | `MATCHING_PAGE` |
+| 29 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"DNA repair","qualifiers":{"qualifier":"P387","target":"GO:0003678","type":"PropertyQualifier"}}` | `EMPTY_PAGE` |
+| 30 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"DNA repair","qualifiers":{"qualifier":"P389","target":"GO:0006281","type":"PropertyQualifier"}}` | `EMPTY_PAGE` |
+| 31 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"DNA repair","qualifiers":{"qualifier":"P389","target":"TAS","type":"PropertyQualifier"}}` | `MATCHING_TAS_PAGE` |
+| 32 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"DNA repair","qualifiers":{"qualifier":"P389","target":"__EVS_UNKNOWN_VALUE__","type":"PropertyQualifier"}}` | `EMPTY_PAGE` |
+| 33 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"DNA repair"}` | `MATCHING_PAGE` |
+| 34 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"DNA repair*"}` | `EMPTY_PAGE` |
+| 35 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"DNA repairx"}` | `EMPTY_PAGE` |
+| 36 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"DNA"}` | `EMPTY_PAGE` |
+| 37 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"Gene or Genome"}` | `EMPTY_PAGE` |
+| 38 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"__EVS_UNKNOWN_VALUE__"}` | `EMPTY_PAGE` |
+| 39 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"repair"}` | `EMPTY_PAGE` |
+| 40 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":null,"qualifiers":{"qualifier":"P389","target":"TAS","type":"PropertyQualifier"}}` | `UNRESTRICTED_TAS_PAGE` |
+| 41 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":null,"qualifiers":{"qualifier":"P389","target":"__EVS_UNKNOWN_VALUE__","type":"PropertyQualifier"}}` | `EMPTY_PAGE` |
+| 42 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":null}` | `UNRESTRICTED_PAGE` |
+| 43 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","qualifiers":{"qualifier":"P389","target":"TAS","type":"PropertyQualifier"}}` | `UNRESTRICTED_TAS_PAGE` |
+| 44 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","qualifiers":{"qualifier":"P389","target":"__EVS_UNKNOWN_VALUE__","type":"PropertyQualifier"}}` | `EMPTY_PAGE` |
+| 45 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211"}` | `UNRESTRICTED_PAGE` |
 
 ### Qualifier leaf isolation — 6 cases
 
@@ -305,11 +316,11 @@ with fixed expected-page variables. These are inputs/oracles, not captured API r
 
 ```mermaid
 %% Skills: elijahsimkin/claude-skills main c1a76c336048c576deb22de4c7c8dcb663956f15
-%% Baseline: bd2317c8; approved HasProperty domains and 120-case endpoint plan.
+%% Baseline: d34e6930; 120 approved endpoint cases + 1 stored-property regression.
 %%{init: {'theme':'neutral','flowchart':{'htmlLabels':true,'nodeSpacing':24,'rankSpacing':40},'themeVariables':{'fontSize':'15px'}}}%%
 flowchart LR
   E["SearchController.search<br/>POST /api/v1/concept/{terminology}/search<br/>HasProperty · NCIt 25.12e<br/>56 rejected requests; valid inputs stay in BehaviorTests"]
-  P["body.property : String<br/>property ∈ NonblankStrings ∩ (PropertyNames(t) ∪ PropertyCodes(t))<br/>@NotBlank + HasProperty.validate"]
+  P["body.property : String<br/>property ∈ NonblankStrings ∩ (PropertyNames(t) ∪ PropertyCodes(t) ∪ StoredPropertyTypes(t) ∪ StoredPropertyCodes(t))<br/>@NotBlank + HasProperty.validate"]
   E --> P
   V["body.target : String ∪ {null}<br/>Any literal string; omitted binds null; no target catalog guard"]
   E --> V
@@ -326,8 +337,8 @@ flowchart LR
   F["Allowed object fields<br/>HasProperty: type,property,target,qualifiers<br/>Leaf: type,qualifier,target<br/>All/Any: type,conditions; No: type,condition"]
   E --> F
   B1["String, present, nonblank and exact member"]
-  B1C["P211 / GO_Annotation"]
-  B1T["SearchControllerHasPropertyBehaviorTests<br/>testPropertyInputsReturnReviewedExpectedPage<br/>✓ implicit endpoint acceptance; explicit result oracle<br/>HasPropertySelectorValidationUnitTest<br/>testKnownPropertyUsesPropertyMetadata · ✓ explicit unit"]
+  B1C["P211 / GO_Annotation; Logical_Definition from concept properties"]
+  B1T["SearchControllerHasPropertyBehaviorTests<br/>testPropertyInputsReturnReviewedExpectedPage<br/>✓ implicit endpoint acceptance; explicit result oracle<br/>HasPropertySelectorValidationUnitTest<br/>testKnownPropertyUsesPropertyMetadata<br/>testStoredPropertyMissingFromMetadataPassesValidation · ✓ explicit unit"]
   P --> B1
   B1 --> B1C
   B1C --> B1T
@@ -337,8 +348,8 @@ flowchart LR
   P --> B2
   B2 --> B2C
   B2C --> B2T
-  B3["Nonblank selector outside property catalog"]
-  B3C["8 inline unknown/misspelled/case/padded/wildcard strings; R105 wrong catalog<br/>400 lists valid property codes(names)"]
+  B3["Nonblank selector outside property metadata and stored selectors"]
+  B3C["8 inline unknown/misspelled/case/padded/wildcard strings; R105 wrong catalog<br/>400 lists metadata codes(names) plus additional stored selectors"]
   B3T["SearchControllerHasPropertyInputValidationTests<br/>testUnknownPropertyReturnsBadRequestWithAvailableChoices<br/>✓ explicit endpoint · 8 cases"]
   P --> B3
   B3 --> B3C
@@ -452,7 +463,7 @@ flowchart LR
   B21 --> B21C
   B21C --> B21T
   B22["Only supported fields"]
-  B22C["All 64 valid request shapes"]
+  B22C["All 65 valid request shapes"]
   B22T["SearchControllerHasPropertyBehaviorTests<br/>testPropertyInputsReturnReviewedExpectedPage<br/>testQualifierLeafInputsReturnReviewedExpectedPage<br/>testQualifierOperatorsReturnReviewedExpectedPage<br/>✓ implicit endpoint acceptance; explicit result oracle"]
   F --> B22
   B22 --> B22C
@@ -475,10 +486,10 @@ flowchart LR
 
 ```mermaid
 %% Skills: elijahsimkin/claude-skills main c1a76c336048c576deb22de4c7c8dcb663956f15
-%% Baseline: bd2317c8; approved HasProperty domains and 120-case endpoint plan.
+%% Baseline: d34e6930; 120 approved endpoint cases + 1 stored-property regression.
 %%{init: {'theme':'neutral','flowchart':{'htmlLabels':true,'nodeSpacing':24,'rankSpacing':40},'themeVariables':{'fontSize':'15px'}}}%%
 flowchart LR
-  E["SearchController.search<br/>HasProperty · NCIt 25.12e · 64 valid requests<br/>Literal targets, both property forms, explicit missing/null states"]
+  E["SearchController.search<br/>HasProperty · NCIt 25.12e · 65 valid requests<br/>Literal targets, both property forms, explicit missing/null states"]
   B["Basic: terminology × property × target × qualifiers"]
   E --> B
   I["Property / qualifier integration"]
@@ -543,9 +554,15 @@ flowchart LR
   X --> B9
   B9 --> B9C
   B9C --> B9T
+  B10["Stored property missing from metadata"]
+  B10C["{ncit_25.12e} × {Logical_Definition} × {omitted} × {omitted}<br/>1 case; total 23423; source-reviewed first page"]
+  B10T["SearchControllerHasPropertyBehaviorTests<br/>testPropertyInputsReturnReviewedExpectedPage<br/>✓ explicit endpoint · exact total + ordered page + version"]
+  E --> B10
+  B10 --> B10C
+  B10C --> B10T
   classDef happy fill:#E1F5EE,stroke:#0F6E56,color:#085041;
   classDef unhappy fill:#FAECE7,stroke:#993C1D,color:#712B13;
-  class B1,B1C,B1T,B2,B2C,B2T,B3,B3C,B3T,B4,B4C,B4T,B5,B5C,B5T,B6,B6C,B6T,B7,B7C,B7T,B8,B8C,B8T,B9,B9C,B9T happy;
+  class B1,B1C,B1T,B2,B2C,B2T,B3,B3C,B3T,B4,B4C,B4T,B5,B5C,B5T,B6,B6C,B6T,B7,B7C,B7T,B8,B8C,B8T,B9,B9C,B9T,B10,B10C,B10T happy;
 ```
 
 ### json
@@ -554,7 +571,7 @@ flowchart LR
 
 ```mermaid
 %% Skills: elijahsimkin/claude-skills main c1a76c336048c576deb22de4c7c8dcb663956f15
-%% Baseline: bd2317c8; approved HasProperty domains and 120-case endpoint plan.
+%% Baseline: d34e6930; 120 approved endpoint cases + 1 stored-property regression.
 %%{init: {'theme':'neutral','flowchart':{'htmlLabels':true,'nodeSpacing':24,'rankSpacing':40},'themeVariables':{'fontSize':'15px'}}}%%
 flowchart LR
   E["JacksonConfiguration.objectMapper<br/>HasProperty JSON field wiring · 4 cases<br/>No endpoint, metadata service or terminology required"]

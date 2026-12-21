@@ -1,8 +1,8 @@
 %% Skills: elijahsimkin/claude-skills main c1a76c336048c576deb22de4c7c8dcb663956f15
-%% Baseline: bd2317c8; approved HasProperty domains and 120-case endpoint plan.
+%% Baseline: d34e6930; 120 approved endpoint cases + 1 stored-property regression.
 %%{init: {'theme':'neutral','flowchart':{'htmlLabels':true,'nodeSpacing':24,'rankSpacing':40},'themeVariables':{'fontSize':'15px'}}}%%
 flowchart LR
-  E["SearchController.search<br/>HasProperty · NCIt 25.12e · 64 valid requests<br/>Literal targets, both property forms, explicit missing/null states"]
+  E["SearchController.search<br/>HasProperty · NCIt 25.12e · 65 valid requests<br/>Literal targets, both property forms, explicit missing/null states"]
   B["Basic: terminology × property × target × qualifiers"]
   E --> B
   I["Property / qualifier integration"]
@@ -67,6 +67,12 @@ flowchart LR
   X --> B9
   B9 --> B9C
   B9C --> B9T
+  B10["Stored property missing from metadata"]
+  B10C["{ncit_25.12e} × {Logical_Definition} × {omitted} × {omitted}<br/>1 case; total 23423; source-reviewed first page"]
+  B10T["SearchControllerHasPropertyBehaviorTests<br/>testPropertyInputsReturnReviewedExpectedPage<br/>✓ explicit endpoint · exact total + ordered page + version"]
+  E --> B10
+  B10 --> B10C
+  B10C --> B10T
   classDef happy fill:#E1F5EE,stroke:#0F6E56,color:#085041;
   classDef unhappy fill:#FAECE7,stroke:#993C1D,color:#712B13;
-  class B1,B1C,B1T,B2,B2C,B2T,B3,B3C,B3T,B4,B4C,B4T,B5,B5C,B5T,B6,B6C,B6T,B7,B7C,B7T,B8,B8C,B8T,B9,B9C,B9T happy;
+  class B1,B1C,B1T,B2,B2C,B2T,B3,B3C,B3T,B4,B4C,B4T,B5,B5C,B5T,B6,B6C,B6T,B7,B7C,B7T,B8,B8C,B8T,B9,B9C,B9T,B10,B10C,B10T happy;

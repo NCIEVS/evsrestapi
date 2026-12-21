@@ -58,6 +58,14 @@ class SearchControllerHasPropertyBehaviorTests extends AbstractSearchControllerQ
               "C49351", "C49352"));
   private static final ExpectedPage WITHOUT_TAS_PAGE =
       new ExpectedPage(0, 10, 2, List.of("C49534", "C50994"));
+  private static final ExpectedPage LOGICAL_DEFINITION_PAGE =
+      new ExpectedPage(
+          0,
+          10,
+          23423,
+          List.of(
+              "C100051", "C100054", "C100093", "C1005", "C101090", "C101091", "C101093", "C101097",
+              "C101106", "C101109"));
   private static final ExpectedPage EMPTY_PAGE = new ExpectedPage(0, 10, 0, List.of());
 
   // These literal source-reviewed pages remain independent of the operator implementation.
@@ -319,7 +327,17 @@ class SearchControllerHasPropertyBehaviorTests extends AbstractSearchControllerQ
   }
 
   private static Stream<Arguments> getPropertyInputs() {
-    return union(getBasicInputs(), getQualifiedInputs(), getSameEntryInputs());
+    return union(
+        getBasicInputs(),
+        getQualifiedInputs(),
+        getSameEntryInputs(),
+        // The loader adds this searchable type without adding it to property metadata.
+        cross(
+            List.of(NCIT),
+            List.of("Logical_Definition"),
+            List.of(getOmittedFields()),
+            List.of(getOmittedFields()),
+            List.of(LOGICAL_DEFINITION_PAGE)));
   }
 
   @ParameterizedTest(

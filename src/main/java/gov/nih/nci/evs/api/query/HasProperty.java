@@ -25,10 +25,11 @@ import org.opensearch.index.query.QueryBuilders;
  * "Malignant" doesn't match.
  *
  * <p>The property selector must be nonblank and exactly match a code or name in the searched
- * terminology's property metadata. Qualifier selectors use its separate qualifier metadata,
- * including inside alternatives and negations. Unknown selectors return HTTP 400 with available
- * choices. Target strings are literal, complete, case-sensitive values; omitted/null target or
- * qualifiers impose no restriction on that part of the property entry.
+ * terminology's property metadata or stored concept properties. Qualifier selectors use its
+ * separate qualifier metadata, including inside alternatives and negations. Unknown selectors
+ * return HTTP 400 with available choices. Target strings are literal, complete, case-sensitive
+ * values; omitted/null target or qualifiers impose no restriction on that part of the property
+ * entry.
  *
  * <p>Only searches the concept's {@code properties}. Properties remodeled into their own lists,
  * such as synonyms (FULL_SYN, P90) and definitions (DEFINITION, P97), aren't there, so they can't
@@ -186,10 +187,14 @@ public final class HasProperty extends EvsQuery {
     final boolean isKnownProperty =
         propertyNameByCode.containsKey(property) || propertyNameByCode.containsValue(property);
     if (!isKnownProperty) {
-      throw new UnknownPropertyException(
-          property,
-          terminology.getTerminology() + " " + terminology.getVersion(),
-          propertyNameByCode);
+      final Set<String> storedSelectors = osQueryService.getStoredPropertySelectors(terminology);
+      if (!storedSelectors.contains(property)) {
+        throw new UnknownPropertyException(
+            property,
+            terminology.getTerminology() + " " + terminology.getVersion(),
+            propertyNameByCode,
+            storedSelectors);
+      }
     }
 
     if (qualifiers != null) {

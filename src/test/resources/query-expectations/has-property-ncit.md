@@ -14,6 +14,7 @@ assert every page.
 
 | Oracle | Total | Ordered first page |
 |---|---:|---|
+| LOGICAL_DEFINITION | 23423 | C100051, C100054, C100093, C1005, C101090, C101091, C101093, C101097, C101106, C101109 |
 | UNRESTRICTED | 1320 | C19799, C19810, C20353, C20358, C20657, C24282, C24460, C24565, C28602, C45688 |
 | DNA | 24 | C49409, C49410, C49411, C49440, C49534, C50977, C50979, C50980, C50982, C50985 |
 | DNA_ID | 24 | C49409, C49410, C49411, C49440, C49534, C50977, C50979, C50980, C50982, C50985 |
@@ -40,5 +41,19 @@ The nine selected nonmatching property values are absent from P211 values. Unkno
 are absent from the source qualifier values. Valid selectors P211/GO_Annotation and P389/go-evi
 are known in their respective metadata catalogs; P387/go-id is used by the operator fixtures.
 The index is assumed to have the production nested property/qualifier mapping. No mapping test or
-fallback is included. The 120 endpoint plan is 56 rejected and 64 behavior cases; four JSON wiring
-and six metadata-unit invocations are additional. Shared JSON whitespace cases remain shared.
+fallback is included. There are 121 endpoint cases: 56 rejected and 65 behavior cases, including the
+stored-property regression below; four JSON wiring and nine selector-unit invocations are additional. Shared JSON whitespace cases remain shared.
+
+## Stored property absent from metadata
+
+The loader's `getLogicalDefinitionCodes` reads `equivalent.class`: an equivalent-class intersection
+containing a named parent with an NHC0 code. `SparqlQueryManagerServiceImpl` adds
+`Property(type="Logical_Definition", value="true")` for those concepts, without a property code or
+catalog entry. Independent XML enumeration of that criterion in the same original NCIt OWL found
+23423 distinct concept codes and the `LOGICAL_DEFINITION` page above. The API regression sends
+`{"type":"HasProperty","property":"Logical_Definition"}` with both optional fields omitted, and
+asserts the fixed total, ordered first page and version through the shared request/page helpers.
+
+Property validation accepts the union of metadata and stored names/codes. Qualifier validation still
+uses its separate metadata catalog. The service/cache unit checks use mocks rather than other
+terminologies or index preparation.

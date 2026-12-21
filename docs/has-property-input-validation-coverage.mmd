@@ -1,9 +1,9 @@
 %% Skills: elijahsimkin/claude-skills main c1a76c336048c576deb22de4c7c8dcb663956f15
-%% Baseline: bd2317c8; approved HasProperty domains and 120-case endpoint plan.
+%% Baseline: d34e6930; 120 approved endpoint cases + 1 stored-property regression.
 %%{init: {'theme':'neutral','flowchart':{'htmlLabels':true,'nodeSpacing':24,'rankSpacing':40},'themeVariables':{'fontSize':'15px'}}}%%
 flowchart LR
   E["SearchController.search<br/>POST /api/v1/concept/{terminology}/search<br/>HasProperty · NCIt 25.12e<br/>56 rejected requests; valid inputs stay in BehaviorTests"]
-  P["body.property : String<br/>property ∈ NonblankStrings ∩ (PropertyNames(t) ∪ PropertyCodes(t))<br/>@NotBlank + HasProperty.validate"]
+  P["body.property : String<br/>property ∈ NonblankStrings ∩ (PropertyNames(t) ∪ PropertyCodes(t) ∪ StoredPropertyTypes(t) ∪ StoredPropertyCodes(t))<br/>@NotBlank + HasProperty.validate"]
   E --> P
   V["body.target : String ∪ {null}<br/>Any literal string; omitted binds null; no target catalog guard"]
   E --> V
@@ -20,8 +20,8 @@ flowchart LR
   F["Allowed object fields<br/>HasProperty: type,property,target,qualifiers<br/>Leaf: type,qualifier,target<br/>All/Any: type,conditions; No: type,condition"]
   E --> F
   B1["String, present, nonblank and exact member"]
-  B1C["P211 / GO_Annotation"]
-  B1T["SearchControllerHasPropertyBehaviorTests<br/>testPropertyInputsReturnReviewedExpectedPage<br/>✓ implicit endpoint acceptance; explicit result oracle<br/>HasPropertySelectorValidationUnitTest<br/>testKnownPropertyUsesPropertyMetadata · ✓ explicit unit"]
+  B1C["P211 / GO_Annotation; Logical_Definition from concept properties"]
+  B1T["SearchControllerHasPropertyBehaviorTests<br/>testPropertyInputsReturnReviewedExpectedPage<br/>✓ implicit endpoint acceptance; explicit result oracle<br/>HasPropertySelectorValidationUnitTest<br/>testKnownPropertyUsesPropertyMetadata<br/>testStoredPropertyMissingFromMetadataPassesValidation · ✓ explicit unit"]
   P --> B1
   B1 --> B1C
   B1C --> B1T
@@ -31,8 +31,8 @@ flowchart LR
   P --> B2
   B2 --> B2C
   B2C --> B2T
-  B3["Nonblank selector outside property catalog"]
-  B3C["8 inline unknown/misspelled/case/padded/wildcard strings; R105 wrong catalog<br/>400 lists valid property codes(names)"]
+  B3["Nonblank selector outside property metadata and stored selectors"]
+  B3C["8 inline unknown/misspelled/case/padded/wildcard strings; R105 wrong catalog<br/>400 lists metadata codes(names) plus additional stored selectors"]
   B3T["SearchControllerHasPropertyInputValidationTests<br/>testUnknownPropertyReturnsBadRequestWithAvailableChoices<br/>✓ explicit endpoint · 8 cases"]
   P --> B3
   B3 --> B3C
@@ -146,7 +146,7 @@ flowchart LR
   B21 --> B21C
   B21C --> B21T
   B22["Only supported fields"]
-  B22C["All 64 valid request shapes"]
+  B22C["All 65 valid request shapes"]
   B22T["SearchControllerHasPropertyBehaviorTests<br/>testPropertyInputsReturnReviewedExpectedPage<br/>testQualifierLeafInputsReturnReviewedExpectedPage<br/>testQualifierOperatorsReturnReviewedExpectedPage<br/>✓ implicit endpoint acceptance; explicit result oracle"]
   F --> B22
   B22 --> B22C

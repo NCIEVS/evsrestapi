@@ -50,6 +50,16 @@
 		</resources>
 	</cache>
 
+	<!-- Expiry and admin cache eviction let a running API discover types from a new load. -->
+	<cache alias="storedPropertySelectors">
+		<expiry>
+			<ttl unit="minutes">10</ttl>
+		</expiry>
+		<resources>
+			<heap unit="entries">200</heap>
+		</resources>
+	</cache>
+
 	<cache alias="subsets">
 		<resources>
 			<heap unit="entries">1000</heap>

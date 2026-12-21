@@ -600,6 +600,11 @@ public class OpensearchQueryServiceImpl implements OpensearchQueryService {
     return ConceptUtils.applyInclude(copies, ip);
   }
 
+  @Override
+  public Set<String> getStoredPropertySelectors(final Terminology terminology) throws IOException {
+    return cacheService.getStoredPropertySelectors(terminology);
+  }
+
   /**
    * see superclass *.
    *

@@ -381,17 +381,17 @@ class SearchControllerHasPropertyInputValidationTests
     postNodeQuery(terminology, query, "minimal", 0, 10)
         .andExpect(status().isBadRequest())
         .andExpect(
-            result -> {
-              assertThat(result.getResolvedException())
-                  .isInstanceOf(HttpMessageNotReadableException.class);
-              // Spring's wrapper omits the field, so use the Jackson path to identify the bad
-              // input.
-              final JsonMappingException error =
-                  (JsonMappingException) result.getResolvedException().getCause();
-              assertThat(error.getPath())
-                  .extracting(JsonMappingException.Reference::getFieldName)
-                  .contains(field);
-            });
+            result ->
+                assertThat(result.getResolvedException())
+                    .isInstanceOf(HttpMessageNotReadableException.class)
+                    // Jackson's path identifies the field omitted by the outer parse error.
+                    .cause()
+                    .isInstanceOfSatisfying(
+                        JsonMappingException.class,
+                        error ->
+                            assertThat(error.getPath())
+                                .extracting(JsonMappingException.Reference::getFieldName)
+                                .contains(field)));
   }
 
   private static ObjectNode getLeafCondition(final Arguments arguments) {

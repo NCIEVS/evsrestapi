@@ -280,6 +280,16 @@ public interface OpensearchQueryService {
       throws JsonMappingException, JsonProcessingException;
 
   /**
+   * Returns selector names and codes stored on concept property entries, including loader-generated
+   * types absent from property metadata.
+   *
+   * @param terminology the terminology
+   * @return the stored selectors (immutable)
+   * @throws IOException if the complete selector set cannot be read
+   */
+  Set<String> getStoredPropertySelectors(Terminology terminology) throws IOException;
+
+  /**
    * Get property.
    *
    * @param code the code

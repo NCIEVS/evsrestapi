@@ -16,8 +16,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Direct `HasProperty` requests now reject blank, unknown, misspelled, differently cased and
   padded property or qualifier selectors with HTTP 400. Previously these executed with HTTP 200:
   invalid positive conditions usually matched nothing, while alternatives or negation could retain
-  or broaden matches. Selectors must match their respective terminology catalogs. Blank/omitted/null
-  selectors report `must not be blank`; unknown-selector errors list available codes and names.
+  or broaden matches. Property selectors must match property metadata or names/codes stored on concept
+  property entries; searchable types absent from metadata, including `Logical_Definition`, remain
+  supported without a reload. Qualifier selectors must match the terminology's qualifier catalog.
+  Blank/omitted/null selectors report `must not be blank`; unknown-selector errors list available codes and names.
   Qualifier All/Any/No validate every leaf. API and direct MCP callers see these new 400s. Literal
   target values and optional target/qualifier matching semantics are unchanged.
 - Relationship target names now match complete, case-sensitive preferred names. **Before

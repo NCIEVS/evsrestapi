@@ -14,6 +14,7 @@ import gov.nih.nci.evs.api.model.IncludeParam;
 import gov.nih.nci.evs.api.model.Terminology;
 import gov.nih.nci.evs.api.service.OpensearchQueryService;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -42,6 +43,41 @@ class HasPropertySelectorValidationUnitTest {
     verify(service, never()).getQualifiers(any(), any());
     verify(service, never()).getRoles(any(), any());
     verify(service, never()).getAssociations(any(), any());
+  }
+
+  private static Stream<Arguments> getStoredPropertyNames() {
+    return cross(List.of("Logical_Definition", "EVSRESTAPI_Subset_Format"));
+  }
+
+  @ParameterizedTest
+  @MethodSource("getStoredPropertyNames")
+  void testStoredPropertyMissingFromMetadataPassesValidation(final String selector)
+      throws Exception {
+    when(service.getProperties(eq(terminology), any(IncludeParam.class)))
+        .thenReturn(List.of(getConcept("P211", "GO_Annotation")));
+    when(service.getStoredPropertySelectors(terminology))
+        .thenReturn(
+            Set.of("P211", "GO_Annotation", "Logical_Definition", "EVSRESTAPI_Subset_Format"));
+
+    new HasProperty(selector).validate(terminology, service);
+
+    verify(service).getStoredPropertySelectors(terminology);
+    verify(service, never()).getQualifiers(any(), any());
+  }
+
+  @Test
+  void testUnknownPropertyListsMetadataAndStoredChoicesWithoutDuplicates() throws Exception {
+    when(service.getProperties(eq(terminology), any(IncludeParam.class)))
+        .thenReturn(List.of(getConcept("P211", "GO_Annotation")));
+    when(service.getStoredPropertySelectors(terminology))
+        .thenReturn(
+            Set.of("P211", "GO_Annotation", "Logical_Definition", "EVSRESTAPI_Subset_Format"));
+
+    assertThatThrownBy(() -> new HasProperty("Unknown_Property").validate(terminology, service))
+        .isInstanceOf(UnknownPropertyException.class)
+        .hasMessage(
+            "property: 'Unknown_Property' isn't a property of ncit 25.12e; its properties are "
+                + "EVSRESTAPI_Subset_Format, Logical_Definition, P211 (GO_Annotation)");
   }
 
   private static Stream<Arguments> getQualifiers() {
