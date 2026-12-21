@@ -50,6 +50,16 @@
 		</resources>
 	</cache>
 
+	<!-- Reuse the catalog across qualifier leaves; expiry picks up new terminology loads. -->
+	<cache alias="qualifiers">
+		<expiry>
+			<ttl unit="minutes">10</ttl>
+		</expiry>
+		<resources>
+			<heap unit="entries">200</heap>
+		</resources>
+	</cache>
+
 	<!-- Expiry and admin cache eviction let a running API discover types from a new load. -->
 	<cache alias="storedPropertySelectors">
 		<expiry>

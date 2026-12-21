@@ -19,6 +19,11 @@ import gov.nih.nci.evs.api.model.IncludeParam;
 import gov.nih.nci.evs.api.model.Synonym;
 import gov.nih.nci.evs.api.model.Terminology;
 import gov.nih.nci.evs.api.model.TerminologyMetadata;
+import gov.nih.nci.evs.api.query.AllQualifiers;
+import gov.nih.nci.evs.api.query.AnyQualifiers;
+import gov.nih.nci.evs.api.query.NoQualifiers;
+import gov.nih.nci.evs.api.query.PropertyQualifier;
+import gov.nih.nci.evs.api.query.QualifierCondition;
 import gov.nih.nci.evs.api.support.es.IndexMetadata;
 import gov.nih.nci.evs.api.support.es.OpensearchObject;
 import gov.nih.nci.evs.api.util.TerminologyUtils;
@@ -26,6 +31,7 @@ import java.io.IOException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -55,8 +61,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
 /**
- * Checks caching of index metadata and properties: repeated reads hit OpenSearch once and callers
- * get copies.
+ * Checks caching of index metadata, properties and qualifiers: repeated reads hit OpenSearch once
+ * and callers get copies.
  */
 @SpringJUnitConfig(OpensearchQueryCacheServiceTest.Config.class)
 class OpensearchQueryCacheServiceTest {
@@ -72,6 +78,7 @@ class OpensearchQueryCacheServiceTest {
       return new ConcurrentMapCacheManager(
           OpensearchQueryCacheService.INDEX_METADATA_CACHE,
           OpensearchQueryCacheService.PROPERTIES_CACHE,
+          OpensearchQueryCacheService.QUALIFIERS_CACHE,
           OpensearchQueryCacheService.STORED_PROPERTY_SELECTORS_CACHE);
     }
   }
@@ -153,6 +160,62 @@ class OpensearchQueryCacheServiceTest {
     assertEquals(original.getIndexName(), copy.getIndexName());
     assertTrue(original.getTerminology().getLatest());
     assertNull(new IndexMetadata(new IndexMetadata()).getTerminology());
+  }
+
+  @Test
+  void testQualifierValidationReusesCatalogAcrossLeavesAndTrees() throws Exception {
+    stubSearch(OpensearchObject.class, this::getQualifiersObject);
+    final int qualifierCount = 100;
+    final List<QualifierCondition> conditions =
+        IntStream.range(0, qualifierCount)
+            .<QualifierCondition>mapToObj(ignored -> new PropertyQualifier("P389", "TAS"))
+            .toList();
+
+    new AllQualifiers(conditions).validate(terminology, queryService);
+    new AnyQualifiers(conditions).validate(terminology, queryService);
+    new NoQualifiers(new AllQualifiers(conditions)).validate(terminology, queryService);
+
+    verifySearches(OpensearchObject.class, 1);
+  }
+
+  @Test
+  void testQualifierCallersCannotChangeCachedCatalog() throws Exception {
+    stubSearch(OpensearchObject.class, this::getQualifiersObject);
+    final List<Concept> minimal =
+        queryService.getQualifiers(terminology, new IncludeParam("minimal"));
+    assertThat(minimal.get(0).getSynonyms()).isEmpty();
+    minimal.get(0).setName("changed");
+    minimal.clear();
+
+    final List<Concept> summary =
+        queryService.getQualifiers(terminology, new IncludeParam("summary"));
+
+    assertThat(summary).hasSize(1);
+    assertThat(summary.get(0).getCode()).isEqualTo("P389");
+    assertThat(summary.get(0).getName()).isEqualTo("go-evi");
+    assertThat(summary.get(0).getSynonyms())
+        .extracting(Synonym::getName)
+        .containsExactly("GO evidence");
+    verifySearches(OpensearchObject.class, 1);
+  }
+
+  @Test
+  void testQualifierCatalogIsCachedPerTerminologyObjectIndex() throws Exception {
+    stubSearch(OpensearchObject.class, this::getQualifiersObject);
+    final Terminology otherRelease = new Terminology(terminology);
+    otherRelease.setObjectIndexName("evs_object_ncit_2512e");
+
+    queryService.getQualifiers(terminology, new IncludeParam("minimal"));
+    queryService.getQualifiers(otherRelease, new IncludeParam("minimal"));
+    queryService.getQualifiers(terminology, new IncludeParam("summary"));
+
+    final ArgumentCaptor<IndexCoordinates> indexes =
+        ArgumentCaptor.forClass(IndexCoordinates.class);
+    verify(operations, times(2))
+        .search(any(Query.class), eq(OpensearchObject.class), indexes.capture());
+    assertThat(indexes.getAllValues())
+        .extracting(IndexCoordinates::getIndexName)
+        .containsExactly(terminology.getObjectIndexName(), otherRelease.getObjectIndexName());
   }
 
   @Test
@@ -299,6 +362,18 @@ class OpensearchQueryCacheServiceTest {
     iMeta.setCompleted(true);
     iMeta.setTerminology(terminology());
     return iMeta;
+  }
+
+  private OpensearchObject getQualifiersObject() {
+    final Concept qualifier = new Concept();
+    qualifier.setCode("P389");
+    qualifier.setName("go-evi");
+    final Synonym synonym = new Synonym();
+    synonym.setName("GO evidence");
+    qualifier.getSynonyms().add(synonym);
+    final OpensearchObject object = new OpensearchObject("qualifiers");
+    object.setConcepts(List.of(qualifier));
+    return object;
   }
 
   private OpensearchObject propertiesObject() {

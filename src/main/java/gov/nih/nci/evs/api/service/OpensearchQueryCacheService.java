@@ -55,6 +55,8 @@ public class OpensearchQueryCacheService {
   /** Cache name for terminology properties. */
   public static final String PROPERTIES_CACHE = "properties";
 
+  public static final String QUALIFIERS_CACHE = "qualifiers";
+
   public static final String STORED_PROPERTY_SELECTORS_CACHE = "storedPropertySelectors";
 
   private static final String PROPERTY_ENTRIES = "propertyEntries";
@@ -104,6 +106,34 @@ public class OpensearchQueryCacheService {
     final NativeSearchQuery query =
         new NativeSearchQueryBuilder()
             .withFilter(QueryBuilders.termQuery("_id", "properties"))
+            .build();
+    final List<OpensearchObject> objects =
+        operations
+            .search(
+                query,
+                OpensearchObject.class,
+                IndexCoordinates.of(terminology.getObjectIndexName()))
+            .stream()
+            .map(SearchHit::getContent)
+            .collect(Collectors.toList());
+    if (objects.isEmpty() || objects.get(0).getConcepts() == null) {
+      return Collections.emptyList();
+    }
+    return objects.get(0).getConcepts();
+  }
+
+  /**
+   * A qualifier tree validates every leaf against the same catalog. Cache the unfiltered list so
+   * tree width does not multiply metadata reads; callers copy it before applying include filters.
+   *
+   * @param terminology the terminology
+   * @return the qualifiers (shared, do not modify)
+   */
+  @Cacheable(value = QUALIFIERS_CACHE, key = "#terminology.getObjectIndexName()", sync = true)
+  public List<Concept> getQualifiers(final Terminology terminology) {
+    final NativeSearchQuery query =
+        new NativeSearchQueryBuilder()
+            .withFilter(QueryBuilders.termQuery("_id", "qualifiers"))
             .build();
     final List<OpensearchObject> objects =
         operations

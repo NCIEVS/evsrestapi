@@ -129,17 +129,38 @@ plan, with the same-entry products retaining the important cross-field interacti
 The C49534/C50994 negation result specifically distinguishes property-entry negation from excluding a
 whole concept because a different annotation has TAS. Empty All and Any are behavior, not rejections.
 
+## Qualifier catalog reuse
+
+`PropertyQualifier.validate` still checks every leaf. The service obtains the unfiltered qualifier
+catalog through the separate Spring cache bean, keyed by terminology object index. That bean reads
+OpenSearch once per cached entry; concurrent callers share the load. Entries expire after ten minutes
+and participate in normal admin/nightly cache eviction. The public service returns copies before
+applying include filters so a caller cannot change later validation results.
+
+[OpensearchQueryCacheServiceTest](../src/test/java/gov/nih/nci/evs/api/service/OpensearchQueryCacheServiceTest.java)
+uses a real Spring caching proxy with a mocked backend:
+
+- `testQualifierValidationReusesCatalogAcrossLeavesAndTrees`: All(100), Any(100) and No(All(100))
+  validate successfully with **one** backend catalog read across all three trees.
+- `testQualifierCallersCannotChangeCachedCatalog`: a minimal response and caller mutations leave the
+  original qualifier name and synonyms available to a later summary request.
+- `testQualifierCatalogIsCachedPerTerminologyObjectIndex`: two terminology object indexes each load
+  their own catalog, with subsequent includes reusing the correct entry.
+
+The 121 endpoint cases and all input domains remain unchanged; these three checks belong to the
+separate service-cache suite.
+
 ## Verification
 
-- Focused run: **148 passed, 0 failed, 0 skipped** in **9 seconds**: 134 HasProperty checks,
-  10 property/index-cache checks and four shared parameterization-helper checks. Spotless passes.
+- Focused run: **151 passed, 0 failed, 0 skipped** in **7 seconds**: 134 HasProperty checks,
+  13 metadata/index-cache checks and four shared parameterization-helper checks. Spotless passes.
 - The stored-property regression returns HTTP 200, total23423 and the source-reviewed first page.
 - Cache checks cover pagination, code-less property types, immutable shared results, concept-index
   isolation, and retries after timeout, failed shards or I/O failure. Incomplete lookups fail instead
   of being cached and turned into an unknown-selector HTTP 400.
 - The malformed-field test uses AssertJ's checked `isInstanceOfSatisfying(JsonMappingException.class, …)`
   cause assertion, matching the merged sibling suites.
-- `make build` passes, including `spotbugsMain` and `spotbugsTest`, in **32 seconds**.
+- `make build` passes, including `spotbugsMain` and `spotbugsTest`, in **26 seconds**.
 - All three updated diagrams render through Kroki POST: HTTP 200 and parsed SVG.
 - Full repository suite was not run. Endpoint fixtures use NCIt 25.12e only; no licensed cases,
   seeding, mapping changes, backfill or reindexing are introduced.

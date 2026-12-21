@@ -542,7 +542,9 @@ lookup is cached and paginated, preserving searchable types such as NCIt's loade
 `PropertyQualifier.qualifier` must belong to its separate qualifier metadata.
 Blank, omitted or null selectors return HTTP 400 with `must not be blank`; unknown selectors return
 HTTP 400 naming the selector and terminology and listing available codes/names. All/Any/No validate
-every leaf before matching, so valid alternatives and negation cannot hide an invalid selector.
+every leaf before matching, so valid alternatives and negation cannot hide an invalid selector. The
+qualifier catalog is cached per terminology object index, so additional leaves reuse the same backend
+read. The public service returns copies before applying include filters to protect the cached catalog.
 
 Property and qualifier targets remain literal strings, including empty, blank and unknown values.
 They match complete values with case preserved; accepted nonmatches return HTTP 200 with an empty
