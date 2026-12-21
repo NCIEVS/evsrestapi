@@ -1,24 +1,24 @@
-%% Scoped to PR #561: HasInverseRole; ten reviewed behavior cases added.
+%% Scoped to PR #561: HasInverseRole; reviewed multiword target coverage added.
 %% Skills: elijahsimkin/claude-skills main c1a76c336048c576deb22de4c7c8dcb663956f15
 %% Baseline: 4b530d688ac460a5d8091392ee0734e64a6ebf2c; expanded target choices below.
 %%{init: {'theme':'neutral','flowchart':{'htmlLabels':true,'nodeSpacing':24,'rankSpacing':40},'themeVariables':{'fontSize':'15px'}}}%%
 flowchart LR
   classDef happy fill:#E1F5EE,stroke:#0F6E56,color:#085041;
   classDef unhappy fill:#FAECE7,stroke:#993C1D,color:#712B13;
-  E["SearchController.search<br/>POST /api/v1/concept/{terminology}/search<br/>HasInverseRole · PR #561 · 30 valid-query cases<br/>Complete approved selector × target product"]
-  IR["HasInverseRole · PR #561<br/>roles selector; inverse relationship list<br/>Inputs: terminology, role, target<br/>Selected product: 1 × 2 × 15 = 30"]
+  E["SearchController.search<br/>POST /api/v1/concept/{terminology}/search<br/>HasInverseRole · PR #561 · 40 valid-query cases<br/>Complete approved selector × target product"]
+  IR["HasInverseRole · PR #561<br/>roles selector; inverse relationship list<br/>Inputs: terminology, role, target<br/>Selected product: 1 × 2 × 20 = 40"]
   IRS["Selected role domain<br/>{&quot;R105&quot;,<br/>&quot;Disease_Has_Abnormal_Cell&quot;}<br/>Both forms cross every target choice"]
-  IRM["Exact code/full-name targets<br/>{&quot;C3224&quot;,<br/>&quot;Melanoma&quot;}<br/>4 cases after crossing both selector forms"]
+  IRM["Exact code/full-name targets<br/>{&quot;C3224&quot;,<br/>&quot;Melanoma&quot;,<br/>&quot;C111020&quot;,<br/>&quot;Uveal Class 1 Melanoma&quot;}<br/>8 cases after crossing both selector forms"]
   IRMP["Expected MATCHING_PAGE<br/>Dependent oracle, not another independent input<br/>Exact total + ordered codes + version; fixed page tuple"]
-  IRMT["SearchControllerHasInverseRoleBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ explicit · endpoint · 4 parameterized cases"]
-  IRZ["Valid nonmatching target strings<br/>{&quot;melanoma&quot;,<br/>&quot;Melan&quot;,<br/>&quot;Melanom&quot;,<br/>&quot;elanoma&quot;,<br/>&quot;Melanomax&quot;,<br/>&quot;Melanoma*&quot;,<br/>&quot;C2442&quot;,<br/>&quot; Melanoma &quot;,<br/>&quot;__EVS_UNKNOWN_TARGET__&quot;,<br/>&quot;&quot;,<br/>&quot; &quot;}<br/>22 cases after crossing both selector forms"]
+  IRMT["SearchControllerHasInverseRoleBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ explicit · endpoint · 8 parameterized cases"]
+  IRZ["Valid nonmatching target strings<br/>{&quot;melanoma&quot;,<br/>&quot;Melan&quot;,<br/>&quot;Melanom&quot;,<br/>&quot;elanoma&quot;,<br/>&quot;Melanomax&quot;,<br/>&quot;Melanoma*&quot;,<br/>&quot;Uveal&quot;,<br/>&quot;Uveal Class 1&quot;,<br/>&quot;Class 1 Melanoma&quot;,<br/>&quot;C2442&quot;,<br/>&quot; Melanoma &quot;,<br/>&quot;__EVS_UNKNOWN_TARGET__&quot;,<br/>&quot;&quot;,<br/>&quot; &quot;}<br/>28 cases after crossing both selector forms"]
   IRZP["Expected EMPTY_PAGE<br/>Dependent oracle, not another independent input<br/>Exact total + ordered codes + version; fixed page tuple"]
-  IRZT["SearchControllerHasInverseRoleBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ explicit · endpoint · 22 parameterized cases"]
+  IRZT["SearchControllerHasInverseRoleBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ explicit · endpoint · 28 parameterized cases"]
   IRO["Optional target states<br/>{omitted, explicit null}<br/>4 cases after crossing both selector forms"]
   IROP["Expected UNRESTRICTED_PAGE<br/>Dependent oracle, not another independent input<br/>Exact total + ordered codes + version; fixed page tuple"]
   IROT["SearchControllerHasInverseRoleBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ explicit · endpoint · 4 parameterized cases"]
-  IRX["Same-entry exclusion · target C2442<br/>C36873: inverse R150 → C2442; inverse R105 → C3224<br/>No inverse R105 → C2442 entry anywhere<br/>Both selector forms expect total 0 and empty codes<br/>Incorrect split-entry query returns C36873 (total 1)<br/>✓ explicit · same behavior method · 2 of 22 nonmatching cases"]
-  L["All 30 selected combinations are present; no sampling.<br/>The matching/nonmatching/optional unions partition the target choices.<br/>Omitted and explicit null remain distinct.<br/>Include, paging/defaults and JSON stay separate.<br/>Current focused execution: all 30 behavior cases passed.<br/>Original OWL reviewed; read-only same-entry vs split-entry queries discriminate the fixture."]
+  IRX["Same-entry exclusion · target C2442<br/>C36873: inverse R150 → C2442; inverse R105 → C3224<br/>No inverse R105 → C2442 entry anywhere<br/>Both selector forms expect total 0 and empty codes<br/>Incorrect split-entry query returns C36873 (total 1)<br/>✓ explicit · same behavior method · 2 of 28 nonmatching cases"]
+  L["All 40 selected combinations are present; no sampling.<br/>The matching/nonmatching/optional unions partition the target choices.<br/>Omitted and explicit null remain distinct.<br/>Include, paging/defaults and JSON stay separate.<br/>Current focused execution: all 40 behavior cases passed.<br/>Original OWL reviewed; read-only same-entry vs split-entry queries discriminate the fixture."]
   E --> IR
   IR --> IRS
   IRS --> IRM
