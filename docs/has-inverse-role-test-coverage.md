@@ -2,7 +2,7 @@
 
 PR #561; extension baseline `4b530d688ac460a5d8091392ee0734e64a6ebf2c`. Skills were freshly checked at `elijahsimkin/claude-skills` main `c1a76c336048c576deb22de4c7c8dcb663956f15` (contract-coverage-map and behavior-matrix, including its interaction-analysis recipe). The user-approved coverage repairs extend matching and nonmatching target choices, each crossed with both selector forms. Valid domains and validation/behavior/JSON separation are preserved.
 
-This PR owns **17 rejected endpoint + 40 valid behavior + 2 JSON cases = 59** of the relationship plan, adding 20 to this node’s original 39-case share of the historical 172-case plan. The six shared whitespace cases are owned and counted by #531, rather than duplicated here. Selector validation unit checks are outside that plan.
+This PR owns **17 rejected endpoint + 34 valid behavior + 2 JSON cases = 53** of the relationship plan, adding 14 to this node’s original 39-case share of the historical 172-case plan. The six shared whitespace cases are owned and counted by #531, rather than duplicated here. Selector validation unit checks are outside that plan.
 
 ## Blank-role error consistency
 
@@ -24,15 +24,17 @@ Target `C2442` (Canarypox-hIL-12 Melanoma Vaccine) has an original R150 relation
 
 The original NCIt 25.12e inferred OWL, SHA-256 `3dd1276a319111f2585461ff0e3768d6ef09bc1bc1af91803e426e9eb4ae5120`, was independently enumerated. The split-entry candidate set is exactly `{C36873}` and the correct same-entry set is empty. Read-only queries against the local index independently confirmed same-entry total 0 versus split-entry total 1 (C36873). This is fixture-backed discrimination, not a claim of completeness against every query defect or an executed Java mutation test.
 
-Additional strings `Melanom`, `elanoma`, `Melanomax`, and `Melanoma*` are absent from the original preferred-name set. They cover a longer prefix, suffix fragment, appended character, and literal wildcard. Melanoma is a single-word name, so truncation removes characters rather than whole words. All five additions occur under both role code and role name, adding ten behavior invocations.
+The retained strings `Melan`, `Melanomax`, and `Melanoma*` exercise incomplete-word prefix, appended-character and literal-wildcard nonmatches. Empty string, one space, case differences, padding and unknown text remain separate selected target choices.
 
 ## Multiword target coverage audit
 
-Compared with merged #550, the single-word Melanoma fixture could not demonstrate matching a complete multiword name while excluding individual words and word-boundary fragments. The independently reviewed original source C111020 (Uveal Class 1 Melanoma) has exactly the same four R105 targets as C3224: C12917, C12922, C36862, C36873. Its code and full preferred name reuse MATCHING_PAGE. `Uveal`, `Uveal Class 1`, and `Class 1 Melanoma` are absent from the original preferred-name set and each expects EMPTY_PAGE. Both selector forms cross each added target: four additional matching and six additional nonmatching cases. No shared JSON matrix is duplicated: it already explicitly verifies empty-string preservation, and concrete-node EM-space cases establish field wiring.
+Compared with merged #550, the single-word Melanoma fixture could not demonstrate matching a complete multiword name while excluding word-boundary fragments. The independently reviewed original source C111020 (Uveal Class 1 Melanoma) has exactly the same four R105 targets as C3224: C12917, C12922, C36862, C36873. Its code and full preferred name reuse MATCHING_PAGE. `Uveal Class 1` and `Class 1 Melanoma` are absent from the original preferred-name set and each expects EMPTY_PAGE. Both selector forms cross each retained target.
+
+Redundant targets `Melanom`, `elanoma`, and `Uveal` were removed: their prefix/suffix behavior is represented by `Melan`, `Class 1 Melanoma`, and `Uveal Class 1`. This removes six invocations while retaining all selected matching categories. The union is **8 matching + 22 nonmatching + 4 omitted/null = 34 behavior cases**. No shared JSON matrix is duplicated: it already explicitly verifies empty-string preservation, and concrete-node EM-space cases establish field wiring.
 
 ## Verification and limits
 
-Current focused verification after the independent local keyword backfill: **62 passed, 0 failed, 0 skipped** (17 input validation, 40 behavior, 2 field-binding and 3 selector-unit checks). Java 25 compilation and Spotless pass. The earlier 164/172 four-node result predates the backfill; the full four-node suite was not rerun for this change. Tests do not modify mappings or data. The updated behavior diagram rendered successfully through Kroki POST.
+Current focused verification after the independent local keyword backfill: **56 passed, 0 failed, 0 skipped** (17 input validation, 34 behavior, 2 field-binding and 3 selector-unit checks). Java 25 compilation and Spotless pass. The earlier 164/172 four-node result predates the backfill; the full four-node suite was not rerun for this change. Tests do not modify mappings or data. The updated behavior diagram rendered successfully through Kroki POST.
 
 The result oracle checks the exact declared total and ordered page for NCIt 25.12e, not every page. Source/provenance and expected code lists are recorded in [relationship-ncit.md](../src/test/resources/query-expectations/relationship-ncit.md). Schema/parser defaults, licensed fixtures and composites are outside these node diagrams.
 
@@ -74,40 +76,34 @@ Every row below uses `SearchControllerHasInverseRoleBehaviorTests.testValidInput
 | 4 | `ncit_25.12e` | `R105` | `"Uveal Class 1 Melanoma"` | `MATCHING_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
 | 5 | `ncit_25.12e` | `R105` | `"melanoma"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
 | 6 | `ncit_25.12e` | `R105` | `"Melan"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
-| 7 | `ncit_25.12e` | `R105` | `"Melanom"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
-| 8 | `ncit_25.12e` | `R105` | `"elanoma"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
-| 9 | `ncit_25.12e` | `R105` | `"Melanomax"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
-| 10 | `ncit_25.12e` | `R105` | `"Melanoma*"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
-| 11 | `ncit_25.12e` | `R105` | `"Uveal"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
-| 12 | `ncit_25.12e` | `R105` | `"Uveal Class 1"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
-| 13 | `ncit_25.12e` | `R105` | `"Class 1 Melanoma"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
-| 14 | `ncit_25.12e` | `R105` | `"C2442"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
-| 15 | `ncit_25.12e` | `R105` | `" Melanoma "` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
-| 16 | `ncit_25.12e` | `R105` | `"__EVS_UNKNOWN_TARGET__"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
-| 17 | `ncit_25.12e` | `R105` | `""` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
-| 18 | `ncit_25.12e` | `R105` | `" "` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
-| 19 | `ncit_25.12e` | `R105` | `omitted field` | `UNRESTRICTED_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
-| 20 | `ncit_25.12e` | `R105` | `explicit null` | `UNRESTRICTED_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
-| 21 | `ncit_25.12e` | `Disease_Has_Abnormal_Cell` | `"C3224"` | `MATCHING_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
-| 22 | `ncit_25.12e` | `Disease_Has_Abnormal_Cell` | `"Melanoma"` | `MATCHING_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
-| 23 | `ncit_25.12e` | `Disease_Has_Abnormal_Cell` | `"C111020"` | `MATCHING_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
-| 24 | `ncit_25.12e` | `Disease_Has_Abnormal_Cell` | `"Uveal Class 1 Melanoma"` | `MATCHING_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
-| 25 | `ncit_25.12e` | `Disease_Has_Abnormal_Cell` | `"melanoma"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
-| 26 | `ncit_25.12e` | `Disease_Has_Abnormal_Cell` | `"Melan"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
-| 27 | `ncit_25.12e` | `Disease_Has_Abnormal_Cell` | `"Melanom"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
-| 28 | `ncit_25.12e` | `Disease_Has_Abnormal_Cell` | `"elanoma"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
-| 29 | `ncit_25.12e` | `Disease_Has_Abnormal_Cell` | `"Melanomax"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
-| 30 | `ncit_25.12e` | `Disease_Has_Abnormal_Cell` | `"Melanoma*"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
-| 31 | `ncit_25.12e` | `Disease_Has_Abnormal_Cell` | `"Uveal"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
-| 32 | `ncit_25.12e` | `Disease_Has_Abnormal_Cell` | `"Uveal Class 1"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
-| 33 | `ncit_25.12e` | `Disease_Has_Abnormal_Cell` | `"Class 1 Melanoma"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
-| 34 | `ncit_25.12e` | `Disease_Has_Abnormal_Cell` | `"C2442"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
-| 35 | `ncit_25.12e` | `Disease_Has_Abnormal_Cell` | `" Melanoma "` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
-| 36 | `ncit_25.12e` | `Disease_Has_Abnormal_Cell` | `"__EVS_UNKNOWN_TARGET__"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
-| 37 | `ncit_25.12e` | `Disease_Has_Abnormal_Cell` | `""` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
-| 38 | `ncit_25.12e` | `Disease_Has_Abnormal_Cell` | `" "` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
-| 39 | `ncit_25.12e` | `Disease_Has_Abnormal_Cell` | `omitted field` | `UNRESTRICTED_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
-| 40 | `ncit_25.12e` | `Disease_Has_Abnormal_Cell` | `explicit null` | `UNRESTRICTED_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 7 | `ncit_25.12e` | `R105` | `"Melanomax"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 8 | `ncit_25.12e` | `R105` | `"Melanoma*"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 9 | `ncit_25.12e` | `R105` | `"Uveal Class 1"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 10 | `ncit_25.12e` | `R105` | `"Class 1 Melanoma"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 11 | `ncit_25.12e` | `R105` | `"C2442"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 12 | `ncit_25.12e` | `R105` | `" Melanoma "` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 13 | `ncit_25.12e` | `R105` | `"__EVS_UNKNOWN_TARGET__"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 14 | `ncit_25.12e` | `R105` | `""` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 15 | `ncit_25.12e` | `R105` | `" "` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 16 | `ncit_25.12e` | `R105` | `omitted field` | `UNRESTRICTED_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 17 | `ncit_25.12e` | `R105` | `explicit null` | `UNRESTRICTED_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 18 | `ncit_25.12e` | `Disease_Has_Abnormal_Cell` | `"C3224"` | `MATCHING_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 19 | `ncit_25.12e` | `Disease_Has_Abnormal_Cell` | `"Melanoma"` | `MATCHING_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 20 | `ncit_25.12e` | `Disease_Has_Abnormal_Cell` | `"C111020"` | `MATCHING_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 21 | `ncit_25.12e` | `Disease_Has_Abnormal_Cell` | `"Uveal Class 1 Melanoma"` | `MATCHING_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 22 | `ncit_25.12e` | `Disease_Has_Abnormal_Cell` | `"melanoma"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 23 | `ncit_25.12e` | `Disease_Has_Abnormal_Cell` | `"Melan"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 24 | `ncit_25.12e` | `Disease_Has_Abnormal_Cell` | `"Melanomax"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 25 | `ncit_25.12e` | `Disease_Has_Abnormal_Cell` | `"Melanoma*"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 26 | `ncit_25.12e` | `Disease_Has_Abnormal_Cell` | `"Uveal Class 1"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 27 | `ncit_25.12e` | `Disease_Has_Abnormal_Cell` | `"Class 1 Melanoma"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 28 | `ncit_25.12e` | `Disease_Has_Abnormal_Cell` | `"C2442"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 29 | `ncit_25.12e` | `Disease_Has_Abnormal_Cell` | `" Melanoma "` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 30 | `ncit_25.12e` | `Disease_Has_Abnormal_Cell` | `"__EVS_UNKNOWN_TARGET__"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 31 | `ncit_25.12e` | `Disease_Has_Abnormal_Cell` | `""` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 32 | `ncit_25.12e` | `Disease_Has_Abnormal_Cell` | `" "` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 33 | `ncit_25.12e` | `Disease_Has_Abnormal_Cell` | `omitted field` | `UNRESTRICTED_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 34 | `ncit_25.12e` | `Disease_Has_Abnormal_Cell` | `explicit null` | `UNRESTRICTED_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
 
 ## Code and test sources
 
@@ -256,20 +252,20 @@ flowchart LR
 flowchart LR
   classDef happy fill:#E1F5EE,stroke:#0F6E56,color:#085041;
   classDef unhappy fill:#FAECE7,stroke:#993C1D,color:#712B13;
-  E["SearchController.search<br/>POST /api/v1/concept/{terminology}/search<br/>HasInverseRole · PR #561 · 40 valid-query cases<br/>Complete approved selector × target product"]
-  IR["HasInverseRole · PR #561<br/>roles selector; inverse relationship list<br/>Inputs: terminology, role, target<br/>Selected product: 1 × 2 × 20 = 40"]
+  E["SearchController.search<br/>POST /api/v1/concept/{terminology}/search<br/>HasInverseRole · PR #561 · 34 valid-query cases<br/>Complete approved selector × target product"]
+  IR["HasInverseRole · PR #561<br/>roles selector; inverse relationship list<br/>Inputs: terminology, role, target<br/>Selected product: 1 × 2 × 17 = 34"]
   IRS["Selected role domain<br/>{&quot;R105&quot;,<br/>&quot;Disease_Has_Abnormal_Cell&quot;}<br/>Both forms cross every target choice"]
   IRM["Exact code/full-name targets<br/>{&quot;C3224&quot;,<br/>&quot;Melanoma&quot;,<br/>&quot;C111020&quot;,<br/>&quot;Uveal Class 1 Melanoma&quot;}<br/>8 cases after crossing both selector forms"]
   IRMP["Expected MATCHING_PAGE<br/>Dependent oracle, not another independent input<br/>Exact total + ordered codes + version; fixed page tuple"]
   IRMT["SearchControllerHasInverseRoleBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ explicit · endpoint · 8 parameterized cases"]
-  IRZ["Valid nonmatching target strings<br/>{&quot;melanoma&quot;,<br/>&quot;Melan&quot;,<br/>&quot;Melanom&quot;,<br/>&quot;elanoma&quot;,<br/>&quot;Melanomax&quot;,<br/>&quot;Melanoma*&quot;,<br/>&quot;Uveal&quot;,<br/>&quot;Uveal Class 1&quot;,<br/>&quot;Class 1 Melanoma&quot;,<br/>&quot;C2442&quot;,<br/>&quot; Melanoma &quot;,<br/>&quot;__EVS_UNKNOWN_TARGET__&quot;,<br/>&quot;&quot;,<br/>&quot; &quot;}<br/>28 cases after crossing both selector forms"]
+  IRZ["Valid nonmatching target strings<br/>{&quot;melanoma&quot;,<br/>&quot;Melan&quot;,<br/>&quot;Melanomax&quot;,<br/>&quot;Melanoma*&quot;,<br/>&quot;Uveal Class 1&quot;,<br/>&quot;Class 1 Melanoma&quot;,<br/>&quot;C2442&quot;,<br/>&quot; Melanoma &quot;,<br/>&quot;__EVS_UNKNOWN_TARGET__&quot;,<br/>&quot;&quot;,<br/>&quot; &quot;}<br/>22 cases after crossing both selector forms"]
   IRZP["Expected EMPTY_PAGE<br/>Dependent oracle, not another independent input<br/>Exact total + ordered codes + version; fixed page tuple"]
-  IRZT["SearchControllerHasInverseRoleBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ explicit · endpoint · 28 parameterized cases"]
+  IRZT["SearchControllerHasInverseRoleBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ explicit · endpoint · 22 parameterized cases"]
   IRO["Optional target states<br/>{omitted, explicit null}<br/>4 cases after crossing both selector forms"]
   IROP["Expected UNRESTRICTED_PAGE<br/>Dependent oracle, not another independent input<br/>Exact total + ordered codes + version; fixed page tuple"]
   IROT["SearchControllerHasInverseRoleBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ explicit · endpoint · 4 parameterized cases"]
-  IRX["Same-entry exclusion · target C2442<br/>C36873: inverse R150 → C2442; inverse R105 → C3224<br/>No inverse R105 → C2442 entry anywhere<br/>Both selector forms expect total 0 and empty codes<br/>Incorrect split-entry query returns C36873 (total 1)<br/>✓ explicit · same behavior method · 2 of 28 nonmatching cases"]
-  L["All 40 selected combinations are present; no sampling.<br/>The matching/nonmatching/optional unions partition the target choices.<br/>Omitted and explicit null remain distinct.<br/>Include, paging/defaults and JSON stay separate.<br/>Current focused execution: all 40 behavior cases passed.<br/>Original OWL reviewed; read-only same-entry vs split-entry queries discriminate the fixture."]
+  IRX["Same-entry exclusion · target C2442<br/>C36873: inverse R150 → C2442; inverse R105 → C3224<br/>No inverse R105 → C2442 entry anywhere<br/>Both selector forms expect total 0 and empty codes<br/>Incorrect split-entry query returns C36873 (total 1)<br/>✓ explicit · same behavior method · 2 of 22 nonmatching cases"]
+  L["All 34 selected combinations are present; no sampling.<br/>The matching/nonmatching/optional unions partition the target choices.<br/>Omitted and explicit null remain distinct.<br/>Include, paging/defaults and JSON stay separate.<br/>Current focused execution: all 34 behavior cases passed.<br/>Original OWL reviewed; read-only same-entry vs split-entry queries discriminate the fixture."]
   E --> IR
   IR --> IRS
   IRS --> IRM

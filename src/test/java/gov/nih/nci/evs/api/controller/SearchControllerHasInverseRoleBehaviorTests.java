@@ -27,7 +27,7 @@ class SearchControllerHasInverseRoleBehaviorTests extends AbstractSearchControll
               "C154337", "C154338"));
   private static final ExpectedPage EMPTY_PAGE = new ExpectedPage(0, 10, 0, List.of());
 
-  // (terminology, selector, target fields, fixed page): 1 x 2 x 4 + 1 x 2 x 14 + 1 x 2 x 2 = 40
+  // (terminology, selector, target fields, fixed page): 1 x 2 x 4 + 1 x 2 x 11 + 1 x 2 x 2 = 34
   // cases.
   // Keep omission/null outside the string product so optional-target behavior remains visible.
   private static Stream<Arguments> getReviewedInputsWithExpectedPages() {
@@ -47,11 +47,8 @@ class SearchControllerHasInverseRoleBehaviorTests extends AbstractSearchControll
             List.of(
                 getTargetFields("melanoma"),
                 getTargetFields("Melan"),
-                getTargetFields("Melanom"),
-                getTargetFields("elanoma"),
                 getTargetFields("Melanomax"),
                 getTargetFields("Melanoma*"),
-                getTargetFields("Uveal"),
                 getTargetFields("Uveal Class 1"),
                 getTargetFields("Class 1 Melanoma"),
                 // C2442 reaches Melanoma Cell through R150, so joining different inverse-role
