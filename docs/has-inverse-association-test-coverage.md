@@ -1,8 +1,8 @@
 # HasInverseAssociation test coverage
 
-PR #562; initial diagram code/test source revision `07a47aa2b9544b53e7c0d04704520f9d7b9c46b2`. Skills were freshly checked at `elijahsimkin/claude-skills` main `c1a76c336048c576deb22de4c7c8dcb663956f15` (contract-coverage-map and behavior-matrix, including its interaction-analysis recipe). Same-revision domain discovery evidence was reused; no new tests, test domains, fixtures, implementation or dependencies are introduced by this documentation.
+PR #562; initial diagram code/test source revision `07a47aa2b9544b53e7c0d04704520f9d7b9c46b2`. Skills were freshly checked at `elijahsimkin/claude-skills` main `c1a76c336048c576deb22de4c7c8dcb663956f15` (contract-coverage-map and behavior-matrix, including its interaction-analysis recipe). Behavior fixtures are extended to close gaps against merged #550; input validation, JSON cases, production code and dependencies are unchanged.
 
-This PR owns **17 rejected endpoint + 20 valid behavior + 2 JSON cases = 39** of the four-node 172-case plan. The six shared whitespace cases are owned and counted by #531, rather than duplicated here. Selector validation unit checks are outside that plan.
+This PR owns **17 rejected endpoint + 34 valid behavior + 2 JSON cases = 53** plan cases (14 more than the original 39 cases for this node). The six shared whitespace cases are owned and counted by #531, rather than duplicated here. Selector validation unit checks are outside that plan.
 
 ## Scope and conventions
 
@@ -14,9 +14,9 @@ Include projections belong to independent draft #563. Paging/default behavior re
 
 ## Same-entry exclusion: corrected finding
 
-Gap remains in the selected fixture. None of the six zero-result strings occurs on any incoming association entry as a related source code/name. The positive Melanoma tuple also has no extra split-entry-only candidates, so the current selected tuples do not distinguish this error.
+The reviewed unrelated source C101857 (CDISC SDTM Diabetes Therapy Terminology) has A12 → C99532 (Diabetes Therapy), no A32 relationships. C139651 (Alpha-glucosidase Inhibitor) has A32 → C99532. The query A32 × C101857 must return total 0; joining different inverse entries incorrectly returns exactly C99532. Read-only local index probes confirmed both results (0 versus 1), without changing data. Both selector forms exercise this case.
 
-These findings came from read-only enumeration of the original NCIt 25.12e inferred OWL, SHA-256 `3dd1276a319111f2585461ff0e3768d6ef09bc1bc1af91803e426e9eb4ae5120`. Incoming lists were interpreted as reversed forward relationships. No mutation tests were executed. They are fixture-backed discrimination findings, not a claim of completeness against every possible query defect.
+Original NCIt 25.12e inferred OWL SHA-256 `3dd1276a319111f2585461ff0e3768d6ef09bc1bc1af91803e426e9eb4ae5120` was independently enumerated. Multiword source C101132 (mTOR1/2 Kinase Inhibitor ME-344) has exactly A32 → C1909. Its code/full name return total 1 and [C1909]. First/last-word fragments, an appended character and wildcard are zero-result inputs. These fixtures close the full-multiword and cross-entry gaps relative to #550.
 
 ## Unknown-association error details
 
@@ -26,7 +26,7 @@ UnknownAssociationException now lists every available association as `code (name
 
 ## Verification and limits
 
-The preceding four-node run had 164 passed, 8 failed, 0 skipped across 172 cases. All 68 rejected requests and 14 JSON cases passed. Each node has two existing full-name behavior failures against the unchanged local index, which lacks the keyword fields assumed after the production remap. The latest exception-ownership update passed 47 focused checks. The include PR independently passed its four cases. This documentation update does not rerun application tests or modify data.
+Current focused verification: **56 passed, 0 failed, 0 skipped** (34 behavior, 17 validation, 2 JSON field binding, 3 selector unit). Shared six whitespace cases including empty-string preservation remain in #531; concrete field wiring matches #550. No duplicated whitespace matrix was added.
 
 The result oracle checks the exact declared total and ordered page for NCIt 25.12e, not every page. Source/provenance and expected code lists are recorded in [relationship-ncit.md](../src/test/resources/query-expectations/relationship-ncit.md). Schema/parser defaults, licensed fixtures and composites are outside these node diagrams.
 
@@ -64,24 +64,38 @@ Every row below uses `SearchControllerHasInverseAssociationBehaviorTests.testVal
 |---:|---|---|---|---|---|
 | 1 | `ncit_25.12e` | `A32` | `"C3224"` | `MATCHING_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
 | 2 | `ncit_25.12e` | `A32` | `"Melanoma"` | `MATCHING_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
-| 3 | `ncit_25.12e` | `A32` | `"melanoma"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
-| 4 | `ncit_25.12e` | `A32` | `"Melan"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
-| 5 | `ncit_25.12e` | `A32` | `" Melanoma "` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
-| 6 | `ncit_25.12e` | `A32` | `"__EVS_UNKNOWN_TARGET__"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
-| 7 | `ncit_25.12e` | `A32` | `""` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
-| 8 | `ncit_25.12e` | `A32` | `" "` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
-| 9 | `ncit_25.12e` | `A32` | `omitted field` | `UNRESTRICTED_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
-| 10 | `ncit_25.12e` | `A32` | `explicit null` | `UNRESTRICTED_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
-| 11 | `ncit_25.12e` | `Is_Value_For_GDC_Property` | `"C3224"` | `MATCHING_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
-| 12 | `ncit_25.12e` | `Is_Value_For_GDC_Property` | `"Melanoma"` | `MATCHING_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
-| 13 | `ncit_25.12e` | `Is_Value_For_GDC_Property` | `"melanoma"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
-| 14 | `ncit_25.12e` | `Is_Value_For_GDC_Property` | `"Melan"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
-| 15 | `ncit_25.12e` | `Is_Value_For_GDC_Property` | `" Melanoma "` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
-| 16 | `ncit_25.12e` | `Is_Value_For_GDC_Property` | `"__EVS_UNKNOWN_TARGET__"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
-| 17 | `ncit_25.12e` | `Is_Value_For_GDC_Property` | `""` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
-| 18 | `ncit_25.12e` | `Is_Value_For_GDC_Property` | `" "` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
-| 19 | `ncit_25.12e` | `Is_Value_For_GDC_Property` | `omitted field` | `UNRESTRICTED_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
-| 20 | `ncit_25.12e` | `Is_Value_For_GDC_Property` | `explicit null` | `UNRESTRICTED_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 3 | `ncit_25.12e` | `A32` | `"C101132"` | `MULTIWORD_MATCHING_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 4 | `ncit_25.12e` | `A32` | `"mTOR1/2 Kinase Inhibitor ME-344"` | `MULTIWORD_MATCHING_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 5 | `ncit_25.12e` | `A32` | `"melanoma"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 6 | `ncit_25.12e` | `A32` | `"Melan"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 7 | `ncit_25.12e` | `A32` | `"mTOR1/2 Kinase Inhibitor"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 8 | `ncit_25.12e` | `A32` | `"Kinase Inhibitor ME-344"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 9 | `ncit_25.12e` | `A32` | `"mTOR1/2 Kinase Inhibitor ME-344x"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 10 | `ncit_25.12e` | `A32` | `"mTOR1/2 Kinase Inhibitor ME-344*"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 11 | `ncit_25.12e` | `A32` | `"C101857"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 12 | `ncit_25.12e` | `A32` | `" Melanoma "` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 13 | `ncit_25.12e` | `A32` | `"__EVS_UNKNOWN_TARGET__"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 14 | `ncit_25.12e` | `A32` | `""` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 15 | `ncit_25.12e` | `A32` | `" "` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 16 | `ncit_25.12e` | `A32` | `omitted field` | `UNRESTRICTED_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 17 | `ncit_25.12e` | `A32` | `explicit null` | `UNRESTRICTED_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 18 | `ncit_25.12e` | `Is_Value_For_GDC_Property` | `"C3224"` | `MATCHING_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 19 | `ncit_25.12e` | `Is_Value_For_GDC_Property` | `"Melanoma"` | `MATCHING_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 20 | `ncit_25.12e` | `Is_Value_For_GDC_Property` | `"C101132"` | `MULTIWORD_MATCHING_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 21 | `ncit_25.12e` | `Is_Value_For_GDC_Property` | `"mTOR1/2 Kinase Inhibitor ME-344"` | `MULTIWORD_MATCHING_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 22 | `ncit_25.12e` | `Is_Value_For_GDC_Property` | `"melanoma"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 23 | `ncit_25.12e` | `Is_Value_For_GDC_Property` | `"Melan"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 24 | `ncit_25.12e` | `Is_Value_For_GDC_Property` | `"mTOR1/2 Kinase Inhibitor"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 25 | `ncit_25.12e` | `Is_Value_For_GDC_Property` | `"Kinase Inhibitor ME-344"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 26 | `ncit_25.12e` | `Is_Value_For_GDC_Property` | `"mTOR1/2 Kinase Inhibitor ME-344x"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 27 | `ncit_25.12e` | `Is_Value_For_GDC_Property` | `"mTOR1/2 Kinase Inhibitor ME-344*"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 28 | `ncit_25.12e` | `Is_Value_For_GDC_Property` | `"C101857"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 29 | `ncit_25.12e` | `Is_Value_For_GDC_Property` | `" Melanoma "` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 30 | `ncit_25.12e` | `Is_Value_For_GDC_Property` | `"__EVS_UNKNOWN_TARGET__"` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 31 | `ncit_25.12e` | `Is_Value_For_GDC_Property` | `""` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 32 | `ncit_25.12e` | `Is_Value_For_GDC_Property` | `" "` | `EMPTY_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 33 | `ncit_25.12e` | `Is_Value_For_GDC_Property` | `omitted field` | `UNRESTRICTED_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
+| 34 | `ncit_25.12e` | `Is_Value_For_GDC_Property` | `explicit null` | `UNRESTRICTED_PAGE` | `testValidInputsReturnReviewedExpectedPage` |
 
 ## Code and test sources
 
@@ -226,27 +240,27 @@ flowchart LR
 [Mermaid source](has-inverse-association-behavior-coverage.mmd)
 
 ```mermaid
-%% Scoped to PR #562: HasInverseAssociation; no tests or domains changed.
+%% Scoped to PR #562: HasInverseAssociation; reviewed target coverage extension.
 %% Skills: elijahsimkin/claude-skills main c1a76c336048c576deb22de4c7c8dcb663956f15
-%% Application: dea0d472ddd98548ebc9b039745fa1f40b8f98de; approved scope and cases unchanged.
+%% Application: dea0d472ddd98548ebc9b039745fa1f40b8f98de; target fixtures extended; validation and JSON unchanged.
 %%{init: {'theme':'neutral','flowchart':{'htmlLabels':true,'nodeSpacing':24,'rankSpacing':40},'themeVariables':{'fontSize':'15px'}}}%%
 flowchart LR
   classDef happy fill:#E1F5EE,stroke:#0F6E56,color:#085041;
   classDef unhappy fill:#FAECE7,stroke:#993C1D,color:#712B13;
-  E["SearchController.search<br/>POST /api/v1/concept/{terminology}/search<br/>HasInverseAssociation · PR #562 · 20 valid-query cases<br/>Complete approved selector × target product"]
-  IA["HasInverseAssociation · PR #562<br/>associations selector; inverse relationship list<br/>Inputs: terminology, association, target<br/>Selected product: 1 × 2 × 10 = 20"]
+  E["SearchController.search<br/>POST /api/v1/concept/{terminology}/search<br/>HasInverseAssociation · PR #562 · 34 valid-query cases<br/>Complete approved selector × target product"]
+  IA["HasInverseAssociation · PR #562<br/>associations selector; inverse relationship list<br/>Inputs: terminology, association, target<br/>Selected product: 1 × 2 × 17 = 34"]
   IAS["Selected association domain<br/>{&quot;A32&quot;,<br/>&quot;Is_Value_For_GDC_Property&quot;}<br/>Both forms cross every target choice"]
-  IAM["Exact code/full-name targets<br/>{&quot;C3224&quot;,<br/>&quot;Melanoma&quot;}<br/>4 cases after crossing both selector forms"]
-  IAMP["Expected MATCHING_PAGE<br/>Dependent oracle, not another independent input<br/>Exact total + ordered codes + version; fixed page tuple"]
-  IAMT["SearchControllerHasInverseAssociationBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ explicit · endpoint · 4 parameterized cases"]
-  IAZ["Valid nonmatching target strings<br/>{&quot;melanoma&quot;,<br/>&quot;Melan&quot;,<br/>&quot; Melanoma &quot;,<br/>&quot;__EVS_UNKNOWN_TARGET__&quot;,<br/>&quot;&quot;,<br/>&quot; &quot;}<br/>12 cases after crossing both selector forms"]
+  IAM["Exact code/full-name targets<br/>{&quot;C3224&quot;,<br/>&quot;Melanoma&quot;,<br/>&quot;C101132&quot;,<br/>&quot;mTOR1/2 Kinase Inhibitor ME-344&quot;}<br/>8 cases after crossing both selector forms"]
+  IAMP["Expected MATCHING_PAGE or MULTIWORD_MATCHING_PAGE<br/>Dependent oracle, not another independent input<br/>Exact total + ordered codes + version; fixed page tuple"]
+  IAMT["SearchControllerHasInverseAssociationBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ explicit · endpoint · 8 parameterized cases"]
+  IAZ["Valid nonmatching target strings<br/>{&quot;melanoma&quot;,<br/>&quot;Melan&quot;,<br/>&quot;mTOR1/2 Kinase Inhibitor&quot;,<br/>&quot;Kinase Inhibitor ME-344&quot;,<br/>&quot;mTOR1/2 Kinase Inhibitor ME-344x&quot;,<br/>&quot;mTOR1/2 Kinase Inhibitor ME-344*&quot;,<br/>&quot;C101857&quot;,<br/>&quot; Melanoma &quot;,<br/>&quot;__EVS_UNKNOWN_TARGET__&quot;,<br/>&quot;&quot;,<br/>&quot; &quot;}<br/>22 cases after crossing both selector forms"]
   IAZP["Expected EMPTY_PAGE<br/>Dependent oracle, not another independent input<br/>Exact total + ordered codes + version; fixed page tuple"]
-  IAZT["SearchControllerHasInverseAssociationBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ explicit · endpoint · 12 parameterized cases"]
+  IAZT["SearchControllerHasInverseAssociationBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ explicit · endpoint · 22 parameterized cases"]
   IAO["Optional target states<br/>{omitted, explicit null}<br/>4 cases after crossing both selector forms"]
   IAOP["Expected UNRESTRICTED_PAGE<br/>Dependent oracle, not another independent input<br/>Exact total + ordered codes + version; fixed page tuple"]
   IAOT["SearchControllerHasInverseAssociationBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ explicit · endpoint · 4 parameterized cases"]
-  IAX["Same-entry exclusion: no discriminating selected case<br/>All six zero-result strings are absent from every related code/name<br/>Checking different entries would still yield zero<br/>The positive Melanoma case also has zero split-entry-only candidates<br/>no test · a distinguishing inverse fixture is still needed<br/>No new input or test is added by this diagram correction"]
-  L["All 20 selected combinations are present; no sampling.<br/>The matching/nonmatching/optional unions partition the target choices.<br/>Omitted and explicit null remain distinct.<br/>Include, paging/defaults and JSON stay separate.<br/>Prior execution: 18 passed; 2 full-name cases failed locally.<br/>Same-entry findings are source-backed; no mutation tests were executed."]
+  IAX["Same-entry exclusion · target C101857<br/>C99532: A12 → C101857 and A32 → C139651<br/>Correct same-entry result: total 0<br/>Incorrect split-entry result: total 1, C99532<br/>✓ explicit · 2 of 22 nonmatching cases"]
+  L["All 34 selected combinations are present; no sampling.<br/>The matching/nonmatching/optional unions partition the target choices.<br/>Omitted and explicit null remain distinct.<br/>Include, paging/defaults and JSON stay separate.<br/>Current verification: all 34 behavior cases pass.<br/>Original OWL reviewed; read-only split/same-entry comparison recorded."]
   E --> IA
   IA --> IAS
   IAS --> IAM

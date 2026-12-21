@@ -18,6 +18,8 @@ class SearchControllerHasInverseAssociationBehaviorTests
 
   private static final ExpectedPage MATCHING_PAGE =
       new ExpectedPage(0, 10, 3, List.of("C176985", "C177621", "C178243"));
+  private static final ExpectedPage MULTIWORD_MATCHING_PAGE =
+      new ExpectedPage(0, 10, 1, List.of("C1909"));
   private static final ExpectedPage UNRESTRICTED_PAGE =
       new ExpectedPage(
           0,
@@ -28,7 +30,8 @@ class SearchControllerHasInverseAssociationBehaviorTests
               "C104023", "C104027", "C105721"));
   private static final ExpectedPage EMPTY_PAGE = new ExpectedPage(0, 10, 0, List.of());
 
-  // (terminology, selector, target fields, fixed page): 1 x 2 x 2 + 1 x 2 x 6 + 1 x 2 x 2 = 20
+  // (terminology, selector, target fields, fixed page): 1 x 2 x 2 + 1 x 2 x 2 + 1 x 2 x 11 + 1 x 2
+  // x 2 = 34
   // cases.
   // Keep omission/null outside the string product so optional-target behavior remains visible.
   private static Stream<Arguments> getReviewedInputsWithExpectedPages() {
@@ -41,9 +44,21 @@ class SearchControllerHasInverseAssociationBehaviorTests
         cross(
             List.of(NCIT),
             List.of("A32", "Is_Value_For_GDC_Property"),
+            List.of(getTargetFields("C101132"), getTargetFields("mTOR1/2 Kinase Inhibitor ME-344")),
+            List.of(MULTIWORD_MATCHING_PAGE)),
+        cross(
+            List.of(NCIT),
+            List.of("A32", "Is_Value_For_GDC_Property"),
             List.of(
                 getTargetFields("melanoma"),
                 getTargetFields("Melan"),
+                getTargetFields("mTOR1/2 Kinase Inhibitor"),
+                getTargetFields("Kinase Inhibitor ME-344"),
+                getTargetFields("mTOR1/2 Kinase Inhibitor ME-344x"),
+                getTargetFields("mTOR1/2 Kinase Inhibitor ME-344*"),
+                // Diabetes Therapy has A32 and A12 entries from different sources; this target
+                // exposes a query that incorrectly joins the selector and target across entries.
+                getTargetFields("C101857"),
                 getTargetFields(" Melanoma "),
                 getTargetFields("__EVS_UNKNOWN_TARGET__"),
                 getTargetFields(""),
