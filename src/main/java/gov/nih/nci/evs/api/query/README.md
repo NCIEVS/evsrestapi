@@ -546,6 +546,11 @@ every leaf before matching, so valid alternatives and negation cannot hide an in
 qualifier catalog is cached per terminology object index, so additional leaves reuse the same backend
 read. The public service returns copies before applying include filters to protect the cached catalog.
 
+`QueryValidation` shares the sorted code/name lookup and available-choice message formatting across
+properties, qualifiers, roles and associations. Each node chooses its own catalog and validation
+rules; the domain-specific exception classes retain their existing messages, including additional
+stored property selectors.
+
 Property and qualifier targets remain literal strings, including empty, blank and unknown values.
 They match complete values with case preserved; accepted nonmatches return HTTP 200 with an empty
 page. Omitted/null targets allow any value. Omitted/null outer qualifiers impose no restriction.

@@ -150,17 +150,30 @@ uses a real Spring caching proxy with a mocked backend:
 The 121 endpoint cases and all input domains remain unchanged; these three checks belong to the
 separate service-cache suite.
 
+## Shared selector helpers
+
+The stateless `QueryValidation` helper owns the sorted code/name map previously built separately in
+HasProperty, PropertyQualifier and HasRelationship. Role, association and inverse-role validation
+use it as well. UnknownPropertyException, UnknownQualifierException, UnknownRoleException and
+UnknownAssociationException share its message formatting while retaining their public classes and
+constructor signatures. The property error still adds stored selectors absent from metadata and
+omits choices already represented by a metadata code/name pair.
+
+Existing endpoint and selector-unit assertions check the public error wording and ordering. The
+121 HasProperty endpoint requests, their page oracles and all input domains are unchanged.
+
 ## Verification
 
-- Focused run: **151 passed, 0 failed, 0 skipped** in **7 seconds**: 134 HasProperty checks,
-  13 metadata/index-cache checks and four shared parameterization-helper checks. Spotless passes.
+- Shared-helper regression run: **296 passed, 0 failed, 0 skipped** in **11 seconds**:
+  134 HasProperty checks, 13 metadata/index-cache checks, four shared parameterization-helper checks,
+  and 145 role, association and inverse-role checks. Spotless passes.
 - The stored-property regression returns HTTP 200, total23423 and the source-reviewed first page.
 - Cache checks cover pagination, code-less property types, immutable shared results, concept-index
   isolation, and retries after timeout, failed shards or I/O failure. Incomplete lookups fail instead
   of being cached and turned into an unknown-selector HTTP 400.
 - The malformed-field test uses AssertJ's checked `isInstanceOfSatisfying(JsonMappingException.class, …)`
   cause assertion, matching the merged sibling suites.
-- `make build` passes, including `spotbugsMain` and `spotbugsTest`, in **26 seconds**.
+- `make build` passes, including `spotbugsMain` and `spotbugsTest`, in **27 seconds**.
 - All three updated diagrams render through Kroki POST: HTTP 200 and parsed SVG.
 - Full repository suite was not run. Endpoint fixtures use NCIt 25.12e only; no licensed cases,
   seeding, mapping changes, backfill or reindexing are introduced.

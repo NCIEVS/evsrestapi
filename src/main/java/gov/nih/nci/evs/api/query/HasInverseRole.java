@@ -1,5 +1,7 @@
 package gov.nih.nci.evs.api.query;
 
+import static gov.nih.nci.evs.api.query.QueryValidation.getNamesByCode;
+
 import gov.nih.nci.evs.api.model.IncludeParam;
 import gov.nih.nci.evs.api.model.Terminology;
 import gov.nih.nci.evs.api.service.OpensearchQueryService;

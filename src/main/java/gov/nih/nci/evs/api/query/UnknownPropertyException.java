@@ -1,9 +1,9 @@
 package gov.nih.nci.evs.api.query;
 
+import static gov.nih.nci.evs.api.query.QueryValidation.getUnknownSelectorMessage;
+
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 /**
  * Rejects a property name or code absent from the searched terminology so the endpoint
@@ -28,23 +28,8 @@ public class UnknownPropertyException extends IllegalArgumentException {
       final Map<String, String> propertyNameByCode,
       final Set<String> storedSelectors) {
     super(
-        "property: '"
-            + property
-            + "' isn't a property of "
-            + terminology
-            + "; its properties are "
-            + getPropertyList(propertyNameByCode, storedSelectors));
-  }
-
-  private static String getPropertyList(
-      final Map<String, String> propertyNameByCode, final Set<String> storedSelectors) {
-    return Stream.concat(
-            propertyNameByCode.entrySet().stream()
-                .map(entry -> entry.getKey() + " (" + entry.getValue() + ")"),
-            storedSelectors.stream()
-                .filter(selector -> !propertyNameByCode.containsKey(selector))
-                .filter(selector -> !propertyNameByCode.containsValue(selector)))
-        .sorted()
-        .collect(Collectors.joining(", "));
+        getUnknownSelectorMessage(
+            "property: '%s' isn't a property of %s; its properties are %s",
+            property, terminology, propertyNameByCode, storedSelectors));
   }
 }

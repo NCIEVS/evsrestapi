@@ -1,7 +1,9 @@
 package gov.nih.nci.evs.api.query;
 
+import static gov.nih.nci.evs.api.query.QueryValidation.getUnknownSelectorMessage;
+
 import java.util.Map;
-import java.util.stream.Collectors;
+import java.util.Set;
 
 /**
  * Rejects a qualifier name or code absent from the searched terminology so the endpoint
@@ -24,17 +26,8 @@ public class UnknownQualifierException extends IllegalArgumentException {
       final String terminology,
       final Map<String, String> qualifierNameByCode) {
     super(
-        "qualifier: '"
-            + qualifier
-            + "' isn't a qualifier of "
-            + terminology
-            + "; its qualifiers are "
-            + getQualifierList(qualifierNameByCode));
-  }
-
-  private static String getQualifierList(final Map<String, String> qualifierNameByCode) {
-    return qualifierNameByCode.entrySet().stream()
-        .map(entry -> entry.getKey() + " (" + entry.getValue() + ")")
-        .collect(Collectors.joining(", "));
+        getUnknownSelectorMessage(
+            "qualifier: '%s' isn't a qualifier of %s; its qualifiers are %s",
+            qualifier, terminology, qualifierNameByCode, Set.of()));
   }
 }

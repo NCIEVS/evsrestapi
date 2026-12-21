@@ -1,6 +1,7 @@
 package gov.nih.nci.evs.api.query;
 
-import gov.nih.nci.evs.api.model.Concept;
+import static gov.nih.nci.evs.api.query.QueryValidation.getNamesByCode;
+
 import gov.nih.nci.evs.api.model.IncludeParam;
 import gov.nih.nci.evs.api.model.Terminology;
 import gov.nih.nci.evs.api.service.OpensearchQueryService;
@@ -9,8 +10,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.TreeMap;
-import java.util.stream.Collectors;
 import org.apache.lucene.search.join.ScoreMode;
 import org.opensearch.data.core.OpenSearchOperations;
 import org.opensearch.index.query.BoolQueryBuilder;
@@ -117,10 +116,7 @@ public final class PropertyQualifier implements QualifierCondition {
   public void validate(final Terminology terminology, final OpensearchQueryService osQueryService)
       throws Exception {
     final Map<String, String> qualifierNameByCode =
-        osQueryService.getQualifiers(terminology, new IncludeParam("minimal")).stream()
-            .collect(
-                Collectors.toMap(
-                    Concept::getCode, Concept::getName, (first, second) -> first, TreeMap::new));
+        getNamesByCode(osQueryService.getQualifiers(terminology, new IncludeParam("minimal")));
     final boolean isKnownQualifier =
         qualifierNameByCode.containsKey(qualifier) || qualifierNameByCode.containsValue(qualifier);
     if (!isKnownQualifier) {

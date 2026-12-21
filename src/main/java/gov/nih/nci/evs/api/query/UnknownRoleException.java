@@ -1,7 +1,9 @@
 package gov.nih.nci.evs.api.query;
 
+import static gov.nih.nci.evs.api.query.QueryValidation.getUnknownSelectorMessage;
+
 import java.util.Map;
-import java.util.stream.Collectors;
+import java.util.Set;
 
 /**
  * Thrown when a query names a role the searched terminology doesn't have, by code or by name. The
@@ -23,23 +25,8 @@ public class UnknownRoleException extends IllegalArgumentException {
   public UnknownRoleException(
       final String role, final String terminology, final Map<String, String> roleNameByCode) {
     super(
-        "role: '"
-            + role
-            + "' isn't a role of "
-            + terminology
-            + "; its roles are "
-            + getRoleList(roleNameByCode));
-  }
-
-  /**
-   * Returns the roles as "code (name)", separated by commas.
-   *
-   * @param roleNameByCode the roles, each code with its name
-   * @return the role list
-   */
-  private static String getRoleList(final Map<String, String> roleNameByCode) {
-    return roleNameByCode.entrySet().stream()
-        .map(entry -> entry.getKey() + " (" + entry.getValue() + ")")
-        .collect(Collectors.joining(", "));
+        getUnknownSelectorMessage(
+            "role: '%s' isn't a role of %s; its roles are %s",
+            role, terminology, roleNameByCode, Set.of()));
   }
 }
