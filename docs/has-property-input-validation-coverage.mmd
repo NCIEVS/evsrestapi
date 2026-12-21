@@ -1,0 +1,163 @@
+%% Skills: elijahsimkin/claude-skills main c1a76c336048c576deb22de4c7c8dcb663956f15
+%% Baseline: bd2317c8; approved HasProperty domains and 120-case endpoint plan.
+%%{init: {'theme':'neutral','flowchart':{'htmlLabels':true,'nodeSpacing':24,'rankSpacing':40},'themeVariables':{'fontSize':'15px'}}}%%
+flowchart LR
+  E["SearchController.search<br/>POST /api/v1/concept/{terminology}/search<br/>HasProperty · NCIt 25.12e<br/>56 rejected requests; valid inputs stay in BehaviorTests"]
+  P["body.property : String<br/>property ∈ NonblankStrings ∩ (PropertyNames(t) ∪ PropertyCodes(t))<br/>@NotBlank + HasProperty.validate"]
+  E --> P
+  V["body.target : String ∪ {null}<br/>Any literal string; omitted binds null; no target catalog guard"]
+  E --> V
+  Q["body.qualifiers : QualifierCondition ∪ {null}<br/>Optional; recursive tagged object; omitted binds null"]
+  E --> Q
+  S["qualifier leaf.qualifier : String<br/>qualifier ∈ NonblankStrings ∩ (QualifierNames(t) ∪ QualifierCodes(t))<br/>@NotBlank + PropertyQualifier.validate"]
+  E --> S
+  T["qualifier leaf.target : String ∪ {null}<br/>Any literal string; omitted binds null"]
+  E --> T
+  L["All/Any.conditions : List(QualifierCondition)<br/>Required non-null list of non-null conditions; [] allowed"]
+  E --> L
+  N["No.condition : QualifierCondition<br/>Required non-null condition"]
+  E --> N
+  F["Allowed object fields<br/>HasProperty: type,property,target,qualifiers<br/>Leaf: type,qualifier,target<br/>All/Any: type,conditions; No: type,condition"]
+  E --> F
+  B1["String, present, nonblank and exact member"]
+  B1C["P211 / GO_Annotation"]
+  B1T["SearchControllerHasPropertyBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ implicit endpoint acceptance; explicit result oracle<br/>HasPropertySelectorValidationUnitTest<br/>testKnownPropertyUsesPropertyMetadata · ✓ explicit unit"]
+  P --> B1
+  B1 --> B1C
+  B1C --> B1T
+  B2["Selector omitted/null/blank"]
+  B2C["omitted, null, &quot;&quot;, &quot; &quot; → 400; property: must not be blank"]
+  B2T["SearchControllerHasPropertyInputValidationTests<br/>testInvalidRequiredFieldReturnsBadRequestWithConstraint<br/>✓ explicit endpoint · 4 cases"]
+  P --> B2
+  B2 --> B2C
+  B2C --> B2T
+  B3["Nonblank selector outside property catalog"]
+  B3C["8 inline unknown/misspelled/case/padded/wildcard strings; R105 wrong catalog<br/>400 lists valid property codes(names)"]
+  B3T["SearchControllerHasPropertyInputValidationTests<br/>testUnknownPropertyReturnsBadRequestWithAvailableChoices<br/>✓ explicit endpoint · 8 cases"]
+  P --> B3
+  B3 --> B3C
+  B3C --> B3T
+  B4["Object/array instead of string"]
+  B4C["property ∈ {{}, []}"]
+  B4T["SearchControllerHasPropertyInputValidationTests<br/>testMalformedFieldReturnsBadRequestWithBindingPath<br/>✓ explicit 400 + Jackson field path · 2 cases"]
+  P --> B4
+  B4 --> B4C
+  B4C --> B4T
+  B5["Valid literal/optional target"]
+  B5C["&quot;DNA repair&quot;, &quot;&quot;, &quot; &quot;, unmatched strings, omitted, null"]
+  B5T["SearchControllerHasPropertyBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ implicit endpoint acceptance; explicit result oracle"]
+  V --> B5
+  B5 --> B5C
+  B5C --> B5T
+  B6["Object/array instead of string"]
+  B6C["target ∈ {{}, []}"]
+  B6T["SearchControllerHasPropertyInputValidationTests<br/>testMalformedFieldReturnsBadRequestWithBindingPath<br/>✓ explicit 400 + Jackson field path · 2 cases"]
+  V --> B6
+  B6 --> B6C
+  B6C --> B6T
+  B7["Valid literal/optional target"]
+  B7C["&quot;TAS&quot;, &quot;tas&quot;, &quot;&quot;, &quot; &quot;, unknown value, omitted, null"]
+  B7T["SearchControllerHasPropertyBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ implicit endpoint acceptance; explicit result oracle"]
+  T --> B7
+  B7 --> B7C
+  B7C --> B7T
+  B8["Object/array instead of string"]
+  B8C["target ∈ {{}, []}"]
+  B8T["SearchControllerHasPropertyInputValidationTests<br/>testMalformedFieldReturnsBadRequestWithBindingPath<br/>✓ explicit 400 + Jackson field path · 2 cases"]
+  T --> B8
+  B8 --> B8C
+  B8C --> B8T
+  B9["Omitted/null or supported tagged condition"]
+  B9C["omitted, null, PropertyQualifier, AllQualifiers, AnyQualifiers, NoQualifiers"]
+  B9T["SearchControllerHasPropertyBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ implicit endpoint acceptance; explicit result oracle"]
+  Q --> B9
+  B9 --> B9C
+  B9C --> B9T
+  B10["Invalid outer shape or discriminator"]
+  B10C["[], &quot;not-an-object&quot;; type omitted/null/&quot;propertyqualifier&quot;"]
+  B10T["SearchControllerHasPropertyInputValidationTests<br/>testMalformedFieldReturnsBadRequestWithBindingPath<br/>✓ explicit 400 + Jackson field path · 5 cases"]
+  Q --> B10
+  B10 --> B10C
+  B10C --> B10T
+  B11["String, present, nonblank and exact member"]
+  B11C["P389 / go-evi<br/>Nested go-id P387 also accepted"]
+  B11T["SearchControllerHasPropertyBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ implicit endpoint acceptance; explicit result oracle<br/>HasPropertySelectorValidationUnitTest<br/>testKnownQualifierUsesQualifierMetadata · ✓ explicit unit"]
+  S --> B11
+  B11 --> B11C
+  B11C --> B11T
+  B12["Selector omitted/null/blank"]
+  B12C["omitted, null, &quot;&quot;, &quot; &quot; → 400; qualifier: must not be blank"]
+  B12T["SearchControllerHasPropertyInputValidationTests<br/>testInvalidRequiredFieldReturnsBadRequestWithConstraint<br/>✓ explicit endpoint · 4 cases"]
+  S --> B12
+  B12 --> B12C
+  B12C --> B12T
+  B13["Nonblank selector outside qualifier catalog"]
+  B13C["8 inline unknown strings; P211 wrong catalog<br/>400 lists valid qualifier codes(names)"]
+  B13T["SearchControllerHasPropertyInputValidationTests<br/>testUnknownQualifierReturnsBadRequestWithAvailableChoices<br/>✓ explicit endpoint · 8 cases"]
+  S --> B13
+  B13 --> B13C
+  B13C --> B13T
+  B14["Object/array instead of string"]
+  B14C["qualifier ∈ {{}, []}"]
+  B14T["SearchControllerHasPropertyInputValidationTests<br/>testMalformedFieldReturnsBadRequestWithBindingPath<br/>✓ explicit 400 + Jackson field path · 2 cases"]
+  S --> B14
+  B14 --> B14C
+  B14C --> B14T
+  B15["Non-null list with valid non-null children"]
+  B15C["[], one leaf, two leaves, mixed nested conditions"]
+  B15T["SearchControllerHasPropertyBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ implicit endpoint acceptance; explicit result oracle"]
+  L --> B15
+  B15 --> B15C
+  B15C --> B15T
+  B16["Missing/null list or null element"]
+  B16C["All/Any × {omitted,null}; All/Any × [null]"]
+  B16T["SearchControllerHasPropertyInputValidationTests<br/>testInvalidRequiredFieldReturnsBadRequestWithConstraint<br/>✓ explicit endpoint · 6 cases"]
+  L --> B16
+  B16 --> B16C
+  B16C --> B16T
+  B17["Object instead of list"]
+  B17C["All/Any × conditions={}"]
+  B17T["SearchControllerHasPropertyInputValidationTests<br/>testMalformedFieldReturnsBadRequestWithBindingPath<br/>✓ explicit 400 + Jackson field path · 2 cases"]
+  L --> B17
+  B17 --> B17C
+  B17C --> B17T
+  B18["Valid condition object"]
+  B18C["Leaf or recursively composed condition"]
+  B18T["SearchControllerHasPropertyBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ implicit endpoint acceptance; explicit result oracle"]
+  N --> B18
+  B18 --> B18C
+  B18C --> B18T
+  B19["Missing/null condition"]
+  B19C["No × {omitted,null}"]
+  B19T["SearchControllerHasPropertyInputValidationTests<br/>testInvalidRequiredFieldReturnsBadRequestWithConstraint<br/>✓ explicit endpoint · 2 cases"]
+  N --> B19
+  B19 --> B19C
+  B19C --> B19T
+  B20["Array instead of condition object"]
+  B20C["No.condition=[]"]
+  B20T["SearchControllerHasPropertyInputValidationTests<br/>testMalformedFieldReturnsBadRequestWithBindingPath<br/>✓ explicit 400 + Jackson field path · 1 case"]
+  N --> B20
+  B20 --> B20C
+  B20C --> B20T
+  B21["Invalid nested leaves are rejected before matching"]
+  B21C["All([good,bad]), Any([good,bad]), No(bad)<br/>null selector: 3 bean cases; unknown selector: 3 catalog cases"]
+  B21T["SearchControllerHasPropertyInputValidationTests<br/>testInvalidRequiredFieldReturnsBadRequestWithConstraint<br/>✓ explicit endpoint<br/>SearchControllerHasPropertyInputValidationTests<br/>testNestedUnknownQualifierReturnsBadRequestDespiteOtherBranches<br/>✓ explicit endpoint · 6 cases"]
+  Q --> B21
+  B21 --> B21C
+  B21C --> B21T
+  B22["Only supported fields"]
+  B22C["All 64 valid request shapes"]
+  B22T["SearchControllerHasPropertyBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ implicit endpoint acceptance; explicit result oracle"]
+  F --> B22
+  B22 --> B22C
+  B22C --> B22T
+  B23["Unknown extra field"]
+  B23C["source=NCI on root or qualifier leaf"]
+  B23T["SearchControllerHasPropertyInputValidationTests<br/>testMalformedFieldReturnsBadRequestWithBindingPath<br/>✓ explicit 400 + Jackson field path · 2 cases"]
+  F --> B23
+  B23 --> B23C
+  B23C --> B23T
+  classDef happy fill:#E1F5EE,stroke:#0F6E56,color:#085041;
+  classDef unhappy fill:#FAECE7,stroke:#993C1D,color:#712B13;
+  class B1,B1C,B1T,B5,B5C,B5T,B7,B7C,B7T,B9,B9C,B9T,B11,B11C,B11T,B15,B15C,B15T,B18,B18C,B18T,B22,B22C,B22T happy;
+  class B2,B2C,B2T,B3,B3C,B3T,B4,B4C,B4T,B6,B6C,B6T,B8,B8C,B8T,B10,B10C,B10T,B12,B12C,B12T,B13,B13C,B13T,B14,B14C,B14T,B16,B16C,B16T,B17,B17C,B17T,B19,B19C,B19T,B20,B20C,B20T,B21,B21C,B21T,B23,B23C,B23T unhappy;

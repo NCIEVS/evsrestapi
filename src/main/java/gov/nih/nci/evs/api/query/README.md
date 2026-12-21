@@ -183,7 +183,7 @@ classDiagram
 | `Exact`, `StartsWith`, `Contains`, `Fuzzy` | The term searches, one per legacy search `type` (`match`, `startsWith`, `contains`, `fuzzy`). See [Term searches](#term-searches). |
 | `HasRelationship` | Matches concepts by a relationship's type and target, each a name or code compared exactly to the entry's name and code (see [Relationships](#relationships)). In JSON the type is `role` (`HasRole`, `HasInverseRole`) or `association` (`HasAssociation`, `HasInverseAssociation`), since `type` names the node. |
 | `InSubset` | Matches members of a subset, given by its code or name. A subset is a concept, and membership is an association to it (NCIt's Concept_In_Subset, A8, read from the terminology's `subsetMember` metadata), so it builds an `Or` of one `HasAssociation` per membership association type. Any-of, all-of, and but-not combine `InSubset`s with `Or`, `And`, and `Not`. Exploratory: drops the current search's CDISC grouper special case. |
-| `HasProperty` | Matches concepts with a property of a given type name or code, optionally with a value, both on the same property entry and compared exactly. Searches only `properties`, not synonyms or definitions. |
+| `HasProperty` | Matches concepts with a property of a given type name or code, optionally with a value, both on the same property entry and compared exactly. Searches only `properties`, not synonyms or definitions. Property selectors must be nonblank exact members of the terminology property catalog; qualifier leaves use its qualifier catalog, even inside All/Any/No. Unknown selectors return HTTP 400 with available codes/names. Literal targets are optional; omitted/null qualifiers add no restriction. |
 | `HasSynonym` | Matches concepts with a synonym whose name, and optionally source, term type, and sub-source, match on the same synonym entry. Searches the remodeled `synonyms` list. The name is compared to the synonym's `normName`, after normalizing it the same way (`ConceptUtils.normalize`), so matching ignores case and punctuation; the other fields are compared exactly. Combine nodes with the concept-level `And`/`Or`/`Not`; OR or NOT between fields of one synonym isn't supported yet. |
 | `QualifierCondition` | A condition on one property entry's qualifiers, checked inside `HasProperty`'s nested query on that entry. `AllQualifiers`, `AnyQualifiers`, and `NoQualifiers` combine conditions (`bool` `must`, `should`, `must_not`). They're separate from the concept-level `And`/`Or`/`Not`, which combine sets of concepts and so can't keep qualifiers on one entry; the Javadoc explains the choice and the generic alternative. |
 | `PropertyQualifier` | The leaf `QualifierCondition`: a qualifier a `HasProperty` property must have, a type name or code, optionally with a value, compared exactly on one qualifier entry of that same property. Built into the property's nested query, not run as a separate search, because a separate search can only say which concepts have the qualifier, not which property it's on. Remodeled qualifiers (a synonym's source, a definition's source, map fields) aren't property qualifiers. |
@@ -532,3 +532,24 @@ final EvsQuery query =
 5. Add a test for the node that runs the query against the test index and asserts which concepts
    it finds. Test behavior, not the built `QueryBuilder`.
 6. Run `./gradlew spotlessApply`.
+
+### Property and qualifier input domains
+
+`HasProperty.property` must exactly equal a nonblank code or name from the searched terminology's
+property metadata. Every `PropertyQualifier.qualifier` must likewise belong to its qualifier metadata.
+Blank, omitted or null selectors return HTTP 400 with `must not be blank`; unknown selectors return
+HTTP 400 naming the selector and terminology and listing available codes/names. All/Any/No validate
+every leaf before matching, so valid alternatives and negation cannot hide an invalid selector.
+
+Property and qualifier targets remain literal strings, including empty, blank and unknown values.
+They match complete values with case preserved; accepted nonmatches return HTTP 200 with an empty
+page. Omitted/null targets allow any value. Omitted/null outer qualifiers impose no restriction.
+All/Any require non-null lists with non-null conditions; No requires a condition. Empty All matches
+every otherwise eligible property entry; empty Any matches none. These are qualifier conditions,
+not the concept-level And/Or/Not operators.
+
+[HasProperty coverage and reviewed NCIt fixtures](../../../../../../../../../docs/has-property-test-coverage.md)
+
+Catalog validation follows the existing root-node validation hook. Recursion here is within the
+qualifier-condition tree; this change does not add metadata validation to concept-level logical
+operators. Shared include, paging and depth behavior remain owned by their existing suites.

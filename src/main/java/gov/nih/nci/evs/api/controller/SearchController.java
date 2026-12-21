@@ -16,6 +16,8 @@ import gov.nih.nci.evs.api.properties.GraphProperties;
 import gov.nih.nci.evs.api.query.EvsQuery;
 import gov.nih.nci.evs.api.query.QueryTooBroadException;
 import gov.nih.nci.evs.api.query.UnknownAssociationException;
+import gov.nih.nci.evs.api.query.UnknownPropertyException;
+import gov.nih.nci.evs.api.query.UnknownQualifierException;
 import gov.nih.nci.evs.api.query.UnknownRoleException;
 import gov.nih.nci.evs.api.service.MetadataService;
 import gov.nih.nci.evs.api.service.OpenSearchService;
@@ -748,7 +750,10 @@ public class SearchController extends BaseController {
     for (final Terminology terminology : terminologies) {
       try {
         query.validate(terminology, osQueryService);
-      } catch (final UnknownRoleException | UnknownAssociationException e) {
+      } catch (final UnknownRoleException
+          | UnknownAssociationException
+          | UnknownPropertyException
+          | UnknownQualifierException e) {
         throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage(), e);
       }
     }

@@ -1,10 +1,16 @@
 package gov.nih.nci.evs.api.query;
 
+import gov.nih.nci.evs.api.model.Concept;
+import gov.nih.nci.evs.api.model.IncludeParam;
 import gov.nih.nci.evs.api.model.Terminology;
-import jakarta.validation.constraints.NotNull;
+import gov.nih.nci.evs.api.service.OpensearchQueryService;
+import jakarta.validation.constraints.NotBlank;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
 import org.apache.lucene.search.join.ScoreMode;
 import org.opensearch.data.core.OpenSearchOperations;
 import org.opensearch.index.query.BoolQueryBuilder;
@@ -15,6 +21,9 @@ import org.opensearch.index.query.QueryBuilders;
  * The leaf {@link QualifierCondition}: a qualifier a property must have for {@link HasProperty} to
  * match, e.g. a GO_Annotation whose go-evi (P389) is "TAS". The qualifier's type and value must
  * match on the same qualifier entry, of the same property entry.
+ *
+ * <p>The selector must be nonblank and exactly match a code or name in the searched terminology's
+ * qualifier metadata. Targets are literal values; omission/null means any value for that qualifier.
  *
  * <p>Built into the property's query rather than run as a separate search: qualifiers are in the
  * concept's own document, and a separate search would only say which concepts have the qualifier,
@@ -35,7 +44,7 @@ public final class PropertyQualifier implements QualifierCondition {
   private static final String ENTRY_FIELD_SEPARATOR = ".";
 
   /** The qualifier's type name or code, e.g. "go-evi" or "P389". */
-  @NotNull private String qualifier;
+  @NotBlank private String qualifier;
 
   /** The qualifier's value, or null to match any value. */
   private String target;
@@ -102,6 +111,24 @@ public final class PropertyQualifier implements QualifierCondition {
    */
   public void setTarget(final String target) {
     this.target = target;
+  }
+
+  @Override
+  public void validate(final Terminology terminology, final OpensearchQueryService osQueryService)
+      throws Exception {
+    final Map<String, String> qualifierNameByCode =
+        osQueryService.getQualifiers(terminology, new IncludeParam("minimal")).stream()
+            .collect(
+                Collectors.toMap(
+                    Concept::getCode, Concept::getName, (first, second) -> first, TreeMap::new));
+    final boolean isKnownQualifier =
+        qualifierNameByCode.containsKey(qualifier) || qualifierNameByCode.containsValue(qualifier);
+    if (!isKnownQualifier) {
+      throw new UnknownQualifierException(
+          qualifier,
+          terminology.getTerminology() + " " + terminology.getVersion(),
+          qualifierNameByCode);
+    }
   }
 
   /**
