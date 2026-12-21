@@ -1,6 +1,10 @@
 package gov.nih.nci.evs.api.query;
 
-import jakarta.validation.constraints.NotNull;
+import gov.nih.nci.evs.api.model.IncludeParam;
+import gov.nih.nci.evs.api.model.Terminology;
+import gov.nih.nci.evs.api.service.OpensearchQueryService;
+import jakarta.validation.constraints.NotBlank;
+import java.util.Map;
 
 /**
  * Matches concepts that another concept points to with a role of the given type, optionally from
@@ -11,6 +15,10 @@ import jakarta.validation.constraints.NotNull;
  * its target ({@code relatedCode}, {@code relatedName}) is the concept holding the role. So Skin's
  * inverse roles include "primary site: Melanoma" when Melanoma's roles include "primary site:
  * Skin".
+ *
+ * <p>The selector is required and must exactly equal a code or name from the searched terminology
+ * metadata. Unknown selectors return HTTP 400. The target is an optional string; omitted/null means
+ * any target, and an accepted nonmatching string returns an empty result.
  */
 public final class HasInverseRole extends HasRelationship {
 
@@ -49,7 +57,7 @@ public final class HasInverseRole extends HasRelationship {
    *
    * @return the role name or code
    */
-  @NotNull
+  @NotBlank
   public String getRole() {
     return getRelationshipType();
   }
@@ -61,6 +69,24 @@ public final class HasInverseRole extends HasRelationship {
    */
   public void setRole(final String role) {
     setRelationshipType(role);
+  }
+
+  /**
+   * Incoming edges retain the forward role's type, so reversing direction must use the same
+   * selector catalog and reject the same unknown values.
+   */
+  @Override
+  public void validate(final Terminology terminology, final OpensearchQueryService osQueryService)
+      throws Exception {
+    final Map<String, String> roleNameByCode =
+        getNamesByCode(osQueryService.getRoles(terminology, new IncludeParam("minimal")));
+
+    final boolean isKnownRole =
+        roleNameByCode.containsKey(getRole()) || roleNameByCode.containsValue(getRole());
+    if (!isKnownRole) {
+      throw new UnknownRoleException(
+          getRole(), terminology.getTerminology() + " " + terminology.getVersion(), roleNameByCode);
+    }
   }
 
   /* see superclass */

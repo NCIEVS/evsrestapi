@@ -91,7 +91,7 @@ class SearchControllerHasAssociationInputValidationTests
     final ResponseEntity<String> response = exchangeQuery(terminology, query.toString(), 0, 10);
 
     assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-    assertThat(getErrorMessage(response)).contains("association");
+    assertThat(getErrorMessage(response)).contains("association").contains("must not be blank");
   }
 
   private static Stream<Arguments> getStructuredInputs() {
@@ -120,17 +120,17 @@ class SearchControllerHasAssociationInputValidationTests
     postNodeQuery(terminology, getQuery(selectorFields, targetFields), "minimal", 0, 10)
         .andExpect(status().isBadRequest())
         .andExpect(
-            result -> {
-              assertThat(result.getResolvedException())
-                  .isInstanceOf(HttpMessageNotReadableException.class);
-              // The outer parse error omits the property; Jackson's path identifies the failing
-              // field.
-              final JsonMappingException error =
-                  (JsonMappingException) result.getResolvedException().getCause();
-              assertThat(error.getPath())
-                  .extracting(JsonMappingException.Reference::getFieldName)
-                  .contains(field);
-            });
+            result ->
+                assertThat(result.getResolvedException())
+                    .isInstanceOf(HttpMessageNotReadableException.class)
+                    // Jackson's path identifies the field omitted by the outer parse error.
+                    .cause()
+                    .isInstanceOfSatisfying(
+                        JsonMappingException.class,
+                        error ->
+                            assertThat(error.getPath())
+                                .extracting(JsonMappingException.Reference::getFieldName)
+                                .contains(field)));
   }
 
   private static Stream<Arguments> getUnknownFieldTerminologies() {
