@@ -24,6 +24,8 @@ This section and the validation diagram describe the current error-list change, 
 
 UnknownAssociationException now lists every available association as `code (name)`, in the same code order used by the role error. The node passes its already-fetched metadata map; no extra request is needed. The existing wrong-catalog unit case supplies A32 then A14 and asserts the exact message containing A14 then A32, verifying both entries and ordering. All eight unknown-selector endpoint cases now also assert the association-list suffix and a known code/name pair. Blank/null errors remain bean-validation failures. No test domains or invocation counts changed. Current verification: all 20 focused cases for this PR pass (17 rejected requests and three selector unit cases); compilation and Spotless pass. Both PRs together have 40 passing focused cases.
 
+Fixture-extension provenance: [inverse-association-ncit.md](../src/test/resources/query-expectations/inverse-association-ncit.md). It is kept separate so the inverse drafts can merge independently without competing edits to the shared fixture inventory.
+
 ## Verification and limits
 
 Current focused verification: **56 passed, 0 failed, 0 skipped** (34 behavior, 17 validation, 2 JSON field binding, 3 selector unit). Shared six whitespace cases including empty-string preservation remain in #531; concrete field wiring matches #550. No duplicated whitespace matrix was added.

@@ -1,0 +1,7 @@
+# Reviewed NCIt inverse-association coverage extension
+
+Original NCIt 25.12e inferred OWL (SHA-256 `3dd1276a319111f2585461ff0e3768d6ef09bc1bc1af91803e426e9eb4ae5120`) was independently enumerated. C101132 (mTOR1/2 Kinase Inhibitor ME-344) has exactly one outgoing A32 target, C1909. Both source code and full preferred name therefore return total 1 and codes [C1909] through inverse associations. The partial names mTOR1/2 Kinase Inhibitor and Kinase Inhibitor ME-344, appended-character mTOR1/2 Kinase Inhibitor ME-344x, and literal wildcard mTOR1/2 Kinase Inhibitor ME-344* are absent from all source preferred names and return zero. These multiword examples expose token matching.
+
+C101857 (CDISC SDTM Diabetes Therapy Terminology) has A12 → C99532 (Diabetes Therapy) and no A32 relationships. C139651 (Alpha-glucosidase Inhibitor) has A32 → C99532. For selector A32 and target C101857, the correct result set is empty; matching different inverse entries incorrectly returns exactly C99532. Both selector forms exercise this fixture and assert empty codes plus total 0.
+
+The extended HasInverseAssociation suite has 34 behavior cases (8 positive, 22 nonmatching, 4 omitted/null), 17 rejected requests, 2 JSON field-binding and 3 selector-unit checks: 56 total. The six shared JSON whitespace cases remain owned by #531, including empty-string preservation. Tests never calculate expectations from this document or modify terminology data.
