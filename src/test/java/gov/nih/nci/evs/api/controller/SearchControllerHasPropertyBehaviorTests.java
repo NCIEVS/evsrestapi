@@ -142,7 +142,9 @@ class SearchControllerHasPropertyBehaviorTests extends AbstractSearchControllerQ
             List.of(EMPTY_PAGE)));
   }
 
-  private static Stream<Arguments> getLeafInputs() {
+  // getQualifiedInputs covers property code/name integration. Fixing P211 and DNA repair here
+  // keeps this matrix focused on qualifier selector/value handling.
+  private static Stream<Arguments> getQualifierLeafInputs() {
     return union(
         cross(
             List.of(NCIT),
@@ -175,7 +177,9 @@ class SearchControllerHasPropertyBehaviorTests extends AbstractSearchControllerQ
             List.of(MATCHING_PAGE)));
   }
 
-  private static Stream<Arguments> getOperatorInputs() {
+  // Qualifier operators do not read the outer property selector. Keep it fixed so this truth
+  // table isolates qualifier composition; getQualifiedInputs covers both property forms.
+  private static Stream<Arguments> getQualifierOperatorInputs() {
     return union(
         // Keep the complete 2 × 2 × 2 product visible instead of spelling out eight trees.
         cross(
@@ -314,19 +318,50 @@ class SearchControllerHasPropertyBehaviorTests extends AbstractSearchControllerQ
     return Arguments.of(values[0], values[1], values[2], getFields("qualifiers", condition), page);
   }
 
-  private static Stream<Arguments> getReviewedInputs() {
-    return union(
-        getBasicInputs(),
-        getQualifiedInputs(),
-        getLeafInputs(),
-        getOperatorInputs(),
-        getSameEntryInputs());
+  private static Stream<Arguments> getPropertyInputs() {
+    return union(getBasicInputs(), getQualifiedInputs(), getSameEntryInputs());
   }
 
   @ParameterizedTest(
       name = "{index}: terminology={0}; property={1}; target={2}; qualifiers={3}; expected={4}")
-  @MethodSource("getReviewedInputs")
-  void testValidInputsReturnReviewedExpectedPage(
+  @MethodSource("getPropertyInputs")
+  void testPropertyInputsReturnReviewedExpectedPage(
+      final String terminology,
+      final String property,
+      final ObjectNode targetFields,
+      final ObjectNode qualifierFields,
+      final ExpectedPage page)
+      throws Exception {
+    verifyReviewedQuery(terminology, property, targetFields, qualifierFields, page);
+  }
+
+  @ParameterizedTest(
+      name = "{index}: terminology={0}; property={1}; target={2}; qualifiers={3}; expected={4}")
+  @MethodSource("getQualifierLeafInputs")
+  void testQualifierLeafInputsReturnReviewedExpectedPage(
+      final String terminology,
+      final String property,
+      final ObjectNode targetFields,
+      final ObjectNode qualifierFields,
+      final ExpectedPage page)
+      throws Exception {
+    verifyReviewedQuery(terminology, property, targetFields, qualifierFields, page);
+  }
+
+  @ParameterizedTest(
+      name = "{index}: terminology={0}; property={1}; target={2}; qualifiers={3}; expected={4}")
+  @MethodSource("getQualifierOperatorInputs")
+  void testQualifierOperatorsReturnReviewedExpectedPage(
+      final String terminology,
+      final String property,
+      final ObjectNode targetFields,
+      final ObjectNode qualifierFields,
+      final ExpectedPage page)
+      throws Exception {
+    verifyReviewedQuery(terminology, property, targetFields, qualifierFields, page);
+  }
+
+  private void verifyReviewedQuery(
       final String terminology,
       final String property,
       final ObjectNode targetFields,

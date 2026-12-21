@@ -80,6 +80,20 @@ are reused, not duplicated. Endpoint providers use the shared cross/union and re
 explicit `List.of(NCIT)`, inline input choices, separate missing/null field objects and fixed page/include
 settings. ExpectedPage is dependent oracle data, not an independent product dimension.
 
+## Behavior test separation
+
+| Test set | Endpoint method | Cases | Outer property domain |
+|---|---|---:|---|
+| Property matching and qualifier integration | `testPropertyInputsReturnReviewedExpectedPage` | 44 | `{"P211", "GO_Annotation"}` |
+| Qualifier leaf isolation | `testQualifierLeafInputsReturnReviewedExpectedPage` | 6 | `{"P211"}` |
+| Qualifier operator isolation | `testQualifierOperatorsReturnReviewedExpectedPage` | 14 | `{"P211"}` |
+
+The 44 property/integration cases cross both property selector forms. The leaf and operator sets fix
+P211 and DNA repair so their failures identify qualifier-field interpretation or composition. The
+comments immediately above those providers explain this intent. All three sets use the same shared
+request/page assertions. The two focused sets are not claims of exhaustive property-form combinations.
+Canonical snapshots confirm their union is exactly the former 64-case behavior provider.
+
 ## Qualifier provider composition
 
 Qualifier domains are composed with the shared cross/union helpers before being mapped to JSON.
@@ -115,15 +129,16 @@ whole concept because a different annotation has TAS. Empty All and Any are beha
 - Initial implementation regression verification: **252 passed, 0 failed, 0 skipped** in a Gradle run of **14 seconds**.
   Includes merged HasRole/HasAssociation node suites, shared JSON/cross-union helpers, and the existing
   all-node NCIt request-sample checks. No licensed terminology tests were selected.
-- Latest provider-refactor verification: **134 passed, 0 failed, 0 skipped** in a **7-second** Gradle run: all 130 HasProperty checks plus four shared parameterization-helper checks. Spotless passes.
-- All three diagrams render successfully through Kroki POST (HTTP200 and parsed SVG); domains and diagram sources are unchanged by this provider-only refactor.
+- Latest provider-refactor and qualifier-isolation verification: **134 passed, 0 failed, 0 skipped** in a **7-second** Gradle run: all 130 HasProperty checks plus four shared parameterization-helper checks. Spotless passes.
+- All three diagrams render successfully through Kroki POST (HTTP200 and parsed SVG); domains and diagram domains are unchanged; test-method references and focused-set labels match the isolated test methods.
 - Full repository suite was not run. Shared include/paging, concept-level logical behavior and new
   qualifier resource limits are outside the approved node plan.
 
 ## Exact executed endpoint cases
 
-These are JUnit's parameterized invocation inputs from the successful run, not captured API responses.
-The committed providers contain the complete inline cross/union products.
+The rejected-input table records the verified JUnit invocation inputs. The three behavior tables
+record the complete canonical provider arguments for their separately executed parameterized methods,
+with fixed expected-page variables. These are inputs/oracles, not captured API responses.
 
 ### Rejected inputs
 
@@ -186,74 +201,90 @@ The committed providers contain the complete inline cross/union products.
 | 55 | `SearchControllerHasPropertyInputValidationTests` | `2: terminology="ncit_25.12e"; query={"type":"HasProperty","property":"P211","target":"DNA repair","qualifiers":{"type":"AnyQualifiers","conditions":[{"type":"PropertyQualifier","qualifier":"P389","target":"TAS"},{"type":"PropertyQualifier","qualifier":"__EVS_UNKNOWN_QUALIFIER__","target":"TAS"}]}}` |
 | 56 | `SearchControllerHasPropertyInputValidationTests` | `3: terminology="ncit_25.12e"; query={"type":"HasProperty","property":"P211","target":"DNA repair","qualifiers":{"type":"NoQualifiers","condition":{"type":"PropertyQualifier","qualifier":"__EVS_UNKNOWN_QUALIFIER__","target":"TAS"}}}` |
 
-### Valid-input behavior
+### Property matching and qualifier integration — 44 cases
 
-| Row | Test class | Invocation inputs |
-|---:|---|---|
-| 1 | `SearchControllerHasPropertyBehaviorTests` | `1: terminology="ncit_25.12e"; property="P211"; target={"target":"DNA repair"}; qualifiers={}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=24, codes=[C49409, C49410, C49411, C49440, C49534, C50977, C50979, C50980, C50982, C50985]]` |
-| 2 | `SearchControllerHasPropertyBehaviorTests` | `2: terminology="ncit_25.12e"; property="GO_Annotation"; target={"target":"DNA repair"}; qualifiers={}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=24, codes=[C49409, C49410, C49411, C49440, C49534, C50977, C50979, C50980, C50982, C50985]]` |
-| 3 | `SearchControllerHasPropertyBehaviorTests` | `3: terminology="ncit_25.12e"; property="P211"; target={"target":"DNA REPAIR"}; qualifiers={}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=0, codes=[]]` |
-| 4 | `SearchControllerHasPropertyBehaviorTests` | `4: terminology="ncit_25.12e"; property="P211"; target={"target":"DNA"}; qualifiers={}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=0, codes=[]]` |
-| 5 | `SearchControllerHasPropertyBehaviorTests` | `5: terminology="ncit_25.12e"; property="P211"; target={"target":"repair"}; qualifiers={}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=0, codes=[]]` |
-| 6 | `SearchControllerHasPropertyBehaviorTests` | `6: terminology="ncit_25.12e"; property="P211"; target={"target":"DNA repairx"}; qualifiers={}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=0, codes=[]]` |
-| 7 | `SearchControllerHasPropertyBehaviorTests` | `7: terminology="ncit_25.12e"; property="P211"; target={"target":"DNA repair*"}; qualifiers={}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=0, codes=[]]` |
-| 8 | `SearchControllerHasPropertyBehaviorTests` | `8: terminology="ncit_25.12e"; property="P211"; target={"target":" DNA repair "}; qualifiers={}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=0, codes=[]]` |
-| 9 | `SearchControllerHasPropertyBehaviorTests` | `9: terminology="ncit_25.12e"; property="P211"; target={"target":"__EVS_UNKNOWN_VALUE__"}; qualifiers={}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=0, codes=[]]` |
-| 10 | `SearchControllerHasPropertyBehaviorTests` | `10: terminology="ncit_25.12e"; property="P211"; target={"target":""}; qualifiers={}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=0, codes=[]]` |
-| 11 | `SearchControllerHasPropertyBehaviorTests` | `11: terminology="ncit_25.12e"; property="P211"; target={"target":" "}; qualifiers={}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=0, codes=[]]` |
-| 12 | `SearchControllerHasPropertyBehaviorTests` | `12: terminology="ncit_25.12e"; property="GO_Annotation"; target={"target":"DNA REPAIR"}; qualifiers={}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=0, codes=[]]` |
-| 13 | `SearchControllerHasPropertyBehaviorTests` | `13: terminology="ncit_25.12e"; property="GO_Annotation"; target={"target":"DNA"}; qualifiers={}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=0, codes=[]]` |
-| 14 | `SearchControllerHasPropertyBehaviorTests` | `14: terminology="ncit_25.12e"; property="GO_Annotation"; target={"target":"repair"}; qualifiers={}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=0, codes=[]]` |
-| 15 | `SearchControllerHasPropertyBehaviorTests` | `15: terminology="ncit_25.12e"; property="GO_Annotation"; target={"target":"DNA repairx"}; qualifiers={}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=0, codes=[]]` |
-| 16 | `SearchControllerHasPropertyBehaviorTests` | `16: terminology="ncit_25.12e"; property="GO_Annotation"; target={"target":"DNA repair*"}; qualifiers={}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=0, codes=[]]` |
-| 17 | `SearchControllerHasPropertyBehaviorTests` | `17: terminology="ncit_25.12e"; property="GO_Annotation"; target={"target":" DNA repair "}; qualifiers={}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=0, codes=[]]` |
-| 18 | `SearchControllerHasPropertyBehaviorTests` | `18: terminology="ncit_25.12e"; property="GO_Annotation"; target={"target":"__EVS_UNKNOWN_VALUE__"}; qualifiers={}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=0, codes=[]]` |
-| 19 | `SearchControllerHasPropertyBehaviorTests` | `19: terminology="ncit_25.12e"; property="GO_Annotation"; target={"target":""}; qualifiers={}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=0, codes=[]]` |
-| 20 | `SearchControllerHasPropertyBehaviorTests` | `20: terminology="ncit_25.12e"; property="GO_Annotation"; target={"target":" "}; qualifiers={}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=0, codes=[]]` |
-| 21 | `SearchControllerHasPropertyBehaviorTests` | `21: terminology="ncit_25.12e"; property="P211"; target={}; qualifiers={}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=1320, codes=[C19799, C19810, C20353, C20358, C20657, C24282, C24460, C24565, C28602, C45688]]` |
-| 22 | `SearchControllerHasPropertyBehaviorTests` | `22: terminology="ncit_25.12e"; property="P211"; target={"target":null}; qualifiers={}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=1320, codes=[C19799, C19810, C20353, C20358, C20657, C24282, C24460, C24565, C28602, C45688]]` |
-| 23 | `SearchControllerHasPropertyBehaviorTests` | `23: terminology="ncit_25.12e"; property="GO_Annotation"; target={}; qualifiers={}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=1320, codes=[C19799, C19810, C20353, C20358, C20657, C24282, C24460, C24565, C28602, C45688]]` |
-| 24 | `SearchControllerHasPropertyBehaviorTests` | `24: terminology="ncit_25.12e"; property="GO_Annotation"; target={"target":null}; qualifiers={}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=1320, codes=[C19799, C19810, C20353, C20358, C20657, C24282, C24460, C24565, C28602, C45688]]` |
-| 25 | `SearchControllerHasPropertyBehaviorTests` | `25: terminology="ncit_25.12e"; property="P211"; target={"target":"DNA repair"}; qualifiers={"qualifiers":null}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=24, codes=[C49409, C49410, C49411, C49440, C49534, C50977, C50979, C50980, C50982, C50985]]` |
-| 26 | `SearchControllerHasPropertyBehaviorTests` | `26: terminology="ncit_25.12e"; property="GO_Annotation"; target={"target":"DNA repair"}; qualifiers={"qualifiers":null}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=24, codes=[C49409, C49410, C49411, C49440, C49534, C50977, C50979, C50980, C50982, C50985]]` |
-| 27 | `SearchControllerHasPropertyBehaviorTests` | `27: terminology="ncit_25.12e"; property="P211"; target={"target":"DNA repair"}; qualifiers={"qualifiers":{"type":"PropertyQualifier","qualifier":"P389","target":"TAS"}}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=22, codes=[C49409, C49410, C49411, C49440, C50977, C50979, C50980, C50982, C50985, C50986]]` |
-| 28 | `SearchControllerHasPropertyBehaviorTests` | `28: terminology="ncit_25.12e"; property="GO_Annotation"; target={"target":"DNA repair"}; qualifiers={"qualifiers":{"type":"PropertyQualifier","qualifier":"P389","target":"TAS"}}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=22, codes=[C49409, C49410, C49411, C49440, C50977, C50979, C50980, C50982, C50985, C50986]]` |
-| 29 | `SearchControllerHasPropertyBehaviorTests` | `29: terminology="ncit_25.12e"; property="P211"; target={}; qualifiers={"qualifiers":{"type":"PropertyQualifier","qualifier":"P389","target":"TAS"}}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=1178, codes=[C19799, C19810, C20358, C24460, C24565, C45688, C49348, C49350, C49351, C49352]]` |
-| 30 | `SearchControllerHasPropertyBehaviorTests` | `30: terminology="ncit_25.12e"; property="P211"; target={"target":null}; qualifiers={"qualifiers":{"type":"PropertyQualifier","qualifier":"P389","target":"TAS"}}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=1178, codes=[C19799, C19810, C20358, C24460, C24565, C45688, C49348, C49350, C49351, C49352]]` |
-| 31 | `SearchControllerHasPropertyBehaviorTests` | `31: terminology="ncit_25.12e"; property="GO_Annotation"; target={}; qualifiers={"qualifiers":{"type":"PropertyQualifier","qualifier":"P389","target":"TAS"}}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=1178, codes=[C19799, C19810, C20358, C24460, C24565, C45688, C49348, C49350, C49351, C49352]]` |
-| 32 | `SearchControllerHasPropertyBehaviorTests` | `32: terminology="ncit_25.12e"; property="GO_Annotation"; target={"target":null}; qualifiers={"qualifiers":{"type":"PropertyQualifier","qualifier":"P389","target":"TAS"}}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=1178, codes=[C19799, C19810, C20358, C24460, C24565, C45688, C49348, C49350, C49351, C49352]]` |
-| 33 | `SearchControllerHasPropertyBehaviorTests` | `33: terminology="ncit_25.12e"; property="P211"; target={"target":"DNA repair"}; qualifiers={"qualifiers":{"type":"PropertyQualifier","qualifier":"P389","target":"__EVS_UNKNOWN_VALUE__"}}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=0, codes=[]]` |
-| 34 | `SearchControllerHasPropertyBehaviorTests` | `34: terminology="ncit_25.12e"; property="P211"; target={}; qualifiers={"qualifiers":{"type":"PropertyQualifier","qualifier":"P389","target":"__EVS_UNKNOWN_VALUE__"}}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=0, codes=[]]` |
-| 35 | `SearchControllerHasPropertyBehaviorTests` | `35: terminology="ncit_25.12e"; property="P211"; target={"target":null}; qualifiers={"qualifiers":{"type":"PropertyQualifier","qualifier":"P389","target":"__EVS_UNKNOWN_VALUE__"}}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=0, codes=[]]` |
-| 36 | `SearchControllerHasPropertyBehaviorTests` | `36: terminology="ncit_25.12e"; property="GO_Annotation"; target={"target":"DNA repair"}; qualifiers={"qualifiers":{"type":"PropertyQualifier","qualifier":"P389","target":"__EVS_UNKNOWN_VALUE__"}}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=0, codes=[]]` |
-| 37 | `SearchControllerHasPropertyBehaviorTests` | `37: terminology="ncit_25.12e"; property="GO_Annotation"; target={}; qualifiers={"qualifiers":{"type":"PropertyQualifier","qualifier":"P389","target":"__EVS_UNKNOWN_VALUE__"}}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=0, codes=[]]` |
-| 38 | `SearchControllerHasPropertyBehaviorTests` | `38: terminology="ncit_25.12e"; property="GO_Annotation"; target={"target":null}; qualifiers={"qualifiers":{"type":"PropertyQualifier","qualifier":"P389","target":"__EVS_UNKNOWN_VALUE__"}}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=0, codes=[]]` |
-| 39 | `SearchControllerHasPropertyBehaviorTests` | `39: terminology="ncit_25.12e"; property="P211"; target={"target":"DNA repair"}; qualifiers={"qualifiers":{"type":"PropertyQualifier","qualifier":"go-evi","target":"TAS"}}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=22, codes=[C49409, C49410, C49411, C49440, C50977, C50979, C50980, C50982, C50985, C50986]]` |
-| 40 | `SearchControllerHasPropertyBehaviorTests` | `40: terminology="ncit_25.12e"; property="P211"; target={"target":"DNA repair"}; qualifiers={"qualifiers":{"type":"PropertyQualifier","qualifier":"P389","target":"tas"}}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=0, codes=[]]` |
-| 41 | `SearchControllerHasPropertyBehaviorTests` | `41: terminology="ncit_25.12e"; property="P211"; target={"target":"DNA repair"}; qualifiers={"qualifiers":{"type":"PropertyQualifier","qualifier":"P389","target":""}}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=0, codes=[]]` |
-| 42 | `SearchControllerHasPropertyBehaviorTests` | `42: terminology="ncit_25.12e"; property="P211"; target={"target":"DNA repair"}; qualifiers={"qualifiers":{"type":"PropertyQualifier","qualifier":"P389","target":" "}}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=0, codes=[]]` |
-| 43 | `SearchControllerHasPropertyBehaviorTests` | `43: terminology="ncit_25.12e"; property="P211"; target={"target":"DNA repair"}; qualifiers={"qualifiers":{"type":"PropertyQualifier","qualifier":"P389"}}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=24, codes=[C49409, C49410, C49411, C49440, C49534, C50977, C50979, C50980, C50982, C50985]]` |
-| 44 | `SearchControllerHasPropertyBehaviorTests` | `44: terminology="ncit_25.12e"; property="P211"; target={"target":"DNA repair"}; qualifiers={"qualifiers":{"type":"PropertyQualifier","qualifier":"P389","target":null}}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=24, codes=[C49409, C49410, C49411, C49440, C49534, C50977, C50979, C50980, C50982, C50985]]` |
-| 45 | `SearchControllerHasPropertyBehaviorTests` | `45: terminology="ncit_25.12e"; property="P211"; target={"target":"DNA repair"}; qualifiers={"qualifiers":{"type":"AllQualifiers","conditions":[{"type":"PropertyQualifier","qualifier":"P387","target":"GO:0006281"},{"type":"PropertyQualifier","qualifier":"P389","target":"TAS"}]}}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=22, codes=[C49409, C49410, C49411, C49440, C50977, C50979, C50980, C50982, C50985, C50986]]` |
-| 46 | `SearchControllerHasPropertyBehaviorTests` | `46: terminology="ncit_25.12e"; property="P211"; target={"target":"DNA repair"}; qualifiers={"qualifiers":{"type":"AllQualifiers","conditions":[{"type":"PropertyQualifier","qualifier":"P387","target":"GO:0006281"},{"type":"PropertyQualifier","qualifier":"P389","target":"__EVS_UNKNOWN_VALUE__"}]}}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=0, codes=[]]` |
-| 47 | `SearchControllerHasPropertyBehaviorTests` | `47: terminology="ncit_25.12e"; property="P211"; target={"target":"DNA repair"}; qualifiers={"qualifiers":{"type":"AllQualifiers","conditions":[{"type":"PropertyQualifier","qualifier":"P387","target":"__EVS_UNKNOWN_VALUE__"},{"type":"PropertyQualifier","qualifier":"P389","target":"TAS"}]}}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=0, codes=[]]` |
-| 48 | `SearchControllerHasPropertyBehaviorTests` | `48: terminology="ncit_25.12e"; property="P211"; target={"target":"DNA repair"}; qualifiers={"qualifiers":{"type":"AllQualifiers","conditions":[{"type":"PropertyQualifier","qualifier":"P387","target":"__EVS_UNKNOWN_VALUE__"},{"type":"PropertyQualifier","qualifier":"P389","target":"__EVS_UNKNOWN_VALUE__"}]}}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=0, codes=[]]` |
-| 49 | `SearchControllerHasPropertyBehaviorTests` | `49: terminology="ncit_25.12e"; property="P211"; target={"target":"DNA repair"}; qualifiers={"qualifiers":{"type":"AnyQualifiers","conditions":[{"type":"PropertyQualifier","qualifier":"P387","target":"GO:0006281"},{"type":"PropertyQualifier","qualifier":"P389","target":"TAS"}]}}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=24, codes=[C49409, C49410, C49411, C49440, C49534, C50977, C50979, C50980, C50982, C50985]]` |
-| 50 | `SearchControllerHasPropertyBehaviorTests` | `50: terminology="ncit_25.12e"; property="P211"; target={"target":"DNA repair"}; qualifiers={"qualifiers":{"type":"AnyQualifiers","conditions":[{"type":"PropertyQualifier","qualifier":"P387","target":"GO:0006281"},{"type":"PropertyQualifier","qualifier":"P389","target":"__EVS_UNKNOWN_VALUE__"}]}}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=24, codes=[C49409, C49410, C49411, C49440, C49534, C50977, C50979, C50980, C50982, C50985]]` |
-| 51 | `SearchControllerHasPropertyBehaviorTests` | `51: terminology="ncit_25.12e"; property="P211"; target={"target":"DNA repair"}; qualifiers={"qualifiers":{"type":"AnyQualifiers","conditions":[{"type":"PropertyQualifier","qualifier":"P387","target":"__EVS_UNKNOWN_VALUE__"},{"type":"PropertyQualifier","qualifier":"P389","target":"TAS"}]}}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=22, codes=[C49409, C49410, C49411, C49440, C50977, C50979, C50980, C50982, C50985, C50986]]` |
-| 52 | `SearchControllerHasPropertyBehaviorTests` | `52: terminology="ncit_25.12e"; property="P211"; target={"target":"DNA repair"}; qualifiers={"qualifiers":{"type":"AnyQualifiers","conditions":[{"type":"PropertyQualifier","qualifier":"P387","target":"__EVS_UNKNOWN_VALUE__"},{"type":"PropertyQualifier","qualifier":"P389","target":"__EVS_UNKNOWN_VALUE__"}]}}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=0, codes=[]]` |
-| 53 | `SearchControllerHasPropertyBehaviorTests` | `53: terminology="ncit_25.12e"; property="P211"; target={"target":"DNA repair"}; qualifiers={"qualifiers":{"type":"NoQualifiers","condition":{"type":"PropertyQualifier","qualifier":"P389","target":"TAS"}}}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=2, codes=[C49534, C50994]]` |
-| 54 | `SearchControllerHasPropertyBehaviorTests` | `54: terminology="ncit_25.12e"; property="P211"; target={"target":"DNA repair"}; qualifiers={"qualifiers":{"type":"NoQualifiers","condition":{"type":"PropertyQualifier","qualifier":"P389","target":"__EVS_UNKNOWN_VALUE__"}}}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=24, codes=[C49409, C49410, C49411, C49440, C49534, C50977, C50979, C50980, C50982, C50985]]` |
-| 55 | `SearchControllerHasPropertyBehaviorTests` | `55: terminology="ncit_25.12e"; property="P211"; target={"target":"DNA repair"}; qualifiers={"qualifiers":{"type":"AllQualifiers","conditions":[]}}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=24, codes=[C49409, C49410, C49411, C49440, C49534, C50977, C50979, C50980, C50982, C50985]]` |
-| 56 | `SearchControllerHasPropertyBehaviorTests` | `56: terminology="ncit_25.12e"; property="P211"; target={"target":"DNA repair"}; qualifiers={"qualifiers":{"type":"AnyQualifiers","conditions":[]}}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=0, codes=[]]` |
-| 57 | `SearchControllerHasPropertyBehaviorTests` | `57: terminology="ncit_25.12e"; property="P211"; target={"target":"DNA repair"}; qualifiers={"qualifiers":{"type":"AllQualifiers","conditions":[{"type":"PropertyQualifier","qualifier":"P387","target":"GO:0006281"},{"type":"NoQualifiers","condition":{"type":"AnyQualifiers","conditions":[{"type":"PropertyQualifier","qualifier":"P389","target":"TAS"},{"type":"PropertyQualifier","qualifier":"P387","target":"__EVS_UNKNOWN_VALUE__"}]}}]}}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=2, codes=[C49534, C50994]]` |
-| 58 | `SearchControllerHasPropertyBehaviorTests` | `58: terminology="ncit_25.12e"; property="P211"; target={"target":"DNA repair"}; qualifiers={"qualifiers":{"type":"AllQualifiers","conditions":[{"type":"PropertyQualifier","qualifier":"P387","target":"GO:0006281"},{"type":"NoQualifiers","condition":{"type":"AnyQualifiers","conditions":[{"type":"PropertyQualifier","qualifier":"P389","target":"__EVS_UNKNOWN_VALUE__"},{"type":"PropertyQualifier","qualifier":"P387","target":"__EVS_UNKNOWN_VALUE__"}]}}]}}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=24, codes=[C49409, C49410, C49411, C49440, C49534, C50977, C50979, C50980, C50982, C50985]]` |
-| 59 | `SearchControllerHasPropertyBehaviorTests` | `59: terminology="ncit_25.12e"; property="P211"; target={"target":"Gene or Genome"}; qualifiers={}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=0, codes=[]]` |
-| 60 | `SearchControllerHasPropertyBehaviorTests` | `60: terminology="ncit_25.12e"; property="GO_Annotation"; target={"target":"Gene or Genome"}; qualifiers={}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=0, codes=[]]` |
-| 61 | `SearchControllerHasPropertyBehaviorTests` | `61: terminology="ncit_25.12e"; property="P211"; target={"target":"DNA repair"}; qualifiers={"qualifiers":{"type":"PropertyQualifier","qualifier":"P387","target":"GO:0003678"}}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=0, codes=[]]` |
-| 62 | `SearchControllerHasPropertyBehaviorTests` | `62: terminology="ncit_25.12e"; property="P211"; target={"target":"DNA repair"}; qualifiers={"qualifiers":{"type":"PropertyQualifier","qualifier":"P389","target":"GO:0006281"}}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=0, codes=[]]` |
-| 63 | `SearchControllerHasPropertyBehaviorTests` | `63: terminology="ncit_25.12e"; property="GO_Annotation"; target={"target":"DNA repair"}; qualifiers={"qualifiers":{"type":"PropertyQualifier","qualifier":"P387","target":"GO:0003678"}}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=0, codes=[]]` |
-| 64 | `SearchControllerHasPropertyBehaviorTests` | `64: terminology="ncit_25.12e"; property="GO_Annotation"; target={"target":"DNA repair"}; qualifiers={"qualifiers":{"type":"PropertyQualifier","qualifier":"P389","target":"GO:0006281"}}; expected=ExpectedPage[fromRecord=0, pageSize=10, total=0, codes=[]]` |
+`SearchControllerHasPropertyBehaviorTests.testPropertyInputsReturnReviewedExpectedPage`
+
+| Row | Terminology | Exact request body | Expected page |
+|---:|---|---|---|
+| 1 | `ncit_25.12e` | `{"type":"HasProperty","property":"GO_Annotation","target":" "}` | `EMPTY_PAGE` |
+| 2 | `ncit_25.12e` | `{"type":"HasProperty","property":"GO_Annotation","target":" DNA repair "}` | `EMPTY_PAGE` |
+| 3 | `ncit_25.12e` | `{"type":"HasProperty","property":"GO_Annotation","target":""}` | `EMPTY_PAGE` |
+| 4 | `ncit_25.12e` | `{"type":"HasProperty","property":"GO_Annotation","target":"DNA REPAIR"}` | `EMPTY_PAGE` |
+| 5 | `ncit_25.12e` | `{"type":"HasProperty","property":"GO_Annotation","target":"DNA repair","qualifiers":null}` | `MATCHING_PAGE` |
+| 6 | `ncit_25.12e` | `{"type":"HasProperty","property":"GO_Annotation","target":"DNA repair","qualifiers":{"qualifier":"P387","target":"GO:0003678","type":"PropertyQualifier"}}` | `EMPTY_PAGE` |
+| 7 | `ncit_25.12e` | `{"type":"HasProperty","property":"GO_Annotation","target":"DNA repair","qualifiers":{"qualifier":"P389","target":"GO:0006281","type":"PropertyQualifier"}}` | `EMPTY_PAGE` |
+| 8 | `ncit_25.12e` | `{"type":"HasProperty","property":"GO_Annotation","target":"DNA repair","qualifiers":{"qualifier":"P389","target":"TAS","type":"PropertyQualifier"}}` | `MATCHING_TAS_PAGE` |
+| 9 | `ncit_25.12e` | `{"type":"HasProperty","property":"GO_Annotation","target":"DNA repair","qualifiers":{"qualifier":"P389","target":"__EVS_UNKNOWN_VALUE__","type":"PropertyQualifier"}}` | `EMPTY_PAGE` |
+| 10 | `ncit_25.12e` | `{"type":"HasProperty","property":"GO_Annotation","target":"DNA repair"}` | `MATCHING_PAGE` |
+| 11 | `ncit_25.12e` | `{"type":"HasProperty","property":"GO_Annotation","target":"DNA repair*"}` | `EMPTY_PAGE` |
+| 12 | `ncit_25.12e` | `{"type":"HasProperty","property":"GO_Annotation","target":"DNA repairx"}` | `EMPTY_PAGE` |
+| 13 | `ncit_25.12e` | `{"type":"HasProperty","property":"GO_Annotation","target":"DNA"}` | `EMPTY_PAGE` |
+| 14 | `ncit_25.12e` | `{"type":"HasProperty","property":"GO_Annotation","target":"Gene or Genome"}` | `EMPTY_PAGE` |
+| 15 | `ncit_25.12e` | `{"type":"HasProperty","property":"GO_Annotation","target":"__EVS_UNKNOWN_VALUE__"}` | `EMPTY_PAGE` |
+| 16 | `ncit_25.12e` | `{"type":"HasProperty","property":"GO_Annotation","target":"repair"}` | `EMPTY_PAGE` |
+| 17 | `ncit_25.12e` | `{"type":"HasProperty","property":"GO_Annotation","target":null,"qualifiers":{"qualifier":"P389","target":"TAS","type":"PropertyQualifier"}}` | `UNRESTRICTED_TAS_PAGE` |
+| 18 | `ncit_25.12e` | `{"type":"HasProperty","property":"GO_Annotation","target":null,"qualifiers":{"qualifier":"P389","target":"__EVS_UNKNOWN_VALUE__","type":"PropertyQualifier"}}` | `EMPTY_PAGE` |
+| 19 | `ncit_25.12e` | `{"type":"HasProperty","property":"GO_Annotation","target":null}` | `UNRESTRICTED_PAGE` |
+| 20 | `ncit_25.12e` | `{"type":"HasProperty","property":"GO_Annotation","qualifiers":{"qualifier":"P389","target":"TAS","type":"PropertyQualifier"}}` | `UNRESTRICTED_TAS_PAGE` |
+| 21 | `ncit_25.12e` | `{"type":"HasProperty","property":"GO_Annotation","qualifiers":{"qualifier":"P389","target":"__EVS_UNKNOWN_VALUE__","type":"PropertyQualifier"}}` | `EMPTY_PAGE` |
+| 22 | `ncit_25.12e` | `{"type":"HasProperty","property":"GO_Annotation"}` | `UNRESTRICTED_PAGE` |
+| 23 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":" "}` | `EMPTY_PAGE` |
+| 24 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":" DNA repair "}` | `EMPTY_PAGE` |
+| 25 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":""}` | `EMPTY_PAGE` |
+| 26 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"DNA REPAIR"}` | `EMPTY_PAGE` |
+| 27 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"DNA repair","qualifiers":null}` | `MATCHING_PAGE` |
+| 28 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"DNA repair","qualifiers":{"qualifier":"P387","target":"GO:0003678","type":"PropertyQualifier"}}` | `EMPTY_PAGE` |
+| 29 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"DNA repair","qualifiers":{"qualifier":"P389","target":"GO:0006281","type":"PropertyQualifier"}}` | `EMPTY_PAGE` |
+| 30 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"DNA repair","qualifiers":{"qualifier":"P389","target":"TAS","type":"PropertyQualifier"}}` | `MATCHING_TAS_PAGE` |
+| 31 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"DNA repair","qualifiers":{"qualifier":"P389","target":"__EVS_UNKNOWN_VALUE__","type":"PropertyQualifier"}}` | `EMPTY_PAGE` |
+| 32 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"DNA repair"}` | `MATCHING_PAGE` |
+| 33 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"DNA repair*"}` | `EMPTY_PAGE` |
+| 34 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"DNA repairx"}` | `EMPTY_PAGE` |
+| 35 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"DNA"}` | `EMPTY_PAGE` |
+| 36 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"Gene or Genome"}` | `EMPTY_PAGE` |
+| 37 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"__EVS_UNKNOWN_VALUE__"}` | `EMPTY_PAGE` |
+| 38 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"repair"}` | `EMPTY_PAGE` |
+| 39 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":null,"qualifiers":{"qualifier":"P389","target":"TAS","type":"PropertyQualifier"}}` | `UNRESTRICTED_TAS_PAGE` |
+| 40 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":null,"qualifiers":{"qualifier":"P389","target":"__EVS_UNKNOWN_VALUE__","type":"PropertyQualifier"}}` | `EMPTY_PAGE` |
+| 41 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":null}` | `UNRESTRICTED_PAGE` |
+| 42 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","qualifiers":{"qualifier":"P389","target":"TAS","type":"PropertyQualifier"}}` | `UNRESTRICTED_TAS_PAGE` |
+| 43 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","qualifiers":{"qualifier":"P389","target":"__EVS_UNKNOWN_VALUE__","type":"PropertyQualifier"}}` | `EMPTY_PAGE` |
+| 44 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211"}` | `UNRESTRICTED_PAGE` |
+
+### Qualifier leaf isolation — 6 cases
+
+`SearchControllerHasPropertyBehaviorTests.testQualifierLeafInputsReturnReviewedExpectedPage`
+
+| Row | Terminology | Exact request body | Expected page |
+|---:|---|---|---|
+| 1 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"DNA repair","qualifiers":{"qualifier":"P389","target":" ","type":"PropertyQualifier"}}` | `EMPTY_PAGE` |
+| 2 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"DNA repair","qualifiers":{"qualifier":"P389","target":"","type":"PropertyQualifier"}}` | `EMPTY_PAGE` |
+| 3 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"DNA repair","qualifiers":{"qualifier":"P389","target":"tas","type":"PropertyQualifier"}}` | `EMPTY_PAGE` |
+| 4 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"DNA repair","qualifiers":{"qualifier":"P389","target":null,"type":"PropertyQualifier"}}` | `MATCHING_PAGE` |
+| 5 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"DNA repair","qualifiers":{"qualifier":"P389","type":"PropertyQualifier"}}` | `MATCHING_PAGE` |
+| 6 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"DNA repair","qualifiers":{"qualifier":"go-evi","target":"TAS","type":"PropertyQualifier"}}` | `MATCHING_TAS_PAGE` |
+
+### Qualifier operator isolation — 14 cases
+
+`SearchControllerHasPropertyBehaviorTests.testQualifierOperatorsReturnReviewedExpectedPage`
+
+| Row | Terminology | Exact request body | Expected page |
+|---:|---|---|---|
+| 1 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"DNA repair","qualifiers":{"condition":{"qualifier":"P389","target":"TAS","type":"PropertyQualifier"},"type":"NoQualifiers"}}` | `WITHOUT_TAS_PAGE` |
+| 2 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"DNA repair","qualifiers":{"condition":{"qualifier":"P389","target":"__EVS_UNKNOWN_VALUE__","type":"PropertyQualifier"},"type":"NoQualifiers"}}` | `MATCHING_PAGE` |
+| 3 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"DNA repair","qualifiers":{"conditions":[],"type":"AllQualifiers"}}` | `MATCHING_PAGE` |
+| 4 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"DNA repair","qualifiers":{"conditions":[],"type":"AnyQualifiers"}}` | `EMPTY_PAGE` |
+| 5 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"DNA repair","qualifiers":{"conditions":[{"qualifier":"P387","target":"GO:0006281","type":"PropertyQualifier"},{"condition":{"conditions":[{"qualifier":"P389","target":"TAS","type":"PropertyQualifier"},{"qualifier":"P387","target":"__EVS_UNKNOWN_VALUE__","type":"PropertyQualifier"}],"type":"AnyQualifiers"},"type":"NoQualifiers"}],"type":"AllQualifiers"}}` | `WITHOUT_TAS_PAGE` |
+| 6 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"DNA repair","qualifiers":{"conditions":[{"qualifier":"P387","target":"GO:0006281","type":"PropertyQualifier"},{"condition":{"conditions":[{"qualifier":"P389","target":"__EVS_UNKNOWN_VALUE__","type":"PropertyQualifier"},{"qualifier":"P387","target":"__EVS_UNKNOWN_VALUE__","type":"PropertyQualifier"}],"type":"AnyQualifiers"},"type":"NoQualifiers"}],"type":"AllQualifiers"}}` | `MATCHING_PAGE` |
+| 7 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"DNA repair","qualifiers":{"conditions":[{"qualifier":"P387","target":"GO:0006281","type":"PropertyQualifier"},{"qualifier":"P389","target":"TAS","type":"PropertyQualifier"}],"type":"AllQualifiers"}}` | `MATCHING_TAS_PAGE` |
+| 8 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"DNA repair","qualifiers":{"conditions":[{"qualifier":"P387","target":"GO:0006281","type":"PropertyQualifier"},{"qualifier":"P389","target":"TAS","type":"PropertyQualifier"}],"type":"AnyQualifiers"}}` | `MATCHING_PAGE` |
+| 9 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"DNA repair","qualifiers":{"conditions":[{"qualifier":"P387","target":"GO:0006281","type":"PropertyQualifier"},{"qualifier":"P389","target":"__EVS_UNKNOWN_VALUE__","type":"PropertyQualifier"}],"type":"AllQualifiers"}}` | `EMPTY_PAGE` |
+| 10 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"DNA repair","qualifiers":{"conditions":[{"qualifier":"P387","target":"GO:0006281","type":"PropertyQualifier"},{"qualifier":"P389","target":"__EVS_UNKNOWN_VALUE__","type":"PropertyQualifier"}],"type":"AnyQualifiers"}}` | `MATCHING_PAGE` |
+| 11 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"DNA repair","qualifiers":{"conditions":[{"qualifier":"P387","target":"__EVS_UNKNOWN_VALUE__","type":"PropertyQualifier"},{"qualifier":"P389","target":"TAS","type":"PropertyQualifier"}],"type":"AllQualifiers"}}` | `EMPTY_PAGE` |
+| 12 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"DNA repair","qualifiers":{"conditions":[{"qualifier":"P387","target":"__EVS_UNKNOWN_VALUE__","type":"PropertyQualifier"},{"qualifier":"P389","target":"TAS","type":"PropertyQualifier"}],"type":"AnyQualifiers"}}` | `MATCHING_TAS_PAGE` |
+| 13 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"DNA repair","qualifiers":{"conditions":[{"qualifier":"P387","target":"__EVS_UNKNOWN_VALUE__","type":"PropertyQualifier"},{"qualifier":"P389","target":"__EVS_UNKNOWN_VALUE__","type":"PropertyQualifier"}],"type":"AllQualifiers"}}` | `EMPTY_PAGE` |
+| 14 | `ncit_25.12e` | `{"type":"HasProperty","property":"P211","target":"DNA repair","qualifiers":{"conditions":[{"qualifier":"P387","target":"__EVS_UNKNOWN_VALUE__","type":"PropertyQualifier"},{"qualifier":"P389","target":"__EVS_UNKNOWN_VALUE__","type":"PropertyQualifier"}],"type":"AnyQualifiers"}}` | `EMPTY_PAGE` |
 
 ## Test and implementation sources
 
@@ -296,7 +327,7 @@ flowchart LR
   E --> F
   B1["String, present, nonblank and exact member"]
   B1C["P211 / GO_Annotation"]
-  B1T["SearchControllerHasPropertyBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ implicit endpoint acceptance; explicit result oracle<br/>HasPropertySelectorValidationUnitTest<br/>testKnownPropertyUsesPropertyMetadata · ✓ explicit unit"]
+  B1T["SearchControllerHasPropertyBehaviorTests<br/>testPropertyInputsReturnReviewedExpectedPage<br/>✓ implicit endpoint acceptance; explicit result oracle<br/>HasPropertySelectorValidationUnitTest<br/>testKnownPropertyUsesPropertyMetadata · ✓ explicit unit"]
   P --> B1
   B1 --> B1C
   B1C --> B1T
@@ -320,7 +351,7 @@ flowchart LR
   B4C --> B4T
   B5["Valid literal/optional target"]
   B5C["&quot;DNA repair&quot;, &quot;&quot;, &quot; &quot;, unmatched strings, omitted, null"]
-  B5T["SearchControllerHasPropertyBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ implicit endpoint acceptance; explicit result oracle"]
+  B5T["SearchControllerHasPropertyBehaviorTests<br/>testPropertyInputsReturnReviewedExpectedPage<br/>✓ implicit endpoint acceptance; explicit result oracle"]
   V --> B5
   B5 --> B5C
   B5C --> B5T
@@ -332,7 +363,7 @@ flowchart LR
   B6C --> B6T
   B7["Valid literal/optional target"]
   B7C["&quot;TAS&quot;, &quot;tas&quot;, &quot;&quot;, &quot; &quot;, unknown value, omitted, null"]
-  B7T["SearchControllerHasPropertyBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ implicit endpoint acceptance; explicit result oracle"]
+  B7T["SearchControllerHasPropertyBehaviorTests<br/>testPropertyInputsReturnReviewedExpectedPage<br/>testQualifierLeafInputsReturnReviewedExpectedPage<br/>✓ implicit endpoint acceptance; explicit result oracle"]
   T --> B7
   B7 --> B7C
   B7C --> B7T
@@ -344,7 +375,7 @@ flowchart LR
   B8C --> B8T
   B9["Omitted/null or supported tagged condition"]
   B9C["omitted, null, PropertyQualifier, AllQualifiers, AnyQualifiers, NoQualifiers"]
-  B9T["SearchControllerHasPropertyBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ implicit endpoint acceptance; explicit result oracle"]
+  B9T["SearchControllerHasPropertyBehaviorTests<br/>testPropertyInputsReturnReviewedExpectedPage<br/>testQualifierLeafInputsReturnReviewedExpectedPage<br/>testQualifierOperatorsReturnReviewedExpectedPage<br/>✓ implicit endpoint acceptance; explicit result oracle"]
   Q --> B9
   B9 --> B9C
   B9C --> B9T
@@ -356,7 +387,7 @@ flowchart LR
   B10C --> B10T
   B11["String, present, nonblank and exact member"]
   B11C["P389 / go-evi<br/>Nested go-id P387 also accepted"]
-  B11T["SearchControllerHasPropertyBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ implicit endpoint acceptance; explicit result oracle<br/>HasPropertySelectorValidationUnitTest<br/>testKnownQualifierUsesQualifierMetadata · ✓ explicit unit"]
+  B11T["SearchControllerHasPropertyBehaviorTests<br/>testPropertyInputsReturnReviewedExpectedPage<br/>testQualifierLeafInputsReturnReviewedExpectedPage<br/>✓ implicit endpoint acceptance; explicit result oracle<br/>HasPropertySelectorValidationUnitTest<br/>testKnownQualifierUsesQualifierMetadata · ✓ explicit unit"]
   S --> B11
   B11 --> B11C
   B11C --> B11T
@@ -380,7 +411,7 @@ flowchart LR
   B14C --> B14T
   B15["Non-null list with valid non-null children"]
   B15C["[], one leaf, two leaves, mixed nested conditions"]
-  B15T["SearchControllerHasPropertyBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ implicit endpoint acceptance; explicit result oracle"]
+  B15T["SearchControllerHasPropertyBehaviorTests<br/>testQualifierOperatorsReturnReviewedExpectedPage<br/>✓ implicit endpoint acceptance; explicit result oracle"]
   L --> B15
   B15 --> B15C
   B15C --> B15T
@@ -398,7 +429,7 @@ flowchart LR
   B17C --> B17T
   B18["Valid condition object"]
   B18C["Leaf or recursively composed condition"]
-  B18T["SearchControllerHasPropertyBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ implicit endpoint acceptance; explicit result oracle"]
+  B18T["SearchControllerHasPropertyBehaviorTests<br/>testQualifierOperatorsReturnReviewedExpectedPage<br/>✓ implicit endpoint acceptance; explicit result oracle"]
   N --> B18
   B18 --> B18C
   B18C --> B18T
@@ -422,7 +453,7 @@ flowchart LR
   B21C --> B21T
   B22["Only supported fields"]
   B22C["All 64 valid request shapes"]
-  B22T["SearchControllerHasPropertyBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ implicit endpoint acceptance; explicit result oracle"]
+  B22T["SearchControllerHasPropertyBehaviorTests<br/>testPropertyInputsReturnReviewedExpectedPage<br/>testQualifierLeafInputsReturnReviewedExpectedPage<br/>testQualifierOperatorsReturnReviewedExpectedPage<br/>✓ implicit endpoint acceptance; explicit result oracle"]
   F --> B22
   B22 --> B22C
   B22C --> B22T
@@ -452,63 +483,63 @@ flowchart LR
   E --> B
   I["Property / qualifier integration"]
   E --> I
-  J["Additional qualifier-leaf cases"]
+  J["Qualifier-leaf isolation · 6 cases<br/>Fixed P211 / DNA repair; property forms covered by integration"]
   E --> J
-  O["All/Any/No behavior"]
+  O["Qualifier-operator isolation · 14 cases<br/>Fixed P211 / DNA repair; property forms covered by integration"]
   E --> O
   X["Same-entry guarantees"]
   E --> X
   B1["Exact known literal value"]
   B1C["{ncit_25.12e} × {P211,GO_Annotation} × {DNA repair} × {omitted}<br/>2 cases; total 24"]
-  B1T["SearchControllerHasPropertyBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ explicit endpoint · exact total + ordered page + version"]
+  B1T["SearchControllerHasPropertyBehaviorTests<br/>testPropertyInputsReturnReviewedExpectedPage<br/>✓ explicit endpoint · exact total + ordered page + version"]
   B --> B1
   B1 --> B1C
   B1C --> B1T
   B2["Valid nonmatching values"]
   B2C["Both property forms × {DNA REPAIR,DNA,repair,DNA repairx,DNA repair*, padded,unknown,&quot;&quot;,&quot; &quot;}<br/>18 cases; total 0"]
-  B2T["SearchControllerHasPropertyBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ explicit endpoint · exact total + ordered page + version"]
+  B2T["SearchControllerHasPropertyBehaviorTests<br/>testPropertyInputsReturnReviewedExpectedPage<br/>✓ explicit endpoint · exact total + ordered page + version"]
   B --> B2
   B2 --> B2C
   B2C --> B2T
   B3["Optional target / qualifiers"]
   B3C["Both property forms × target {omitted,null}: 4 cases, total1320<br/>Explicit null qualifiers × matching value: 2 cases, total24"]
-  B3T["SearchControllerHasPropertyBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ explicit endpoint · exact total + ordered page + version"]
+  B3T["SearchControllerHasPropertyBehaviorTests<br/>testPropertyInputsReturnReviewedExpectedPage<br/>✓ explicit endpoint · exact total + ordered page + version"]
   B --> B3
   B3 --> B3C
   B3C --> B3T
   B4["Known qualifier, optional outer target"]
   B4C["Both property forms × target {DNA repair,omitted,null}<br/>TAS: 2 DNA cases total22; 4 unrestricted cases total1178<br/>Unknown qualifier value: 6 cases total0"]
-  B4T["SearchControllerHasPropertyBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ explicit endpoint · exact total + ordered page + version"]
+  B4T["SearchControllerHasPropertyBehaviorTests<br/>testPropertyInputsReturnReviewedExpectedPage<br/>✓ explicit endpoint · exact total + ordered page + version"]
   I --> B4
   B4 --> B4C
   B4C --> B4T
   B5["Known qualifier name and literal values"]
   B5C["go-evi/TAS: 1 case total22<br/>P389 × {tas,&quot;&quot;,&quot; &quot;}: 3 cases total0<br/>P389 target {omitted,null}: 2 cases total24"]
-  B5T["SearchControllerHasPropertyBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ explicit endpoint · exact total + ordered page + version"]
+  B5T["SearchControllerHasPropertyBehaviorTests<br/>testQualifierLeafInputsReturnReviewedExpectedPage<br/>✓ explicit endpoint · exact total + ordered page + version"]
   J --> B5
   B5 --> B5C
   B5C --> B5T
   B6["All/Any complete selected 2×2 leaf combinations"]
   B6C["A={go-id GO:0006281,unknown value}<br/>B={go-evi TAS,unknown value}<br/>{All,Any} × A × B =8 cases; totals0,22,24"]
-  B6T["SearchControllerHasPropertyBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ explicit endpoint · exact total + ordered page + version"]
+  B6T["SearchControllerHasPropertyBehaviorTests<br/>testQualifierOperatorsReturnReviewedExpectedPage<br/>✓ explicit endpoint · exact total + ordered page + version"]
   O --> B6
   B6 --> B6C
   B6C --> B6T
   B7["Negation and empty lists"]
   B7C["No × B: 2 cases, totals2/24<br/>All([]): total24; Any([]): total0<br/>4 cases"]
-  B7T["SearchControllerHasPropertyBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ explicit endpoint · exact total + ordered page + version"]
+  B7T["SearchControllerHasPropertyBehaviorTests<br/>testQualifierOperatorsReturnReviewedExpectedPage<br/>✓ explicit endpoint · exact total + ordered page + version"]
   O --> B7
   B7 --> B7C
   B7C --> B7T
   B8["Mixed recursion"]
   B8C["All([a1,No(Any([b,a0]))]) × b∈B<br/>2 cases; totals2/24<br/>C49534 and C50994 retain DNA repair without TAS despite TAS on other annotations"]
-  B8T["SearchControllerHasPropertyBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ explicit endpoint · exact total + ordered page + version"]
+  B8T["SearchControllerHasPropertyBehaviorTests<br/>testQualifierOperatorsReturnReviewedExpectedPage<br/>✓ explicit endpoint · exact total + ordered page + version"]
   O --> B8
   B8 --> B8C
   B8C --> B8T
   B9["Type, value and qualifiers stay on their own entries"]
   B9C["Both property forms × 3 adversarial queries =6 cases, all total0<br/>Gene or Genome is P106, not P211<br/>GO:0003678 qualifies DNA helicase, not DNA repair<br/>GO:0006281 is go-id, not go-evi<br/>Original-OWL witness C49409"]
-  B9T["SearchControllerHasPropertyBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ explicit endpoint · exact total + ordered page + version"]
+  B9T["SearchControllerHasPropertyBehaviorTests<br/>testPropertyInputsReturnReviewedExpectedPage<br/>✓ explicit endpoint · exact total + ordered page + version"]
   X --> B9
   B9 --> B9C
   B9C --> B9T

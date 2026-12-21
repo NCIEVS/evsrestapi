@@ -21,7 +21,7 @@ flowchart LR
   E --> F
   B1["String, present, nonblank and exact member"]
   B1C["P211 / GO_Annotation"]
-  B1T["SearchControllerHasPropertyBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ implicit endpoint acceptance; explicit result oracle<br/>HasPropertySelectorValidationUnitTest<br/>testKnownPropertyUsesPropertyMetadata · ✓ explicit unit"]
+  B1T["SearchControllerHasPropertyBehaviorTests<br/>testPropertyInputsReturnReviewedExpectedPage<br/>✓ implicit endpoint acceptance; explicit result oracle<br/>HasPropertySelectorValidationUnitTest<br/>testKnownPropertyUsesPropertyMetadata · ✓ explicit unit"]
   P --> B1
   B1 --> B1C
   B1C --> B1T
@@ -45,7 +45,7 @@ flowchart LR
   B4C --> B4T
   B5["Valid literal/optional target"]
   B5C["&quot;DNA repair&quot;, &quot;&quot;, &quot; &quot;, unmatched strings, omitted, null"]
-  B5T["SearchControllerHasPropertyBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ implicit endpoint acceptance; explicit result oracle"]
+  B5T["SearchControllerHasPropertyBehaviorTests<br/>testPropertyInputsReturnReviewedExpectedPage<br/>✓ implicit endpoint acceptance; explicit result oracle"]
   V --> B5
   B5 --> B5C
   B5C --> B5T
@@ -57,7 +57,7 @@ flowchart LR
   B6C --> B6T
   B7["Valid literal/optional target"]
   B7C["&quot;TAS&quot;, &quot;tas&quot;, &quot;&quot;, &quot; &quot;, unknown value, omitted, null"]
-  B7T["SearchControllerHasPropertyBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ implicit endpoint acceptance; explicit result oracle"]
+  B7T["SearchControllerHasPropertyBehaviorTests<br/>testPropertyInputsReturnReviewedExpectedPage<br/>testQualifierLeafInputsReturnReviewedExpectedPage<br/>✓ implicit endpoint acceptance; explicit result oracle"]
   T --> B7
   B7 --> B7C
   B7C --> B7T
@@ -69,7 +69,7 @@ flowchart LR
   B8C --> B8T
   B9["Omitted/null or supported tagged condition"]
   B9C["omitted, null, PropertyQualifier, AllQualifiers, AnyQualifiers, NoQualifiers"]
-  B9T["SearchControllerHasPropertyBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ implicit endpoint acceptance; explicit result oracle"]
+  B9T["SearchControllerHasPropertyBehaviorTests<br/>testPropertyInputsReturnReviewedExpectedPage<br/>testQualifierLeafInputsReturnReviewedExpectedPage<br/>testQualifierOperatorsReturnReviewedExpectedPage<br/>✓ implicit endpoint acceptance; explicit result oracle"]
   Q --> B9
   B9 --> B9C
   B9C --> B9T
@@ -81,7 +81,7 @@ flowchart LR
   B10C --> B10T
   B11["String, present, nonblank and exact member"]
   B11C["P389 / go-evi<br/>Nested go-id P387 also accepted"]
-  B11T["SearchControllerHasPropertyBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ implicit endpoint acceptance; explicit result oracle<br/>HasPropertySelectorValidationUnitTest<br/>testKnownQualifierUsesQualifierMetadata · ✓ explicit unit"]
+  B11T["SearchControllerHasPropertyBehaviorTests<br/>testPropertyInputsReturnReviewedExpectedPage<br/>testQualifierLeafInputsReturnReviewedExpectedPage<br/>✓ implicit endpoint acceptance; explicit result oracle<br/>HasPropertySelectorValidationUnitTest<br/>testKnownQualifierUsesQualifierMetadata · ✓ explicit unit"]
   S --> B11
   B11 --> B11C
   B11C --> B11T
@@ -105,7 +105,7 @@ flowchart LR
   B14C --> B14T
   B15["Non-null list with valid non-null children"]
   B15C["[], one leaf, two leaves, mixed nested conditions"]
-  B15T["SearchControllerHasPropertyBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ implicit endpoint acceptance; explicit result oracle"]
+  B15T["SearchControllerHasPropertyBehaviorTests<br/>testQualifierOperatorsReturnReviewedExpectedPage<br/>✓ implicit endpoint acceptance; explicit result oracle"]
   L --> B15
   B15 --> B15C
   B15C --> B15T
@@ -123,7 +123,7 @@ flowchart LR
   B17C --> B17T
   B18["Valid condition object"]
   B18C["Leaf or recursively composed condition"]
-  B18T["SearchControllerHasPropertyBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ implicit endpoint acceptance; explicit result oracle"]
+  B18T["SearchControllerHasPropertyBehaviorTests<br/>testQualifierOperatorsReturnReviewedExpectedPage<br/>✓ implicit endpoint acceptance; explicit result oracle"]
   N --> B18
   B18 --> B18C
   B18C --> B18T
@@ -147,7 +147,7 @@ flowchart LR
   B21C --> B21T
   B22["Only supported fields"]
   B22C["All 64 valid request shapes"]
-  B22T["SearchControllerHasPropertyBehaviorTests<br/>testValidInputsReturnReviewedExpectedPage<br/>✓ implicit endpoint acceptance; explicit result oracle"]
+  B22T["SearchControllerHasPropertyBehaviorTests<br/>testPropertyInputsReturnReviewedExpectedPage<br/>testQualifierLeafInputsReturnReviewedExpectedPage<br/>testQualifierOperatorsReturnReviewedExpectedPage<br/>✓ implicit endpoint acceptance; explicit result oracle"]
   F --> B22
   B22 --> B22C
   B22C --> B22T
