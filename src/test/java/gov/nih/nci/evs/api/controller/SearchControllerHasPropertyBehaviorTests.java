@@ -11,7 +11,10 @@ import static gov.nih.nci.evs.api.testhelpers.PropertyQueryInputs.getOmittedFiel
 import static gov.nih.nci.evs.api.testhelpers.PropertyQueryInputs.getPropertyQuery;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import gov.nih.nci.evs.api.testhelpers.PropertyQueryInputs;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -57,6 +60,22 @@ class SearchControllerHasPropertyBehaviorTests extends AbstractSearchControllerQ
       new ExpectedPage(0, 10, 2, List.of("C49534", "C50994"));
   private static final ExpectedPage EMPTY_PAGE = new ExpectedPage(0, 10, 0, List.of());
 
+  // These literal source-reviewed pages remain independent of the operator implementation.
+  private static final Map<List<String>, ExpectedPage> REVIEWED_OPERATOR_PAGES =
+      Map.of(
+          List.of("AllQualifiers", "GO:0006281", "TAS"), MATCHING_TAS_PAGE,
+          List.of("AllQualifiers", "GO:0006281", "__EVS_UNKNOWN_VALUE__"), EMPTY_PAGE,
+          List.of("AllQualifiers", "__EVS_UNKNOWN_VALUE__", "TAS"), EMPTY_PAGE,
+          List.of("AllQualifiers", "__EVS_UNKNOWN_VALUE__", "__EVS_UNKNOWN_VALUE__"), EMPTY_PAGE,
+          List.of("AnyQualifiers", "GO:0006281", "TAS"), MATCHING_PAGE,
+          List.of("AnyQualifiers", "GO:0006281", "__EVS_UNKNOWN_VALUE__"), MATCHING_PAGE,
+          List.of("AnyQualifiers", "__EVS_UNKNOWN_VALUE__", "TAS"), MATCHING_TAS_PAGE,
+          List.of("AnyQualifiers", "__EVS_UNKNOWN_VALUE__", "__EVS_UNKNOWN_VALUE__"), EMPTY_PAGE);
+  private static final Map<String, ExpectedPage> REVIEWED_NEGATION_PAGES =
+      Map.of("TAS", WITHOUT_TAS_PAGE, "__EVS_UNKNOWN_VALUE__", MATCHING_PAGE);
+  private static final Map<String, ExpectedPage> REVIEWED_EMPTY_CONDITION_PAGES =
+      Map.of("AllQualifiers", MATCHING_PAGE, "AnyQualifiers", EMPTY_PAGE);
+
   private static Stream<Arguments> getBasicInputs() {
     return union(
         cross(
@@ -100,20 +119,26 @@ class SearchControllerHasPropertyBehaviorTests extends AbstractSearchControllerQ
             List.of(NCIT),
             List.of("P211", "GO_Annotation"),
             List.of(getFields("target", "DNA repair")),
-            List.of(getFields("qualifiers", getLeaf("P389", "TAS"))),
+            cross(List.of("P389"), List.of(getFields("target", "TAS")))
+                .map(SearchControllerHasPropertyBehaviorTests::getLeafFields)
+                .toList(),
             List.of(MATCHING_TAS_PAGE)),
         cross(
             List.of(NCIT),
             List.of("P211", "GO_Annotation"),
             List.of(getOmittedFields(), getFields("target", null)),
-            List.of(getFields("qualifiers", getLeaf("P389", "TAS"))),
+            cross(List.of("P389"), List.of(getFields("target", "TAS")))
+                .map(SearchControllerHasPropertyBehaviorTests::getLeafFields)
+                .toList(),
             List.of(UNRESTRICTED_TAS_PAGE)),
         cross(
             List.of(NCIT),
             List.of("P211", "GO_Annotation"),
             List.of(
                 getFields("target", "DNA repair"), getOmittedFields(), getFields("target", null)),
-            List.of(getFields("qualifiers", getLeaf("P389", "__EVS_UNKNOWN_VALUE__"))),
+            cross(List.of("P389"), List.of(getFields("target", "__EVS_UNKNOWN_VALUE__")))
+                .map(SearchControllerHasPropertyBehaviorTests::getLeafFields)
+                .toList(),
             List.of(EMPTY_PAGE)));
   }
 
@@ -123,156 +148,80 @@ class SearchControllerHasPropertyBehaviorTests extends AbstractSearchControllerQ
             List.of(NCIT),
             List.of("P211"),
             List.of(getFields("target", "DNA repair")),
-            List.of(getFields("qualifiers", getLeaf("go-evi", "TAS"))),
+            cross(List.of("go-evi"), List.of(getFields("target", "TAS")))
+                .map(SearchControllerHasPropertyBehaviorTests::getLeafFields)
+                .toList(),
             List.of(MATCHING_TAS_PAGE)),
         cross(
             List.of(NCIT),
             List.of("P211"),
             List.of(getFields("target", "DNA repair")),
-            List.of(
-                getFields("qualifiers", getLeaf("P389", "tas")),
-                getFields("qualifiers", getLeaf("P389", "")),
-                getFields("qualifiers", getLeaf("P389", " "))),
+            cross(
+                    List.of("P389"),
+                    List.of(
+                        getFields("target", "tas"),
+                        getFields("target", ""),
+                        getFields("target", " ")))
+                .map(SearchControllerHasPropertyBehaviorTests::getLeafFields)
+                .toList(),
             List.of(EMPTY_PAGE)),
         cross(
             List.of(NCIT),
             List.of("P211"),
             List.of(getFields("target", "DNA repair")),
-            List.of(
-                getFields(
-                    "qualifiers", getLeaf(getFields("qualifier", "P389"), getOmittedFields())),
-                getFields(
-                    "qualifiers",
-                    getLeaf(getFields("qualifier", "P389"), getFields("target", null)))),
+            cross(List.of("P389"), List.of(getOmittedFields(), getFields("target", null)))
+                .map(SearchControllerHasPropertyBehaviorTests::getLeafFields)
+                .toList(),
             List.of(MATCHING_PAGE)));
   }
 
   private static Stream<Arguments> getOperatorInputs() {
     return union(
+        // Keep the complete 2 × 2 × 2 product visible instead of spelling out eight trees.
         cross(
-            List.of(NCIT),
-            List.of("P211"),
-            List.of(getFields("target", "DNA repair")),
-            List.of(
-                getFields(
-                    "qualifiers",
-                    getAll(
-                        getFields(
-                            "conditions",
-                            List.of(getLeaf("P387", "GO:0006281"), getLeaf("P389", "TAS"))))),
-                getFields(
-                    "qualifiers",
-                    getAny(
-                        getFields(
-                            "conditions",
-                            List.of(
-                                getLeaf("P387", "__EVS_UNKNOWN_VALUE__"),
-                                getLeaf("P389", "TAS")))))),
-            List.of(MATCHING_TAS_PAGE)),
+                List.of(NCIT),
+                List.of("P211"),
+                List.of(getFields("target", "DNA repair")),
+                List.<Function<ObjectNode, ObjectNode>>of(
+                    PropertyQueryInputs::getAll, PropertyQueryInputs::getAny),
+                List.of("P387"),
+                List.of("GO:0006281", "__EVS_UNKNOWN_VALUE__"),
+                List.of("P389"),
+                List.of("TAS", "__EVS_UNKNOWN_VALUE__"))
+            .map(SearchControllerHasPropertyBehaviorTests::getOperatorInput),
         cross(
-            List.of(NCIT),
-            List.of("P211"),
-            List.of(getFields("target", "DNA repair")),
-            List.of(
-                getFields(
-                    "qualifiers",
-                    getAll(
-                        getFields(
-                            "conditions",
-                            List.of(
-                                getLeaf("P387", "GO:0006281"),
-                                getLeaf("P389", "__EVS_UNKNOWN_VALUE__"))))),
-                getFields(
-                    "qualifiers",
-                    getAll(
-                        getFields(
-                            "conditions",
-                            List.of(
-                                getLeaf("P387", "__EVS_UNKNOWN_VALUE__"),
-                                getLeaf("P389", "TAS"))))),
-                getFields(
-                    "qualifiers",
-                    getAll(
-                        getFields(
-                            "conditions",
-                            List.of(
-                                getLeaf("P387", "__EVS_UNKNOWN_VALUE__"),
-                                getLeaf("P389", "__EVS_UNKNOWN_VALUE__"))))),
-                getFields(
-                    "qualifiers",
-                    getAny(
-                        getFields(
-                            "conditions",
-                            List.of(
-                                getLeaf("P387", "__EVS_UNKNOWN_VALUE__"),
-                                getLeaf("P389", "__EVS_UNKNOWN_VALUE__"))))),
-                getFields("qualifiers", getAny(getFields("conditions", List.of())))),
-            List.of(EMPTY_PAGE)),
+                List.of(NCIT),
+                List.of("P211"),
+                List.of(getFields("target", "DNA repair")),
+                List.of("P389"),
+                List.of("TAS", "__EVS_UNKNOWN_VALUE__"))
+            .map(SearchControllerHasPropertyBehaviorTests::getNegationInput),
         cross(
-            List.of(NCIT),
-            List.of("P211"),
-            List.of(getFields("target", "DNA repair")),
-            List.of(
-                getFields(
-                    "qualifiers",
-                    getAny(
-                        getFields(
-                            "conditions",
-                            List.of(getLeaf("P387", "GO:0006281"), getLeaf("P389", "TAS"))))),
-                getFields(
-                    "qualifiers",
-                    getAny(
-                        getFields(
-                            "conditions",
-                            List.of(
-                                getLeaf("P387", "GO:0006281"),
-                                getLeaf("P389", "__EVS_UNKNOWN_VALUE__"))))),
-                getFields(
-                    "qualifiers",
-                    getNone(getFields("condition", getLeaf("P389", "__EVS_UNKNOWN_VALUE__")))),
-                getFields("qualifiers", getAll(getFields("conditions", List.of()))),
-                getFields(
-                    "qualifiers",
-                    getAll(
-                        getFields(
-                            "conditions",
-                            List.of(
-                                getLeaf("P387", "GO:0006281"),
-                                getNone(
-                                    getFields(
-                                        "condition",
-                                        getAny(
-                                            getFields(
-                                                "conditions",
-                                                List.of(
-                                                    getLeaf("P389", "__EVS_UNKNOWN_VALUE__"),
-                                                    getLeaf(
-                                                        "P387", "__EVS_UNKNOWN_VALUE__"))))))))))),
-            List.of(MATCHING_PAGE)),
+                List.of(NCIT),
+                List.of("P211"),
+                List.of(getFields("target", "DNA repair")),
+                List.<Function<ObjectNode, ObjectNode>>of(
+                    PropertyQueryInputs::getAll, PropertyQueryInputs::getAny),
+                List.of(getFields("conditions", List.of())))
+            .map(SearchControllerHasPropertyBehaviorTests::getEmptyConditionInput),
         cross(
-            List.of(NCIT),
-            List.of("P211"),
-            List.of(getFields("target", "DNA repair")),
-            List.of(
-                getFields("qualifiers", getNone(getFields("condition", getLeaf("P389", "TAS")))),
-                getFields(
-                    "qualifiers",
-                    getAll(
-                        getFields(
-                            "conditions",
-                            List.of(
-                                getLeaf("P387", "GO:0006281"),
-                                getNone(
-                                    getFields(
-                                        "condition",
-                                        getAny(
-                                            getFields(
-                                                "conditions",
-                                                List.of(
-                                                    getLeaf("P389", "TAS"),
-                                                    getLeaf(
-                                                        "P387", "__EVS_UNKNOWN_VALUE__"))))))))))),
-            List.of(WITHOUT_TAS_PAGE)));
+                List.of(NCIT),
+                List.of("P211"),
+                List.of(getFields("target", "DNA repair")),
+                cross(List.of("P387"), List.of(getFields("target", "GO:0006281")))
+                    .map(SearchControllerHasPropertyBehaviorTests::getLeafCondition)
+                    .toList(),
+                cross(
+                        List.of("P389"),
+                        List.of(
+                            getFields("target", "TAS"),
+                            getFields("target", "__EVS_UNKNOWN_VALUE__")))
+                    .map(SearchControllerHasPropertyBehaviorTests::getLeafCondition)
+                    .toList(),
+                cross(List.of("P387"), List.of(getFields("target", "__EVS_UNKNOWN_VALUE__")))
+                    .map(SearchControllerHasPropertyBehaviorTests::getLeafCondition)
+                    .toList())
+            .map(SearchControllerHasPropertyBehaviorTests::getNestedConditionInput));
   }
 
   private static Stream<Arguments> getSameEntryInputs() {
@@ -287,10 +236,82 @@ class SearchControllerHasPropertyBehaviorTests extends AbstractSearchControllerQ
             List.of(NCIT),
             List.of("P211", "GO_Annotation"),
             List.of(getFields("target", "DNA repair")),
-            List.of(
-                getFields("qualifiers", getLeaf("P387", "GO:0003678")),
-                getFields("qualifiers", getLeaf("P389", "GO:0006281"))),
+            union(
+                    cross(List.of("P387"), List.of(getFields("target", "GO:0003678"))),
+                    cross(List.of("P389"), List.of(getFields("target", "GO:0006281"))))
+                .map(SearchControllerHasPropertyBehaviorTests::getLeafFields)
+                .toList(),
             List.of(EMPTY_PAGE)));
+  }
+
+  private static ObjectNode getLeafCondition(final Arguments arguments) {
+    final Object[] values = arguments.get();
+    return getLeaf(getFields("qualifier", values[0]), (ObjectNode) values[1]);
+  }
+
+  private static ObjectNode getLeafFields(final Arguments arguments) {
+    return getFields("qualifiers", getLeafCondition(arguments));
+  }
+
+  private static Arguments getOperatorInput(final Arguments arguments) {
+    final Object[] values = arguments.get();
+    final ObjectNode condition =
+        getCondition(
+            values[3],
+            getFields(
+                "conditions",
+                List.of(
+                    getLeaf((String) values[4], values[5]),
+                    getLeaf((String) values[6], values[7]))));
+    final ExpectedPage page =
+        REVIEWED_OPERATOR_PAGES.get(
+            List.of(condition.path("type").asText(), (String) values[5], (String) values[7]));
+
+    return getBehaviorInput(values, condition, page);
+  }
+
+  private static Arguments getNegationInput(final Arguments arguments) {
+    final Object[] values = arguments.get();
+    final ObjectNode condition =
+        getNone(getFields("condition", getLeaf((String) values[3], values[4])));
+
+    return getBehaviorInput(values, condition, REVIEWED_NEGATION_PAGES.get((String) values[4]));
+  }
+
+  private static Arguments getEmptyConditionInput(final Arguments arguments) {
+    final Object[] values = arguments.get();
+    final ObjectNode condition = getCondition(values[3], (ObjectNode) values[4]);
+
+    return getBehaviorInput(
+        values, condition, REVIEWED_EMPTY_CONDITION_PAGES.get(condition.path("type").asText()));
+  }
+
+  private static Arguments getNestedConditionInput(final Arguments arguments) {
+    final Object[] values = arguments.get();
+    final ObjectNode evidence = (ObjectNode) values[4];
+    final ObjectNode condition =
+        getAll(
+            getFields(
+                "conditions",
+                List.of(
+                    values[3],
+                    getNone(
+                        getFields(
+                            "condition",
+                            getAny(getFields("conditions", List.of(evidence, values[5]))))))));
+
+    return getBehaviorInput(
+        values, condition, REVIEWED_NEGATION_PAGES.get(evidence.path("target").asText()));
+  }
+
+  @SuppressWarnings("unchecked")
+  private static ObjectNode getCondition(final Object factory, final ObjectNode fields) {
+    return ((Function<ObjectNode, ObjectNode>) factory).apply(fields);
+  }
+
+  private static Arguments getBehaviorInput(
+      final Object[] values, final ObjectNode condition, final ExpectedPage page) {
+    return Arguments.of(values[0], values[1], values[2], getFields("qualifiers", condition), page);
   }
 
   private static Stream<Arguments> getReviewedInputs() {

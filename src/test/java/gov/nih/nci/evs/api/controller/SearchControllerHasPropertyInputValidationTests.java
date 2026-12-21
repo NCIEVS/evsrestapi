@@ -2,11 +2,8 @@ package gov.nih.nci.evs.api.controller;
 
 import static gov.nih.nci.evs.api.testhelpers.ParameterizedCases.cross;
 import static gov.nih.nci.evs.api.testhelpers.ParameterizedCases.union;
-import static gov.nih.nci.evs.api.testhelpers.PropertyQueryInputs.getAll;
-import static gov.nih.nci.evs.api.testhelpers.PropertyQueryInputs.getAny;
 import static gov.nih.nci.evs.api.testhelpers.PropertyQueryInputs.getFields;
 import static gov.nih.nci.evs.api.testhelpers.PropertyQueryInputs.getLeaf;
-import static gov.nih.nci.evs.api.testhelpers.PropertyQueryInputs.getNone;
 import static gov.nih.nci.evs.api.testhelpers.PropertyQueryInputs.getOmittedFields;
 import static gov.nih.nci.evs.api.testhelpers.PropertyQueryInputs.getPropertyQuery;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -14,9 +11,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import gov.nih.nci.evs.api.testhelpers.PropertyQueryInputs;
 import gov.nih.nci.evs.api.util.ThreadLocalMapper;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -52,125 +51,92 @@ class SearchControllerHasPropertyInputValidationTests
             List.of("property"),
             List.of("must not be blank")),
         cross(
-            List.of(NCIT),
-            List.of(
-                getPropertyQuery(
-                    getFields("property", "P211"),
-                    getFields("target", "DNA repair"),
-                    getFields(
-                        "qualifiers", getLeaf(getOmittedFields(), getFields("target", "TAS")))),
-                getPropertyQuery(
-                    getFields("property", "P211"),
-                    getFields("target", "DNA repair"),
-                    getFields(
-                        "qualifiers",
-                        getLeaf(getFields("qualifier", null), getFields("target", "TAS")))),
-                getPropertyQuery(
-                    getFields("property", "P211"),
-                    getFields("target", "DNA repair"),
-                    getFields("qualifiers", getLeaf("", "TAS"))),
-                getPropertyQuery(
-                    getFields("property", "P211"),
-                    getFields("target", "DNA repair"),
-                    getFields("qualifiers", getLeaf(" ", "TAS")))),
-            List.of("qualifier"),
-            List.of("must not be blank")),
+                List.of(NCIT),
+                List.of("P211"),
+                List.of(getFields("target", "DNA repair")),
+                cross(
+                        List.of(
+                            getOmittedFields(),
+                            getFields("qualifier", null),
+                            getFields("qualifier", ""),
+                            getFields("qualifier", " ")),
+                        List.of(getFields("target", "TAS")))
+                    .map(SearchControllerHasPropertyInputValidationTests::getLeafCondition)
+                    .toList(),
+                List.of("qualifier"),
+                List.of("must not be blank"))
+            .map(SearchControllerHasPropertyInputValidationTests::getQualifierQueryInput),
         cross(
-            List.of(NCIT),
-            List.of(
-                getPropertyQuery(
-                    getFields("property", "P211"),
-                    getFields("target", "DNA repair"),
-                    getFields("qualifiers", getAll(getOmittedFields()))),
-                getPropertyQuery(
-                    getFields("property", "P211"),
-                    getFields("target", "DNA repair"),
-                    getFields("qualifiers", getAll(getFields("conditions", null)))),
-                getPropertyQuery(
-                    getFields("property", "P211"),
-                    getFields("target", "DNA repair"),
-                    getFields("qualifiers", getAny(getOmittedFields()))),
-                getPropertyQuery(
-                    getFields("property", "P211"),
-                    getFields("target", "DNA repair"),
-                    getFields("qualifiers", getAny(getFields("conditions", null))))),
-            List.of("conditions"),
-            List.of("must not be null")),
+                List.of(NCIT),
+                List.of("P211"),
+                List.of(getFields("target", "DNA repair")),
+                cross(
+                        List.<Function<ObjectNode, ObjectNode>>of(
+                            PropertyQueryInputs::getAll, PropertyQueryInputs::getAny),
+                        List.of(getOmittedFields(), getFields("conditions", null)))
+                    .map(SearchControllerHasPropertyInputValidationTests::getCondition)
+                    .toList(),
+                List.of("conditions"),
+                List.of("must not be null"))
+            .map(SearchControllerHasPropertyInputValidationTests::getQualifierQueryInput),
         cross(
-            List.of(NCIT),
-            List.of(
-                getPropertyQuery(
-                    getFields("property", "P211"),
-                    getFields("target", "DNA repair"),
-                    getFields(
-                        "qualifiers",
-                        getAll(
+                List.of(NCIT),
+                List.of("P211"),
+                List.of(getFields("target", "DNA repair")),
+                cross(
+                        List.<Function<ObjectNode, ObjectNode>>of(
+                            PropertyQueryInputs::getAll, PropertyQueryInputs::getAny),
+                        List.of(
                             getFields(
-                                "conditions",
-                                ThreadLocalMapper.get().createArrayNode().addNull())))),
-                getPropertyQuery(
-                    getFields("property", "P211"),
-                    getFields("target", "DNA repair"),
-                    getFields(
-                        "qualifiers",
-                        getAny(
-                            getFields(
-                                "conditions",
-                                ThreadLocalMapper.get().createArrayNode().addNull()))))),
-            List.of("conditions"),
-            List.of("must not be null")),
+                                "conditions", ThreadLocalMapper.get().createArrayNode().addNull())))
+                    .map(SearchControllerHasPropertyInputValidationTests::getCondition)
+                    .toList(),
+                List.of("conditions"),
+                List.of("must not be null"))
+            .map(SearchControllerHasPropertyInputValidationTests::getQualifierQueryInput),
         cross(
-            List.of(NCIT),
-            List.of(
-                getPropertyQuery(
-                    getFields("property", "P211"),
-                    getFields("target", "DNA repair"),
-                    getFields("qualifiers", getNone(getOmittedFields()))),
-                getPropertyQuery(
-                    getFields("property", "P211"),
-                    getFields("target", "DNA repair"),
-                    getFields("qualifiers", getNone(getFields("condition", null))))),
-            List.of("condition"),
-            List.of("must not be null")),
+                List.of(NCIT),
+                List.of("P211"),
+                List.of(getFields("target", "DNA repair")),
+                cross(
+                        List.<Function<ObjectNode, ObjectNode>>of(PropertyQueryInputs::getNone),
+                        List.of(getOmittedFields(), getFields("condition", null)))
+                    .map(SearchControllerHasPropertyInputValidationTests::getCondition)
+                    .toList(),
+                List.of("condition"),
+                List.of("must not be null"))
+            .map(SearchControllerHasPropertyInputValidationTests::getQualifierQueryInput),
         cross(
-            List.of(NCIT),
-            List.of(
-                getPropertyQuery(
-                    getFields("property", "P211"),
-                    getFields("target", "DNA repair"),
-                    getFields(
-                        "qualifiers",
-                        getAll(
-                            getFields(
-                                "conditions",
-                                List.of(
-                                    getLeaf(
-                                        getFields("qualifier", null),
-                                        getFields("target", "TAS"))))))),
-                getPropertyQuery(
-                    getFields("property", "P211"),
-                    getFields("target", "DNA repair"),
-                    getFields(
-                        "qualifiers",
-                        getAny(
-                            getFields(
-                                "conditions",
-                                List.of(
-                                    getLeaf(
-                                        getFields("qualifier", null),
-                                        getFields("target", "TAS"))))))),
-                getPropertyQuery(
-                    getFields("property", "P211"),
-                    getFields("target", "DNA repair"),
-                    getFields(
-                        "qualifiers",
-                        getNone(
-                            getFields(
-                                "condition",
-                                getLeaf(
-                                    getFields("qualifier", null), getFields("target", "TAS"))))))),
-            List.of("qualifier"),
-            List.of("must not be blank")));
+                List.of(NCIT),
+                List.of("P211"),
+                List.of(getFields("target", "DNA repair")),
+                union(
+                        cross(
+                            List.<Function<ObjectNode, ObjectNode>>of(
+                                PropertyQueryInputs::getAll, PropertyQueryInputs::getAny),
+                            cross(
+                                    List.of(getFields("qualifier", null)),
+                                    List.of(getFields("target", "TAS")))
+                                .map(
+                                    SearchControllerHasPropertyInputValidationTests
+                                        ::getLeafCondition)
+                                .map(leaf -> getFields("conditions", List.of(leaf)))
+                                .toList()),
+                        cross(
+                            List.<Function<ObjectNode, ObjectNode>>of(PropertyQueryInputs::getNone),
+                            cross(
+                                    List.of(getFields("qualifier", null)),
+                                    List.of(getFields("target", "TAS")))
+                                .map(
+                                    SearchControllerHasPropertyInputValidationTests
+                                        ::getLeafCondition)
+                                .map(leaf -> getFields("condition", leaf))
+                                .toList()))
+                    .map(SearchControllerHasPropertyInputValidationTests::getCondition)
+                    .toList(),
+                List.of("qualifier"),
+                List.of("must not be blank"))
+            .map(SearchControllerHasPropertyInputValidationTests::getQualifierQueryInput));
   }
 
   @ParameterizedTest(name = "{index}: terminology={0}; field={2}; query={1}")
@@ -252,37 +218,44 @@ class SearchControllerHasPropertyInputValidationTests
 
   private static Stream<Arguments> getNestedUnknownSelectors() {
     return cross(
-        List.of(NCIT),
-        List.of(
-            getPropertyQuery(
-                getFields("property", "P211"),
-                getFields("target", "DNA repair"),
-                getFields(
-                    "qualifiers",
-                    getAll(
-                        getFields(
-                            "conditions",
-                            List.of(
-                                getLeaf("P389", "TAS"),
-                                getLeaf("__EVS_UNKNOWN_QUALIFIER__", "TAS")))))),
-            getPropertyQuery(
-                getFields("property", "P211"),
-                getFields("target", "DNA repair"),
-                getFields(
-                    "qualifiers",
-                    getAny(
-                        getFields(
-                            "conditions",
-                            List.of(
-                                getLeaf("P389", "TAS"),
-                                getLeaf("__EVS_UNKNOWN_QUALIFIER__", "TAS")))))),
-            getPropertyQuery(
-                getFields("property", "P211"),
-                getFields("target", "DNA repair"),
-                getFields(
-                    "qualifiers",
-                    getNone(
-                        getFields("condition", getLeaf("__EVS_UNKNOWN_QUALIFIER__", "TAS")))))));
+            List.of(NCIT),
+            List.of("P211"),
+            List.of(getFields("target", "DNA repair")),
+            union(
+                    cross(
+                        List.<Function<ObjectNode, ObjectNode>>of(
+                            PropertyQueryInputs::getAll, PropertyQueryInputs::getAny),
+                        cross(
+                                cross(
+                                        List.of(getFields("qualifier", "P389")),
+                                        List.of(getFields("target", "TAS")))
+                                    .map(
+                                        SearchControllerHasPropertyInputValidationTests
+                                            ::getLeafCondition)
+                                    .toList(),
+                                cross(
+                                        List.of(
+                                            getFields("qualifier", "__EVS_UNKNOWN_QUALIFIER__")),
+                                        List.of(getFields("target", "TAS")))
+                                    .map(
+                                        SearchControllerHasPropertyInputValidationTests
+                                            ::getLeafCondition)
+                                    .toList())
+                            .map(
+                                pair ->
+                                    getFields("conditions", List.of(pair.get()[0], pair.get()[1])))
+                            .toList()),
+                    cross(
+                        List.<Function<ObjectNode, ObjectNode>>of(PropertyQueryInputs::getNone),
+                        cross(
+                                List.of(getFields("qualifier", "__EVS_UNKNOWN_QUALIFIER__")),
+                                List.of(getFields("target", "TAS")))
+                            .map(SearchControllerHasPropertyInputValidationTests::getLeafCondition)
+                            .map(leaf -> getFields("condition", leaf))
+                            .toList()))
+                .map(SearchControllerHasPropertyInputValidationTests::getCondition)
+                .toList())
+        .map(SearchControllerHasPropertyInputValidationTests::getQualifierQueryInput);
   }
 
   @ParameterizedTest(name = "{index}: terminology={0}; query={1}")
@@ -335,85 +308,70 @@ class SearchControllerHasPropertyInputValidationTests
                     .put("source", "NCI")),
             List.of("source")),
         cross(
-            List.of(NCIT),
-            List.of(
-                getPropertyQuery(
-                    getFields("property", "P211"),
-                    getFields("target", "DNA repair"),
-                    getFields("qualifiers", List.of())),
-                getPropertyQuery(
-                    getFields("property", "P211"),
-                    getFields("target", "DNA repair"),
-                    getFields("qualifiers", "not-an-object")),
-                getPropertyQuery(
-                    getFields("property", "P211"),
-                    getFields("target", "DNA repair"),
-                    getFields("qualifiers", getOmittedFields())),
-                getPropertyQuery(
-                    getFields("property", "P211"),
-                    getFields("target", "DNA repair"),
-                    getFields("qualifiers", getFields("type", null))),
-                getPropertyQuery(
-                    getFields("property", "P211"),
-                    getFields("target", "DNA repair"),
-                    getFields("qualifiers", getFields("type", "propertyqualifier")))),
-            List.of("qualifiers")),
+                List.of(NCIT),
+                List.of("P211"),
+                List.of(getFields("target", "DNA repair")),
+                List.<Object>of(
+                    List.of(),
+                    "not-an-object",
+                    getOmittedFields(),
+                    getFields("type", null),
+                    getFields("type", "propertyqualifier")),
+                List.of("qualifiers"))
+            .map(SearchControllerHasPropertyInputValidationTests::getQualifierQueryInput),
         cross(
-            List.of(NCIT),
-            List.of(
-                getPropertyQuery(
-                    getFields("property", "P211"),
-                    getFields("target", "DNA repair"),
-                    getFields("qualifiers", getLeaf("P389", "TAS").put("source", "NCI")))),
-            List.of("source")),
+                List.of(NCIT),
+                List.of("P211"),
+                List.of(getFields("target", "DNA repair")),
+                List.of(getLeaf("P389", "TAS").put("source", "NCI")),
+                List.of("source"))
+            .map(SearchControllerHasPropertyInputValidationTests::getQualifierQueryInput),
         cross(
-            List.of(NCIT),
-            List.of(
-                getPropertyQuery(
-                    getFields("property", "P211"),
-                    getFields("target", "DNA repair"),
-                    getFields(
-                        "qualifiers",
-                        getLeaf(getFields("qualifier", Map.of()), getFields("target", "TAS")))),
-                getPropertyQuery(
-                    getFields("property", "P211"),
-                    getFields("target", "DNA repair"),
-                    getFields(
-                        "qualifiers",
-                        getLeaf(getFields("qualifier", List.of()), getFields("target", "TAS"))))),
-            List.of("qualifier")),
+                List.of(NCIT),
+                List.of("P211"),
+                List.of(getFields("target", "DNA repair")),
+                cross(
+                        List.of(
+                            getFields("qualifier", Map.of()), getFields("qualifier", List.of())),
+                        List.of(getFields("target", "TAS")))
+                    .map(SearchControllerHasPropertyInputValidationTests::getLeafCondition)
+                    .toList(),
+                List.of("qualifier"))
+            .map(SearchControllerHasPropertyInputValidationTests::getQualifierQueryInput),
         cross(
-            List.of(NCIT),
-            List.of(
-                getPropertyQuery(
-                    getFields("property", "P211"),
-                    getFields("target", "DNA repair"),
-                    getFields("qualifiers", getLeaf("P389", Map.of()))),
-                getPropertyQuery(
-                    getFields("property", "P211"),
-                    getFields("target", "DNA repair"),
-                    getFields("qualifiers", getLeaf("P389", List.of())))),
-            List.of("target")),
+                List.of(NCIT),
+                List.of("P211"),
+                List.of(getFields("target", "DNA repair")),
+                cross(
+                        List.of(getFields("qualifier", "P389")),
+                        List.of(getFields("target", Map.of()), getFields("target", List.of())))
+                    .map(SearchControllerHasPropertyInputValidationTests::getLeafCondition)
+                    .toList(),
+                List.of("target"))
+            .map(SearchControllerHasPropertyInputValidationTests::getQualifierQueryInput),
         cross(
-            List.of(NCIT),
-            List.of(
-                getPropertyQuery(
-                    getFields("property", "P211"),
-                    getFields("target", "DNA repair"),
-                    getFields("qualifiers", getAll(getFields("conditions", Map.of())))),
-                getPropertyQuery(
-                    getFields("property", "P211"),
-                    getFields("target", "DNA repair"),
-                    getFields("qualifiers", getAny(getFields("conditions", Map.of()))))),
-            List.of("conditions")),
+                List.of(NCIT),
+                List.of("P211"),
+                List.of(getFields("target", "DNA repair")),
+                cross(
+                        List.<Function<ObjectNode, ObjectNode>>of(
+                            PropertyQueryInputs::getAll, PropertyQueryInputs::getAny),
+                        List.of(getFields("conditions", Map.of())))
+                    .map(SearchControllerHasPropertyInputValidationTests::getCondition)
+                    .toList(),
+                List.of("conditions"))
+            .map(SearchControllerHasPropertyInputValidationTests::getQualifierQueryInput),
         cross(
-            List.of(NCIT),
-            List.of(
-                getPropertyQuery(
-                    getFields("property", "P211"),
-                    getFields("target", "DNA repair"),
-                    getFields("qualifiers", getNone(getFields("condition", List.of()))))),
-            List.of("condition")));
+                List.of(NCIT),
+                List.of("P211"),
+                List.of(getFields("target", "DNA repair")),
+                cross(
+                        List.<Function<ObjectNode, ObjectNode>>of(PropertyQueryInputs::getNone),
+                        List.of(getFields("condition", List.of())))
+                    .map(SearchControllerHasPropertyInputValidationTests::getCondition)
+                    .toList(),
+                List.of("condition"))
+            .map(SearchControllerHasPropertyInputValidationTests::getQualifierQueryInput));
   }
 
   @ParameterizedTest(name = "{index}: terminology={0}; field={2}; query={1}")
@@ -434,5 +392,31 @@ class SearchControllerHasPropertyInputValidationTests
                   .extracting(JsonMappingException.Reference::getFieldName)
                   .contains(field);
             });
+  }
+
+  private static ObjectNode getLeafCondition(final Arguments arguments) {
+    final Object[] values = arguments.get();
+    return getLeaf((ObjectNode) values[0], (ObjectNode) values[1]);
+  }
+
+  @SuppressWarnings("unchecked")
+  private static ObjectNode getCondition(final Arguments arguments) {
+    final Object[] values = arguments.get();
+    return ((Function<ObjectNode, ObjectNode>) values[0]).apply((ObjectNode) values[1]);
+  }
+
+  private static Arguments getQualifierQueryInput(final Arguments arguments) {
+    final Object[] values = arguments.get();
+    final Object[] queryArguments = new Object[values.length - 2];
+    queryArguments[0] = values[0];
+    queryArguments[1] =
+        getPropertyQuery(
+            getFields("property", values[1]),
+            (ObjectNode) values[2],
+            getFields("qualifiers", values[3]));
+    // Preserve each group's error assertions after composing its request from the product.
+    System.arraycopy(values, 4, queryArguments, 2, values.length - 4);
+
+    return Arguments.of(queryArguments);
   }
 }
