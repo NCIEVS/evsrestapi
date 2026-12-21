@@ -1,0 +1,78 @@
+%% Skills: elijahsimkin/claude-skills main c1a76c336048c576deb22de4c7c8dcb663956f15
+%% Baseline: d34e6930; 120 approved endpoint cases + 1 stored-property regression.
+%%{init: {'theme':'neutral','flowchart':{'htmlLabels':true,'nodeSpacing':24,'rankSpacing':40},'themeVariables':{'fontSize':'15px'}}}%%
+flowchart LR
+  E["SearchController.search<br/>HasProperty · NCIt 25.12e · 65 valid requests<br/>Literal targets, both property forms, explicit missing/null states"]
+  B["Basic: terminology × property × target × qualifiers"]
+  E --> B
+  I["Property / qualifier integration"]
+  E --> I
+  J["Qualifier-leaf isolation · 6 cases<br/>Fixed P211 / DNA repair; property forms covered by integration"]
+  E --> J
+  O["Qualifier-operator isolation · 14 cases<br/>Fixed P211 / DNA repair; property forms covered by integration"]
+  E --> O
+  X["Same-entry guarantees"]
+  E --> X
+  B1["Exact known literal value"]
+  B1C["{ncit_25.12e} × {P211,GO_Annotation} × {DNA repair} × {omitted}<br/>2 cases; total 24"]
+  B1T["SearchControllerHasPropertyBehaviorTests<br/>testPropertyInputsReturnReviewedExpectedPage<br/>✓ explicit endpoint · exact total + ordered page + version"]
+  B --> B1
+  B1 --> B1C
+  B1C --> B1T
+  B2["Valid nonmatching values"]
+  B2C["Both property forms × {DNA REPAIR,DNA,repair,DNA repairx,DNA repair*, padded,unknown,&quot;&quot;,&quot; &quot;}<br/>18 cases; total 0"]
+  B2T["SearchControllerHasPropertyBehaviorTests<br/>testPropertyInputsReturnReviewedExpectedPage<br/>✓ explicit endpoint · exact total + ordered page + version"]
+  B --> B2
+  B2 --> B2C
+  B2C --> B2T
+  B3["Optional target / qualifiers"]
+  B3C["Both property forms × target {omitted,null}: 4 cases, total1320<br/>Explicit null qualifiers × matching value: 2 cases, total24"]
+  B3T["SearchControllerHasPropertyBehaviorTests<br/>testPropertyInputsReturnReviewedExpectedPage<br/>✓ explicit endpoint · exact total + ordered page + version"]
+  B --> B3
+  B3 --> B3C
+  B3C --> B3T
+  B4["Known qualifier, optional outer target"]
+  B4C["Both property forms × target {DNA repair,omitted,null}<br/>TAS: 2 DNA cases total22; 4 unrestricted cases total1178<br/>Unknown qualifier value: 6 cases total0"]
+  B4T["SearchControllerHasPropertyBehaviorTests<br/>testPropertyInputsReturnReviewedExpectedPage<br/>✓ explicit endpoint · exact total + ordered page + version"]
+  I --> B4
+  B4 --> B4C
+  B4C --> B4T
+  B5["Known qualifier name and literal values"]
+  B5C["go-evi/TAS: 1 case total22<br/>P389 × {tas,&quot;&quot;,&quot; &quot;}: 3 cases total0<br/>P389 target {omitted,null}: 2 cases total24"]
+  B5T["SearchControllerHasPropertyBehaviorTests<br/>testQualifierLeafInputsReturnReviewedExpectedPage<br/>✓ explicit endpoint · exact total + ordered page + version"]
+  J --> B5
+  B5 --> B5C
+  B5C --> B5T
+  B6["All/Any complete selected 2×2 leaf combinations"]
+  B6C["A={go-id GO:0006281,unknown value}<br/>B={go-evi TAS,unknown value}<br/>{All,Any} × A × B =8 cases; totals0,22,24"]
+  B6T["SearchControllerHasPropertyBehaviorTests<br/>testQualifierOperatorsReturnReviewedExpectedPage<br/>✓ explicit endpoint · exact total + ordered page + version"]
+  O --> B6
+  B6 --> B6C
+  B6C --> B6T
+  B7["Negation and empty lists"]
+  B7C["No × B: 2 cases, totals2/24<br/>All([]): total24; Any([]): total0<br/>4 cases"]
+  B7T["SearchControllerHasPropertyBehaviorTests<br/>testQualifierOperatorsReturnReviewedExpectedPage<br/>✓ explicit endpoint · exact total + ordered page + version"]
+  O --> B7
+  B7 --> B7C
+  B7C --> B7T
+  B8["Mixed recursion"]
+  B8C["All([a1,No(Any([b,a0]))]) × b∈B<br/>2 cases; totals2/24<br/>C49534 and C50994 retain DNA repair without TAS despite TAS on other annotations"]
+  B8T["SearchControllerHasPropertyBehaviorTests<br/>testQualifierOperatorsReturnReviewedExpectedPage<br/>✓ explicit endpoint · exact total + ordered page + version"]
+  O --> B8
+  B8 --> B8C
+  B8C --> B8T
+  B9["Type, value and qualifiers stay on their own entries"]
+  B9C["Both property forms × 3 adversarial queries =6 cases, all total0<br/>Gene or Genome is P106, not P211<br/>GO:0003678 qualifies DNA helicase, not DNA repair<br/>GO:0006281 is go-id, not go-evi<br/>Original-OWL witness C49409"]
+  B9T["SearchControllerHasPropertyBehaviorTests<br/>testPropertyInputsReturnReviewedExpectedPage<br/>✓ explicit endpoint · exact total + ordered page + version"]
+  X --> B9
+  B9 --> B9C
+  B9C --> B9T
+  B10["Stored property missing from metadata"]
+  B10C["{ncit_25.12e} × {Logical_Definition} × {omitted} × {omitted}<br/>1 case; total 23423; source-reviewed first page"]
+  B10T["SearchControllerHasPropertyBehaviorTests<br/>testPropertyInputsReturnReviewedExpectedPage<br/>✓ explicit endpoint · exact total + ordered page + version"]
+  E --> B10
+  B10 --> B10C
+  B10C --> B10T
+  classDef happy fill:#E1F5EE,stroke:#0F6E56,color:#085041;
+  classDef unhappy fill:#FAECE7,stroke:#993C1D,color:#712B13;
+  class B1,B1C,B1T,B2,B2C,B2T,B3,B3C,B3T,B4,B4C,B4T,B5,B5C,B5T,B6,B6C,B6T,B7,B7C,B7T,B8,B8C,B8T,B9,B9C,B9T,B10,B10C,B10T happy;

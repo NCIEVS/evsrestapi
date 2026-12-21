@@ -537,7 +537,12 @@ public class OpensearchQueryServiceImpl implements OpensearchQueryService {
   @Override
   public List<Concept> getQualifiers(Terminology terminology, IncludeParam ip)
       throws JsonMappingException, JsonProcessingException {
-    return getConceptList("qualifiers", terminology, ip);
+    // Include filtering and caller mutations must not change the shared validation catalog.
+    final List<Concept> copies =
+        cacheService.getQualifiers(terminology).stream()
+            .map(Concept::new)
+            .collect(Collectors.toList());
+    return ConceptUtils.applyInclude(copies, ip);
   }
 
   /* see superclass */
@@ -598,6 +603,11 @@ public class OpensearchQueryServiceImpl implements OpensearchQueryService {
             .map(Concept::new)
             .collect(Collectors.toList());
     return ConceptUtils.applyInclude(copies, ip);
+  }
+
+  @Override
+  public Set<String> getStoredPropertySelectors(final Terminology terminology) throws IOException {
+    return cacheService.getStoredPropertySelectors(terminology);
   }
 
   /**

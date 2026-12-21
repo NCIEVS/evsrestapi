@@ -1,7 +1,9 @@
 package gov.nih.nci.evs.api.query;
 
+import static gov.nih.nci.evs.api.query.QueryValidation.getUnknownSelectorMessage;
+
 import java.util.Map;
-import java.util.stream.Collectors;
+import java.util.Set;
 
 /**
  * Rejects an association edge name or code absent from the searched terminology so the endpoint
@@ -25,17 +27,8 @@ public class UnknownAssociationException extends IllegalArgumentException {
       final String terminology,
       final Map<String, String> associationNameByCode) {
     super(
-        "association: '"
-            + association
-            + "' isn't an association of "
-            + terminology
-            + "; its associations are "
-            + getAssociationList(associationNameByCode));
-  }
-
-  private static String getAssociationList(final Map<String, String> associationNameByCode) {
-    return associationNameByCode.entrySet().stream()
-        .map(entry -> entry.getKey() + " (" + entry.getValue() + ")")
-        .collect(Collectors.joining(", "));
+        getUnknownSelectorMessage(
+            "association: '%s' isn't an association of %s; its associations are %s",
+            association, terminology, associationNameByCode, Set.of()));
   }
 }

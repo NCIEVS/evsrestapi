@@ -1,9 +1,14 @@
 package gov.nih.nci.evs.api.query;
 
+import static gov.nih.nci.evs.api.query.QueryValidation.getNamesByCode;
+
+import gov.nih.nci.evs.api.model.IncludeParam;
 import gov.nih.nci.evs.api.model.Terminology;
+import gov.nih.nci.evs.api.service.OpensearchQueryService;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.NotBlank;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import org.apache.lucene.search.join.ScoreMode;
@@ -17,6 +22,13 @@ import org.opensearch.index.query.QueryBuilders;
  * concepts whose Neoplastic_Status (P363) is "Malignant". The type and the value must match on the
  * same property entry: a concept with P363 "Benign" and some other property whose value is
  * "Malignant" doesn't match.
+ *
+ * <p>The property selector must be nonblank and exactly match a code or name in the searched
+ * terminology's property metadata or stored concept properties. Qualifier selectors use its
+ * separate qualifier metadata, including inside alternatives and negations. Unknown selectors
+ * return HTTP 400 with available choices. Target strings are literal, complete, case-sensitive
+ * values; omitted/null target or qualifiers impose no restriction on that part of the property
+ * entry.
  *
  * <p>Only searches the concept's {@code properties}. Properties remodeled into their own lists,
  * such as synonyms (FULL_SYN, P90) and definitions (DEFINITION, P97), aren't there, so they can't
@@ -48,12 +60,14 @@ public final class HasProperty extends EvsQuery {
   private static final String QUALIFIERS_FIELD = PROPERTIES_FIELD + ".qualifiers";
 
   /** The property's type name or code, e.g. "Neoplastic_Status" or "P363". */
-  @NotNull private String property;
+  @NotBlank private String property;
 
   /** The property's value, or null to match any value. */
   private String target;
 
-  /** The condition the property's qualifiers must meet, or null to require none. */
+  /**
+   * The condition the property's qualifiers must meet, or null to leave qualifiers unconstrained.
+   */
   @Valid private QualifierCondition qualifiers;
 
   /** Instantiates an empty {@link HasProperty}. */
@@ -146,7 +160,7 @@ public final class HasProperty extends EvsQuery {
   /**
    * Returns the condition the property's qualifiers must meet.
    *
-   * @return the qualifier condition, or null to require none
+   * @return the qualifier condition, or null to leave qualifiers unconstrained
    */
   public QualifierCondition getQualifiers() {
     return qualifiers;
@@ -155,10 +169,33 @@ public final class HasProperty extends EvsQuery {
   /**
    * Sets the condition the property's qualifiers must meet.
    *
-   * @param qualifiers the qualifier condition, or null to require none
+   * @param qualifiers the qualifier condition, or null to leave qualifiers unconstrained
    */
   public void setQualifiers(final QualifierCondition qualifiers) {
     this.qualifiers = qualifiers;
+  }
+
+  @Override
+  public void validate(final Terminology terminology, final OpensearchQueryService osQueryService)
+      throws Exception {
+    final Map<String, String> propertyNameByCode =
+        getNamesByCode(osQueryService.getProperties(terminology, new IncludeParam("minimal")));
+    final boolean isKnownProperty =
+        propertyNameByCode.containsKey(property) || propertyNameByCode.containsValue(property);
+    if (!isKnownProperty) {
+      final Set<String> storedSelectors = osQueryService.getStoredPropertySelectors(terminology);
+      if (!storedSelectors.contains(property)) {
+        throw new UnknownPropertyException(
+            property,
+            terminology.getTerminology() + " " + terminology.getVersion(),
+            propertyNameByCode,
+            storedSelectors);
+      }
+    }
+
+    if (qualifiers != null) {
+      qualifiers.validate(terminology, osQueryService);
+    }
   }
 
   /* see superclass */
