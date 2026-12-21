@@ -155,7 +155,6 @@ classDiagram
     HasRelationship <|-- HasInverseRole
     HasRelationship <|-- HasInverseAssociation
     EvsQuery <|-- InSubset
-    InSubset ..> Or : builds
     InSubset ..> HasAssociation : builds
     And o-- EvsQuery : children
     Or o-- EvsQuery : children
@@ -182,7 +181,7 @@ classDiagram
 | `TermSearch` | Base type for the term searches. Holds `term` and searches a concept's name, code (including the original code property), and synonyms for it, the way the legacy `GET /concept/search` does for one `type`: it escapes the term (`OpenSearchServiceImpl.escape`), asks the subclass for the legacy query (`getTermQuery`), and boosts active concepts above inactive ones. `fetchConcepts` orders results by score, then index and code (see [Sorting](#sorting)). In JSON: `{"type": "Contains", "term": "melanoma"}`. |
 | `Exact`, `StartsWith`, `Contains`, `Fuzzy` | The term searches, one per legacy search `type` (`match`, `startsWith`, `contains`, `fuzzy`). See [Term searches](#term-searches). |
 | `HasRelationship` | Matches concepts by a relationship's type and target, each a name or code compared exactly to the entry's name and code (see [Relationships](#relationships)). In JSON the type is `role` (`HasRole`, `HasInverseRole`) or `association` (`HasAssociation`, `HasInverseAssociation`), since `type` names the node. |
-| `InSubset` | Matches members of a subset, given by its code or name. A subset is a concept, and membership is an association to it (NCIt's Concept_In_Subset, A8, read from the terminology's `subsetMember` metadata), so it builds an `Or` of one `HasAssociation` per membership association type. Any-of, all-of, and but-not combine `InSubset`s with `Or`, `And`, and `Not`. Exploratory: drops the current search's CDISC grouper special case. |
+| `InSubset` | Matches members of a subset, given by its code or name. A subset is a concept, and membership is an association to it (NCIt's Concept_In_Subset, A8, read from the terminology's `subsetMember` metadata), so it delegates to `HasAssociation` for each configured membership type and matches any of them. Membership only: CDISC grouper filtering is excluded. Subset combinations are deferred to the logical-node work. |
 | `HasProperty` | Matches concepts with a property of a given type name or code, optionally with a value, both on the same property entry and compared exactly. Searches only `properties`, not synonyms or definitions. |
 | `HasSynonym` | Matches concepts with a synonym whose name, and optionally source, term type, and sub-source, match on the same synonym entry. Searches the remodeled `synonyms` list. The name is compared to the synonym's `normName`, after normalizing it the same way (`ConceptUtils.normalize`), so matching ignores case and punctuation; the other fields are compared exactly. Combine nodes with the concept-level `And`/`Or`/`Not`; OR or NOT between fields of one synonym isn't supported yet. |
 | `QualifierCondition` | A condition on one property entry's qualifiers, checked inside `HasProperty`'s nested query on that entry. `AllQualifiers`, `AnyQualifiers`, and `NoQualifiers` combine conditions (`bool` `must`, `should`, `must_not`). They're separate from the concept-level `And`/`Or`/`Not`, which combine sets of concepts and so can't keep qualifiers on one entry; the Javadoc explains the choice and the generic alternative. |
@@ -348,6 +347,39 @@ so no other search runs.
 queries. "Primary site is Skin or anything below Skin" would need the codes below Skin first,
 because a role entry only stores its target's code and name; that's left to the caller, who can run
 one query and pass its codes back as an `Or` of one node per code.
+
+## Subset membership
+
+`InSubset` is semantic sugar over `HasAssociation`: it reads the membership association types
+from the searched terminologies' `subsetMember` metadata instead of requiring callers to supply
+an association type. For NCIt, membership is `Concept_In_Subset` (`A8`). It checks associations
+stored on the member concept; it does not traverse the subset hierarchy or infer membership.
+
+For example, post this body to `/api/v1/concept/ncit/search` to retrieve members of CDISC SEND
+Terminology through the common search service:
+
+```json
+{"type": "InSubset", "target": "C77526"}
+```
+
+With NCIt's `A8` membership metadata this has the same matching behavior as:
+
+```json
+{"type": "HasAssociation", "association": "A8", "target": "C77526"}
+```
+
+The required `target` has the same exact, case-sensitive name-or-code matching behavior as
+`HasAssociation`. An empty subset or unknown target returns no members. Terminologies without
+membership metadata contribute no association types; if none of the searched terminologies defines
+one, the node rejects the query.
+
+**CDISC grouper behavior is deliberately excluded.** The legacy subset search and member endpoints
+can hide ordinary members of CDISC groupers to present codelists or other groupers. `InSubset`
+returns stored members regardless of their names. A separate filter or later extension can provide
+that browsing behavior; this node does not change the legacy endpoints.
+
+M1.7 covers the single-subset predicate. Any-of, all-of, and exclusion combinations are deferred to
+the logical-node work using `Or`, `And`, and `Not`; no combination options are added to `InSubset`.
 
 ## Hierarchy queries
 
