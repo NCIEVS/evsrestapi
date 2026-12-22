@@ -1,5 +1,6 @@
 plugins {
   id 'java'
+  id 'antlr'
   id 'eclipse'
   id 'war'
   id 'org.springframework.boot' version '4.1.1'
@@ -57,6 +58,19 @@ java {
 
 tasks.withType(JavaCompile).configureEach {
   options.encoding = 'UTF-8'
+}
+
+// The ANTLR plugin adds the full tool (and its dependencies) to the api configuration, which would
+// put it on the runtime classpath and in the WAR. Only antlr4-runtime is needed at runtime.
+configurations {
+  api {
+    setExtendsFrom(extendsFrom.findAll { it != configurations.antlr })
+  }
+}
+
+// Grammars live under src/main/antlr in their package directory; generate a visitor, no listener.
+tasks.named('generateGrammarSource') {
+  arguments += ['-visitor', '-no-listener', '-package', 'gov.nih.nci.evs.api.fhir.vcl.antlr']
 }
 
 tasks.register('eclipseWebXml', Copy) {
@@ -157,6 +171,11 @@ dependencies {
   // SpotBugs annotations
   compileOnly "com.github.spotbugs:spotbugs-annotations:4.10.4"
 
+  // ANTLR generates the VCL (ValueSet Compose Language) parser for FHIR $expand. The tool runs at
+  // build time only; the application needs just the runtime, at the same version.
+  antlr "org.antlr:antlr4:4.13.2"
+  implementation "org.antlr:antlr4-runtime:4.13.2"
+
   /*
    * Test Dependencies
   */
@@ -210,6 +229,7 @@ def selfContainedTestPatterns = [
   'gov.nih.nci.evs.api.controller.TermSuggestionFormControllerEmailTests',
   'gov.nih.nci.evs.api.controller.VersionControllerTests',
   'gov.nih.nci.evs.api.fhir.HapiCompatibilityTests',
+  'gov.nih.nci.evs.api.fhir.vcl.*UnitTest',
   'gov.nih.nci.evs.api.fhir.FhirSwaggerUiTests',
   'gov.nih.nci.evs.api.service.BaseLoaderServiceTest',
   'gov.nih.nci.evs.api.service.CaptchaServiceTest',
