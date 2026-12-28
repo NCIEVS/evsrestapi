@@ -23,12 +23,27 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 @Tag("relationship-plan")
 class SearchControllerHasRoleInputValidationTests extends AbstractSearchControllerQueryNodeTests {
 
-  private static Stream<Arguments> getInvalidSelectorInputs() {
+  private static Stream<Arguments> getBlankSelectorInputs() {
+    return cross(List.of(NCIT), List.of("", " "), List.of("C36873"));
+  }
+
+  @ParameterizedTest(name = "{index}: terminology={0}; selector={1}; target={2}")
+  @MethodSource("getBlankSelectorInputs")
+  void testBlankSelectorReturnsBadRequestWithFieldError(
+      final String terminology, final String selector, final String target) {
+    final ObjectNode query =
+        getQuery(getInputFields("role", selector), getInputFields("target", target));
+
+    final ResponseEntity<String> response = exchangeQuery(terminology, query.toString(), 0, 10);
+
+    assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    assertThat(getErrorMessage(response)).contains("role").contains("must not be blank");
+  }
+
+  private static Stream<Arguments> getUnknownSelectorInputs() {
     return cross(
         List.of(NCIT),
         List.of(
-            "",
-            " ",
             "__EVS_UNKNOWN_ROLE__",
             "A32",
             "disease_has_abnormal_cell",
@@ -41,8 +56,8 @@ class SearchControllerHasRoleInputValidationTests extends AbstractSearchControll
   }
 
   @ParameterizedTest(name = "{index}: terminology={0}; selector={1}; target={2}")
-  @MethodSource("getInvalidSelectorInputs")
-  void testInvalidSelectorReturnsBadRequestWithFieldError(
+  @MethodSource("getUnknownSelectorInputs")
+  void testUnknownSelectorReturnsBadRequestWithFieldError(
       final String terminology, final String selector, final String target) {
     final ObjectNode query =
         getQuery(getInputFields("role", selector), getInputFields("target", target));
@@ -74,7 +89,7 @@ class SearchControllerHasRoleInputValidationTests extends AbstractSearchControll
     final ResponseEntity<String> response = exchangeQuery(terminology, query.toString(), 0, 10);
 
     assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-    assertThat(getErrorMessage(response)).contains("role");
+    assertThat(getErrorMessage(response)).contains("role").contains("must not be blank");
   }
 
   private static Stream<Arguments> getStructuredInputs() {
@@ -102,17 +117,17 @@ class SearchControllerHasRoleInputValidationTests extends AbstractSearchControll
     postNodeQuery(terminology, getQuery(selectorFields, targetFields), "minimal", 0, 10)
         .andExpect(status().isBadRequest())
         .andExpect(
-            result -> {
-              assertThat(result.getResolvedException())
-                  .isInstanceOf(HttpMessageNotReadableException.class);
-              // The outer parse error omits the property; Jackson's path identifies the failing
-              // field.
-              final JsonMappingException error =
-                  (JsonMappingException) result.getResolvedException().getCause();
-              assertThat(error.getPath())
-                  .extracting(JsonMappingException.Reference::getFieldName)
-                  .contains(field);
-            });
+            result ->
+                assertThat(result.getResolvedException())
+                    .isInstanceOf(HttpMessageNotReadableException.class)
+                    // Jackson's path identifies the field omitted by the outer parse error.
+                    .cause()
+                    .isInstanceOfSatisfying(
+                        JsonMappingException.class,
+                        error ->
+                            assertThat(error.getPath())
+                                .extracting(JsonMappingException.Reference::getFieldName)
+                                .contains(field)));
   }
 
   private static Stream<Arguments> getUnknownFieldTerminologies() {

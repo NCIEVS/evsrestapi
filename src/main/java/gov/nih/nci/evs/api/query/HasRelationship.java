@@ -1,12 +1,9 @@
 package gov.nih.nci.evs.api.query;
 
-import gov.nih.nci.evs.api.model.Concept;
 import gov.nih.nci.evs.api.model.Terminology;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.TreeMap;
 import org.apache.lucene.search.join.ScoreMode;
 import org.opensearch.data.core.OpenSearchOperations;
 import org.opensearch.index.query.BoolQueryBuilder;
@@ -86,16 +83,6 @@ public abstract class HasRelationship extends EvsQuery {
   protected HasRelationship(final String relationshipType, final String target) {
     this.relationshipType = Objects.requireNonNull(relationshipType, "relationshipType");
     this.target = Objects.requireNonNull(target, "target");
-  }
-
-  /** Preserve exact selector lookup and a stable code order for validation error messages. */
-  protected static Map<String, String> getNamesByCode(final List<Concept> concepts) {
-    final Map<String, String> namesByCode = new TreeMap<>();
-    for (final Concept concept : concepts) {
-      namesByCode.put(concept.getCode(), concept.getName());
-    }
-
-    return namesByCode;
   }
 
   /**

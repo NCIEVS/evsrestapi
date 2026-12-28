@@ -23,6 +23,12 @@ public class OpenSearchLimitReasonTest {
       "OpenSearch exception [type=illegal_argument_exception, reason=Result window is too large,"
           + " from + size must be less than or equal to: [10000] but was [10010]]";
 
+  /** OpenSearch's reason when the configured terms-count limit is exceeded. */
+  private static final String TOO_MANY_TERMS_REASON =
+      "The number of terms [3] used in the Terms Query request has exceeded the allowed maximum"
+          + " of [2]. This maximum can be set by changing the [index.max_terms_count] index level"
+          + " setting.";
+
   /** The client's own message, which says the search failed but not why. */
   private static final String CLIENT_MESSAGE =
       "OpenSearch exception [type=search_phase_execution_exception, reason=all shards failed]";
@@ -52,6 +58,22 @@ public class OpenSearchLimitReasonTest {
         new RuntimeException(CLIENT_MESSAGE, new RuntimeException(RESULT_WINDOW_REASON));
 
     assertEquals(RESULT_WINDOW_REASON, OpenSearchServiceImpl.getOpenSearchLimitReason(error));
+  }
+
+  @Test
+  public void testTermsLimitReasonOnCauseIsFound() {
+    final RuntimeException error =
+        new RuntimeException(CLIENT_MESSAGE, new RuntimeException(TOO_MANY_TERMS_REASON));
+
+    assertEquals(TOO_MANY_TERMS_REASON, OpenSearchServiceImpl.getOpenSearchLimitReason(error));
+  }
+
+  @Test
+  public void testTermsLimitReasonOnSuppressedExceptionIsFound() {
+    final RuntimeException error = new RuntimeException(CLIENT_MESSAGE);
+    error.addSuppressed(new RuntimeException(TOO_MANY_TERMS_REASON));
+
+    assertEquals(TOO_MANY_TERMS_REASON, OpenSearchServiceImpl.getOpenSearchLimitReason(error));
   }
 
   /** An error that isn't about a limit has no limit reason, so it stays a server error. */

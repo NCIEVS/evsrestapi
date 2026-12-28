@@ -1,0 +1,24 @@
+%% Scope: GET descendantOf / POST HasAncestor depth clamping and backend terms-limit responses.
+%% All endpoint evidence below uses real HTTP, SearchController, OpenSearchServiceImpl,
+%% Spring Data OpenSearch and disposable indexes on OpenSearch 1.3.20.
+flowchart LR
+  E["GET descendantOf / POST HasAncestor"]
+  E --> D["maxLevel: optional Integer ≥ 1"]
+  D --> B["Above maximum indexed ancestor distance<br/>Clamp before allocating depth tokens → 200"]
+  B --> BT["OpenSearchTermsLimitIntegrationTest<br/>testGetMaxLevelAboveIndexedDepthReturnsAllDescendants<br/>testPostMaxLevelAboveIndexedDepthReturnsAllDescendants"]
+  D --> M["Integer.MAX_VALUE<br/>Same concepts as an unrestricted hierarchy search → 200"]
+  M --> MT["OpenSearchTermsLimitIntegrationTest<br/>testGetLargestMaxLevelReturnsAllDescendants<br/>testPostLargestMaxLevelReturnsAllDescendants"]
+  D --> S["Smaller maxLevel<br/>Exclude deeper descendants → 200"]
+  S --> ST["OpenSearchTermsLimitIntegrationTest<br/>testGetSmallerMaxLevelExcludesDeeperDescendants<br/>testPostSmallerMaxLevelExcludesDeeperDescendants"]
+  E --> T["Generated terms exceed index.max_terms_count<br/>Actionable HTTP 400 without host/index details"]
+  T --> TT["OpenSearchTermsLimitIntegrationTest<br/>testGetTermsRejectionReturnsSanitizedBadRequestThroughSpringData<br/>testPostTermsRejectionReturnsSanitizedBadRequestThroughSpringData"]
+  T --> R["Raise configured index limit<br/>Previously rejected query returns all concepts"]
+  R --> RT["OpenSearchTermsLimitIntegrationTest<br/>testRaisedIndexLimitAcceptsQueryPreviouslyRejectedByBackend"]
+  E --> C["Shared singleton cache by concrete index UUID"]
+  C --> CT["HierarchyDepthCacheTest<br/>Concurrent requests share one aggregation<br/>Replacement UUID fetches a new bound<br/>Timeouts, failed shards and IO failures are retried rather than cached"]
+
+%% The maximum is read from existing ancestorDepths doc values. No reindex or hardcoded depth cap.
+%% QueryConstructionDoesNotRejectOrTruncateValuesTest retains query-owner evidence that Java
+%% does not truncate supplied values or impose the former 65,536 terms-count cap.
+%% Large target sets still reach backend terms-count enforcement; no separate allocation budget.
+%% Input validation and binding cases outside this scope remain in their owning endpoint suites.

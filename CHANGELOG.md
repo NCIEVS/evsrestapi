@@ -18,17 +18,39 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   match an association code or name in the searched terminology's metadata; unknown-selector
   errors list the valid codes and names. Nonmatching target strings remain valid and return
   HTTP 200 with empty results. This behavior change affects API clients, including MCP integrations.
+- Direct `HasProperty` requests now reject blank, unknown, misspelled, differently cased and
+  padded property or qualifier selectors with HTTP 400. Previously these executed with HTTP 200:
+  invalid positive conditions usually matched nothing, while alternatives or negation could retain
+  or broaden matches. Property selectors must match property metadata or names/codes stored on concept
+  property entries; searchable types absent from metadata, including `Logical_Definition`, remain
+  supported without a reload. Qualifier selectors must match the terminology's qualifier catalog.
+  Blank/omitted/null selectors report `must not be blank`; unknown-selector errors list available codes and names.
+  Qualifier All/Any/No validate every leaf. API and direct MCP callers see these new 400s. Literal
+  target values and optional target/qualifier matching semantics are unchanged.
 - Relationship target names now match complete, case-sensitive preferred names. **Before
   deployment**, add and backfill `relatedName.keyword` in `roles`, `inverseRoles`, `associations`,
   and `inverseAssociations` for every affected concept index, following
   [the mapping/backfill procedure](OPENSEARCH.md#exact-relationship-target-names). Without this
   migration, valid full-name targets silently return HTTP 200 with empty results; code targets
   continue to work.
+- `HasRole` now reports `role: must not be blank` for blank, omitted or null role selectors,
+  consistently with association validation. These inputs remain HTTP 400 for direct requests;
+  nonblank unknown roles retain the catalog error and available-role list. Existing bean-validation
+  cascading also rejects blank roles inside composites; recursive catalog validation stays deferred.
+- `HasInverseRole` now returns HTTP 400 for unknown or blank role selectors instead of HTTP 200
+  with empty results; unknown-selector errors list the valid roles. This behavior change affects
+  API clients, including MCP integrations. Omitted or null role selectors remain HTTP 400, with
+  the validation message changing from `role: must not be null` to `role: must not be blank`.
 - The selector-validation refactor removes recursive `checkRoles` forwarding from `And`, `Or`,
-  and `Not`. Unknown roles nested inside these operators no longer produce HTTP 400 and instead
+  and `Not`. Nonblank unknown roles inside these operators no longer produce HTTP 400 and instead
   execute under normal composite semantics: `And` can return no matches, `Or` can return its other
   matches, and `Not` can broaden results. Composite selector validation is deferred to the logical
   node work; direct `HasRole` requests still reject unknown role names/codes.
+- `HasAssociation` now returns HTTP 400 for unknown, misspelled, differently cased, blank or
+  padded association selectors instead of HTTP 200 with empty results. Selectors must exactly
+  match an association code or name in the searched terminology's metadata; unknown-selector
+  errors list the valid codes and names. Nonmatching target strings remain valid and return
+  HTTP 200 with empty results. This behavior change affects API clients, including MCP integrations.
 
 ## [2.5.0.RELEASE] - 2026-08-28
 ### Changed

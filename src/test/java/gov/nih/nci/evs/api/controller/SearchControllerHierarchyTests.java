@@ -121,21 +121,14 @@ public class SearchControllerHierarchyTests {
     assertThat(new HashSet<>(level2.codes)).isEqualTo(union(children, grandchildren));
   }
 
-  /**
-   * Test that the largest maxLevel a number can hold is rejected as a bad request naming maxLevel:
-   * it needs more depth tokens than one OpenSearch terms query may hold.
-   *
-   * @throws Exception the exception
-   */
   @Test
-  public void testDescendantOfLargestMaxLevelReturnsBadRequest() throws Exception {
-    final String largestMaxLevel = String.valueOf(Integer.MAX_VALUE);
+  public void testDescendantOfLargestMaxLevelReturnsSameConceptsAsOmitted() throws Exception {
+    final SearchResult unlimited = searchAll("ncit", Map.of("descendantOf", ANCHOR));
+    final SearchResult bounded =
+        searchAll(
+            "ncit", Map.of("descendantOf", ANCHOR, "maxLevel", String.valueOf(Integer.MAX_VALUE)));
 
-    assertBadRequest(
-        get("/api/v1/concept/ncit/search")
-            .param("descendantOf", ANCHOR)
-            .param("maxLevel", largestMaxLevel),
-        "Parameter 'maxLevel' is too large");
+    assertThat(new HashSet<>(bounded.codes)).isEqualTo(new HashSet<>(unlimited.codes));
   }
 
   /**

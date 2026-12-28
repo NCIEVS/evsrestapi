@@ -67,6 +67,28 @@ public class MetadataControllerTests {
     baseUrl = "/api/v1/metadata";
   }
 
+  /**
+   * Test get property links.
+   *
+   * @throws Exception the exception
+   */
+  @Test
+  public void testGetPropertyLinks() throws Exception {
+    MvcResult result =
+        mvc.perform(get(baseUrl + "/propertyLinks")).andExpect(status().isOk()).andReturn();
+    Map<String, String> links =
+        ThreadLocalMapper.get()
+            .readValue(
+                result.getResponse().getContentAsString(),
+                new TypeReference<>() {
+                  // n/a
+                });
+
+    assertThat(links).containsKey("FDA_UNII_Code");
+    assertThat(links.get("FDA_UNII_Code")).contains("${code}");
+    assertThat(links.values()).allSatisfy(value -> assertThat(value).contains("${code}"));
+  }
+
   @Test
   /**
    * test get trailing slash 404

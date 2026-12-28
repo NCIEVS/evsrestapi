@@ -77,10 +77,7 @@ final class StoredPaths {
       recordAncestorDistances(anchor, distanceByAncestorCode);
     }
 
-    final Set<String> codes = getCodesWithinLevel(distanceByAncestorCode, maxLevel);
-    checkSize(codes);
-
-    return codes;
+    return getCodesWithinLevel(distanceByAncestorCode, maxLevel);
   }
 
   /**
@@ -164,22 +161,6 @@ final class StoredPaths {
     }
 
     return distance <= maxLevel;
-  }
-
-  /**
-   * Rejects ancestor sets too large to match in one {@code terms} query.
-   *
-   * @param codes the ancestor codes
-   */
-  private static void checkSize(final Set<String> codes) {
-    final boolean isTooLarge = codes.size() > MatchAnyOf.MAX_VALUES;
-    if (isTooLarge) {
-      throw new QueryTooBroadException(
-          "Too many ancestors to match in one query: "
-              + codes.size()
-              + " > "
-              + MatchAnyOf.MAX_VALUES);
-    }
   }
 
   /**

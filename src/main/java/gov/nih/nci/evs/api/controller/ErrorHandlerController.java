@@ -1,11 +1,13 @@
 package gov.nih.nci.evs.api.controller;
 
+import com.fasterxml.jackson.databind.JsonMappingException;
 import gov.nih.nci.evs.api.util.ThreadLocalMapper;
 import io.swagger.v3.oas.annotations.Hidden;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.web.error.ErrorAttributeOptions;
@@ -15,6 +17,7 @@ import org.springframework.context.MessageSourceResolvable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.stereotype.Controller;
 import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
@@ -142,8 +145,8 @@ public class ErrorHandlerController implements ErrorController {
     final Map<String, Object> body = errorAttributes.getErrorAttributes(webRequest, options);
 
     final Throwable error = errorAttributes.getError(webRequest);
-    // Validation failures name each field and what's wrong with it, since the exception's own
-    // message only says validation failed. To pass any other error through, use
+    // Validation and JSON binding failures name the affected field, since the outer exception
+    // message can omit it. To pass any other error through, use
     // ResponseStatusException
     final String validationMessage = getValidationMessage(error);
     final boolean isValidationFailure = validationMessage != null;
@@ -192,8 +195,8 @@ public class ErrorHandlerController implements ErrorController {
    */
   /**
    * Returns a message naming each field that failed validation and why, e.g. "pageSize: must be
-   * less than or equal to 1000; role: must not be null", or null if the error isn't a validation
-   * failure.
+   * less than or equal to 1000; role: must not be null", or null if the error isn't a validation or
+   * JSON binding failure.
    *
    * @param error the error, or null
    * @return the message, or null
@@ -204,6 +207,18 @@ public class ErrorHandlerController implements ErrorController {
     }
     if (error instanceof BindingResult) {
       return getFieldErrorsMessage(((BindingResult) error).getFieldErrors());
+    }
+    if (error instanceof HttpMessageNotReadableException
+        && error.getCause() instanceof JsonMappingException mappingException) {
+      final String fieldPath =
+          mappingException.getPath().stream()
+              .map(JsonMappingException.Reference::getFieldName)
+              .filter(fieldName -> fieldName != null)
+              .collect(Collectors.joining("."));
+
+      return fieldPath.isEmpty()
+          ? error.getMessage()
+          : fieldPath + FIELD_SEPARATOR + error.getMessage();
     }
     return null;
   }

@@ -16,17 +16,10 @@ import org.opensearch.index.query.QueryBuilders;
  * instead of a {@code should} clause per value, which would hit OpenSearch's clause limit for large
  * sets.
  *
- * <p>The constructor rejects sets larger than {@value #MAX_VALUES}, which stays within what one
- * OpenSearch {@code terms} query accepts. Callers that build the set from other concepts (see
- * {@link HasHierarchyRelative#fetchTargetCodes}) check the size first to report a clearer error.
+ * <p>OpenSearch enforces the target index's {@code index.max_terms_count} setting. A server-side
+ * limit rejection is translated by the search service into a {@link QueryTooBroadException}.
  */
 class MatchAnyOf extends EvsQuery {
-
-  /**
-   * The most values one match accepts. Stays within OpenSearch's default {@code
-   * index.max_terms_count}.
-   */
-  static final int MAX_VALUES = 65_536;
 
   /** The field to match against. */
   private String field;
@@ -48,17 +41,6 @@ class MatchAnyOf extends EvsQuery {
   public MatchAnyOf(final String field, final Collection<String> values) {
     this.field = Objects.requireNonNull(field, "field");
     this.values = new TreeSet<>(Objects.requireNonNull(values, "values"));
-
-    final boolean hasTooManyValues = this.values.size() > MAX_VALUES;
-    if (hasTooManyValues) {
-      throw new QueryTooBroadException(
-          "Too many values for one terms query on '"
-              + field
-              + "': "
-              + this.values.size()
-              + " > "
-              + MAX_VALUES);
-    }
   }
 
   /**

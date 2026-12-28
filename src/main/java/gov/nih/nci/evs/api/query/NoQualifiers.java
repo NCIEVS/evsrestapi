@@ -1,6 +1,7 @@
 package gov.nih.nci.evs.api.query;
 
 import gov.nih.nci.evs.api.model.Terminology;
+import gov.nih.nci.evs.api.service.OpensearchQueryService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
@@ -50,6 +51,12 @@ public final class NoQualifiers implements QualifierCondition {
    */
   public void setCondition(final QualifierCondition condition) {
     this.condition = condition;
+  }
+
+  @Override
+  public void validate(final Terminology terminology, final OpensearchQueryService osQueryService)
+      throws Exception {
+    condition.validate(terminology, osQueryService);
   }
 
   /* see superclass */

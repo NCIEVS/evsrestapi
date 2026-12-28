@@ -9,7 +9,6 @@ import gov.nih.nci.evs.api.model.MappingResultList;
 import gov.nih.nci.evs.api.model.Path;
 import gov.nih.nci.evs.api.model.Paths;
 import gov.nih.nci.evs.api.model.SearchCriteria;
-import gov.nih.nci.evs.api.model.SearchCriteriaWithoutTerminology;
 import gov.nih.nci.evs.api.model.Terminology;
 import gov.nih.nci.evs.api.query.EvsQuery;
 import gov.nih.nci.evs.api.query.QueryTooBroadException;
@@ -82,22 +81,18 @@ public class OpenSearchServiceImpl implements OpenSearchService {
   @Autowired OpensearchQueryService osQueryService;
 
   /**
-   * The most depth tokens one maxLevel search may build, at OpenSearch's default limit on the
-   * values in one terms query ({@code index.max_terms_count}).
-   */
-  private static final int MAX_DEPTH_TOKENS = 65_536;
-
-  /**
    * Text OpenSearch puts in its reason when a search breaks one of its limits: too many clauses
-   * ({@code indices.query.bool.max_clause_count}), counted per query or across nested queries, and
-   * paging too far ({@code index.max_result_window}).
+   * ({@code indices.query.bool.max_clause_count}), counted per query or across nested queries,
+   * paging too far ({@code index.max_result_window}), and too many terms ({@code
+   * index.max_terms_count}).
    */
   private static final List<String> OPENSEARCH_LIMIT_MARKERS =
       List.of(
           "maxClauseCount",
           "too_many_clauses",
           "too_many_nested_clauses",
-          "Result window is too large");
+          "Result window is too large",
+          "index.max_terms_count");
 
   /** OpenSearch's default limit on the hits a search counts, at which its total stops. */
   private static final long COUNTED_HIT_LIMIT = 10_000L;
@@ -125,7 +120,7 @@ public class OpenSearchServiceImpl implements OpenSearchService {
       final List<Terminology> terminologies,
       final SearchCriteria searchCriteria) {
     final SearchHits<Concept> hits =
-        fetchWithinOpenSearchLimits(
+        fetchWithOpenSearchLimitTranslation(
             () ->
                 query.fetchConcepts(
                     operations,
@@ -138,27 +133,28 @@ public class OpenSearchServiceImpl implements OpenSearchService {
   }
 
   /**
-   * Runs a search, reporting a breach of an OpenSearch limit as a {@link QueryTooBroadException}
-   * carrying OpenSearch's reason, since the client can fix it by narrowing the query. Most limits
-   * are checked before the search; this catches the ones that can't be, e.g. how many clauses a
-   * query builds, and an index paging less far than {@link
-   * SearchCriteriaWithoutTerminology#MAX_RESULT_WINDOW}.
+   * Fetches a search or count result, translating recognized OpenSearch limit rejections into
+   * {@link QueryTooBroadException} with guidance that omits backend details. Other runtime failures
+   * propagate unchanged.
    *
-   * @param <T> the search result type
-   * @param search the search
-   * @return the search result
-   * @throws QueryTooBroadException if the search breaches an OpenSearch limit
+   * @param <T> the operation result type
+   * @param operation the OpenSearch operation
+   * @return the operation result
+   * @throws QueryTooBroadException if OpenSearch rejects the operation for a recognized limit
    */
-  private static <T> T fetchWithinOpenSearchLimits(final Supplier<T> search) {
+  private static <T> T fetchWithOpenSearchLimitTranslation(final Supplier<T> operation) {
     try {
-      return search.get();
+      return operation.get();
     } catch (final RuntimeException e) {
       final String limitReason = getOpenSearchLimitReason(e);
       final boolean isOpenSearchLimitBreach = limitReason != null;
       if (!isOpenSearchLimitBreach) {
         throw e;
       }
-      throw new QueryTooBroadException("The query is past an OpenSearch limit: " + limitReason, e);
+      throw new QueryTooBroadException(
+          "The query matches too many concepts or exceeds a search limit; narrow target, maxLevel,"
+              + " or paging",
+          e);
     }
   }
 
@@ -230,7 +226,8 @@ public class OpenSearchServiceImpl implements OpenSearchService {
     final boolean hasTotalAtCountedHitLimit = results.getTotal() >= COUNTED_HIT_LIMIT;
     if (hasTotalAtCountedHitLimit) {
       results.setTotal(
-          fetchWithinOpenSearchLimits(() -> query.fetchConceptCount(operations, terminologies)));
+          fetchWithOpenSearchLimitTranslation(
+              () -> query.fetchConceptCount(operations, terminologies)));
     }
 
     return results;
@@ -340,14 +337,18 @@ public class OpenSearchServiceImpl implements OpenSearchService {
     }
 
     // query on operations
-    final SearchHits<Concept> hits = operations.search(searchQuery.build(), Concept.class, indices);
+    final SearchHits<Concept> hits =
+        fetchWithOpenSearchLimitTranslation(
+            () -> operations.search(searchQuery.build(), Concept.class, indices));
 
     // logger.debug("result count: {}", hits.getTotalHits());
 
     final ConceptResultList result = new ConceptResultList();
 
     if (hits.getTotalHits() >= 10000) {
-      result.setTotal(operations.count(searchQuery.build(), Concept.class, indices));
+      result.setTotal(
+          fetchWithOpenSearchLimitTranslation(
+              () -> operations.count(searchQuery.build(), Concept.class, indices)));
     } else {
       result.setTotal(hits.getTotalHits());
     }
@@ -1481,7 +1482,9 @@ public class OpenSearchServiceImpl implements OpenSearchService {
 
     // descendantOf: descendant of any anchor (optionally within maxLevel), or an anchor itself
     if (!descendantOf.isEmpty()) {
-      final Integer maxLevel = searchCriteria.getMaxLevel();
+      final Integer maxLevel =
+          HierarchyDepthProvider.fetchClampedMaxLevel(
+              operations, terminology.getIndexName(), searchCriteria.getMaxLevel());
       final BoolQueryBuilder branch = QueryBuilders.boolQuery().minimumShouldMatch(1);
       if (maxLevel == null) {
         branch.should(QueryBuilders.termsQuery("ancestors.code", descendantOf));
@@ -1586,19 +1589,6 @@ public class OpenSearchServiceImpl implements OpenSearchService {
    * @return the depth tokens
    */
   private List<String> getDepthTokens(final List<String> codes, final int maxLevel) {
-    final long tokenCount = (long) codes.size() * maxLevel;
-    if (tokenCount > MAX_DEPTH_TOKENS) {
-      throw new ResponseStatusException(
-          HttpStatus.BAD_REQUEST,
-          "Parameter 'maxLevel' is too large for "
-              + codes.size()
-              + " descendantOf codes: "
-              + maxLevel
-              + " levels gives more than "
-              + MAX_DEPTH_TOKENS
-              + " depth tokens");
-    }
-
     final List<String> tokens = new ArrayList<>();
     for (final String code : codes) {
       for (int i = 1; i <= maxLevel; i++) {

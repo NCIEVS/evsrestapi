@@ -2,11 +2,11 @@ package gov.nih.nci.evs.api.configuration;
 
 // import static org.mockito.Mockito.timeout;
 
+import gov.nih.nci.evs.api.service.HierarchyDepthCache;
 import org.apache.hc.core5.http.HttpHost;
 import org.apache.hc.core5.util.Timeout;
 import org.opensearch.client.RestClient;
 import org.opensearch.client.RestHighLevelClient;
-import org.opensearch.data.client.orhlc.OpenSearchRestTemplate;
 import org.opensearch.data.core.OpenSearchOperations;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -74,16 +74,15 @@ public class OpensearchConfiguration {
     // return RestClients.create(clientConfiguration).rest();
   }
 
-  /**
-   * Open search operations. This is needed in order to inject an OpenSearchOperations into the
-   * right place.
-   *
-   * @return the open search operations
-   */
+  /** Shares one depth cache between GET search and deserialized POST query nodes. */
+  @Bean
+  public HierarchyDepthCache hierarchyDepthCache() {
+    return new HierarchyDepthCache(client());
+  }
+
   @SuppressWarnings("resource")
   @Bean
   public OpenSearchOperations openSearchOperations() {
-    //    return new EvsOpenSearchRestTemplate(client());
-    return new OpenSearchRestTemplate(client());
+    return new HierarchyOpenSearchRestTemplate(client(), hierarchyDepthCache());
   }
 }
