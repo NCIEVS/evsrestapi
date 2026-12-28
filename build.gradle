@@ -19,7 +19,7 @@ ext['spring-framework.version'] = '7.0.10'
 ext['jackson-bom.version'] = '3.1.8'
 ext['jackson-2-bom.version'] = '2.21.8'
 // Keep the security patch newer than Boot's managed Tomcat version.
-ext['tomcat.version'] = '11.0.25'
+ext['tomcat.version'] = '11.0.29'
 
 // Extra Properties
 ext {
@@ -198,8 +198,10 @@ test {
 def selfContainedTestPatterns = [
   'gov.nih.nci.evs.api.ApplicationTests',
   'gov.nih.nci.evs.api.model.*',
-  'gov.nih.nci.evs.api.query.*JsonDeserializationTests',
+  'gov.nih.nci.evs.api.query.JsonStringDeserializationTests',
   'gov.nih.nci.evs.api.query.*SelectorValidationUnitTest',
+  'gov.nih.nci.evs.api.query.InSubsetInputValidationUnitTest',
+  'gov.nih.nci.evs.api.query.InSubsetBehaviorUnitTest',
   'gov.nih.nci.evs.api.code.*',
   'gov.nih.nci.evs.api.testhelpers.*',
   'gov.nih.nci.evs.api.util.*UnitTest',
