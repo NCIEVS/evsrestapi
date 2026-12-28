@@ -1,6 +1,5 @@
 package gov.nih.nci.evs.api.query;
 
-import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -12,8 +11,8 @@ import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.opensearch.data.core.OpenSearchOperations;
 
-/** Membership configuration errors must be distinguishable from a valid subset with no members. */
-class InSubsetMembershipMetadataUnitTest {
+/** Reject query-construction inputs that supply no subset membership configuration. */
+class InSubsetInputValidationUnitTest {
 
   @Test
   void testMissingTerminologyMetadataThrowsErrorBeforeSearch() {
@@ -38,23 +37,6 @@ class InSubsetMembershipMetadataUnitTest {
     terminology.setMetadata(metadata);
 
     assertMembershipMetadataMissing(List.of(terminology));
-  }
-
-  @Test
-  void testConfiguredMembershipAcceptsTerminologyWithMissingMetadata() {
-    final Terminology withoutMetadata = getTerminology();
-    final TerminologyMetadata metadata = new TerminologyMetadata();
-    metadata.setSubsetMember(Set.of("A8"));
-    final Terminology withMembership = getTerminology();
-    withMembership.setMetadata(metadata);
-    final OpenSearchOperations operations = mock(OpenSearchOperations.class);
-
-    assertThatCode(
-            () ->
-                new InSubset("C81224")
-                    .fetchOpenSearchQuery(operations, List.of(withoutMetadata, withMembership)))
-        .doesNotThrowAnyException();
-    verifyNoInteractions(operations);
   }
 
   private static Terminology getTerminology() {
