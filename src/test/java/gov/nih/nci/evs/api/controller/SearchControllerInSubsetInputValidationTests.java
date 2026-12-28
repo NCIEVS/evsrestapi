@@ -55,15 +55,16 @@ class SearchControllerInSubsetInputValidationTests extends AbstractSearchControl
     postNodeQuery(terminology, query, "minimal", 0, 10)
         .andExpect(status().isBadRequest())
         .andExpect(
-            result -> {
-              assertThat(result.getResolvedException())
-                  .isInstanceOf(HttpMessageNotReadableException.class);
-              final JsonMappingException error =
-                  (JsonMappingException) result.getResolvedException().getCause();
-              assertThat(error.getPath())
-                  .extracting(JsonMappingException.Reference::getFieldName)
-                  .contains("target");
-            });
+            result ->
+                assertThat(result.getResolvedException())
+                    .isInstanceOf(HttpMessageNotReadableException.class)
+                    .cause()
+                    .isInstanceOfSatisfying(
+                        JsonMappingException.class,
+                        error ->
+                            assertThat(error.getPath())
+                                .extracting(JsonMappingException.Reference::getFieldName)
+                                .contains("target")));
   }
 
   private static Stream<Arguments> getUnknownFieldTerminologies() {

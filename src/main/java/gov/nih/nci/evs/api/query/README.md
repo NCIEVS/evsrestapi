@@ -369,9 +369,10 @@ With NCIt's `A8` membership metadata this has the same matching behavior as:
 ```
 
 The required `target` has the same exact, case-sensitive name-or-code matching behavior as
-`HasAssociation`. An empty subset or unknown target returns no members. Terminologies without
-membership metadata contribute no association types; if none of the searched terminologies defines
-one, the node rejects the query.
+`HasAssociation`. Empty-string and whitespace-only targets intentionally return HTTP 200 with no
+members, as they do for `HasAssociation`. An empty subset or unknown target returns no members.
+Terminologies without membership metadata contribute no association types; if none of the searched
+terminologies defines one, the node rejects the query.
 
 **CDISC grouper behavior is deliberately excluded.** The legacy subset search and member endpoints
 can hide ordinary members of CDISC groupers to present codelists or other groupers. `InSubset`

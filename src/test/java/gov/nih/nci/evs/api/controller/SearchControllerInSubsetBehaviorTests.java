@@ -14,6 +14,13 @@ import org.junit.jupiter.params.provider.MethodSource;
 /** Compare membership sugar and explicit associations against reviewed NCIt 25.12e members. */
 class SearchControllerInSubsetBehaviorTests extends AbstractSearchControllerQueryNodeTests {
 
+  private static final String IN_SUBSET_NODE_TYPE = "InSubset";
+  private static final String HAS_ASSOCIATION_NODE_TYPE = "HasAssociation";
+  private static final String ASSOCIATION_FIELD = "association";
+  private static final String CONCEPT_IN_SUBSET = "A8";
+  private static final List<String> MEMBERSHIP_NODE_TYPES =
+      List.of(IN_SUBSET_NODE_TYPE, HAS_ASSOCIATION_NODE_TYPE);
+
   private static final ExpectedPage DERIVATION_TYPES =
       new ExpectedPage(
           0,
@@ -40,19 +47,15 @@ class SearchControllerInSubsetBehaviorTests extends AbstractSearchControllerQuer
     return union(
         cross(
             List.of(NCIT),
-            List.of("InSubset", "HasAssociation"),
+            MEMBERSHIP_NODE_TYPES,
             List.of("C81224", "CDISC ADaM Derivation Type Terminology"),
             List.of(DERIVATION_TYPES)),
         cross(
             List.of(NCIT),
-            List.of("InSubset", "HasAssociation"),
+            MEMBERSHIP_NODE_TYPES,
             List.of("__EVS_UNKNOWN_SUBSET__", "", " "),
             List.of(NO_MEMBERS)),
-        cross(
-            List.of(NCIT),
-            List.of("InSubset", "HasAssociation"),
-            List.of("C61410"),
-            List.of(CDISC_MEMBERS)));
+        cross(List.of(NCIT), MEMBERSHIP_NODE_TYPES, List.of("C61410"), List.of(CDISC_MEMBERS)));
   }
 
   @ParameterizedTest(name = "{index}: terminology={0}; node={1}; target={2}; expected={3}")
@@ -65,8 +68,8 @@ class SearchControllerInSubsetBehaviorTests extends AbstractSearchControllerQuer
       throws Exception {
     final ObjectNode query =
         ThreadLocalMapper.get().createObjectNode().put("type", nodeType).put("target", target);
-    if ("HasAssociation".equals(nodeType)) {
-      query.put("association", "A8");
+    if (HAS_ASSOCIATION_NODE_TYPE.equals(nodeType)) {
+      query.put(ASSOCIATION_FIELD, CONCEPT_IN_SUBSET);
     }
 
     final var response =
