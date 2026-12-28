@@ -1,3 +1,4 @@
+%% Shared JSON codec suite; the node field and whitespace domains shown below are preserved.
 %% Skills: elijahsimkin/claude-skills main c1a76c336048c576deb22de4c7c8dcb663956f15
 %% Baseline: d34e6930; 120 approved endpoint cases + 1 stored-property regression.
 %%{init: {'theme':'neutral','flowchart':{'htmlLabels':true,'nodeSpacing':24,'rankSpacing':40},'themeVariables':{'fontSize':'15px'}}}%%
@@ -7,11 +8,11 @@ flowchart LR
   E --> P
   B1["Em space remains U+2003"]
   B1C["HasProperty.property / target<br/>PropertyQualifier.qualifier / target"]
-  B1T["HasPropertyJsonDeserializationTests<br/>testStringFieldPreservesEmSpace<br/>✓ explicit mapper · 4 cases"]
+  B1T["QueryJsonCodecTests<br/>testQueryStringFieldPreservesEmSpace<br/>HasProperty rows<br/>✓ explicit mapper · 4 cases"]
   P --> B1
   B1 --> B1C
   B1C --> B1T
-  S["Shared JsonStringDeserializationTests<br/>Existing six whitespace strings, including empty string<br/>Reused; not duplicated or counted in this PR"]
+  S["Shared QueryJsonCodecTests<br/>Existing six whitespace strings, including empty string<br/>Reused; not duplicated or counted in this PR"]
   E --> S
   classDef happy fill:#E1F5EE,stroke:#0F6E56,color:#085041;
   classDef unhappy fill:#FAECE7,stroke:#993C1D,color:#712B13;

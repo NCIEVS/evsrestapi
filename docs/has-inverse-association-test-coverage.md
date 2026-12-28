@@ -104,7 +104,7 @@ Every row below uses `SearchControllerHasInverseAssociationBehaviorTests.testVal
 - [Node implementation](../src/main/java/gov/nih/nci/evs/api/query/HasInverseAssociation.java)
 - [Rejected-request tests](../src/test/java/gov/nih/nci/evs/api/controller/SearchControllerHasInverseAssociationInputValidationTests.java)
 - [Behavior tests](../src/test/java/gov/nih/nci/evs/api/controller/SearchControllerHasInverseAssociationBehaviorTests.java)
-- [JSON field-binding tests](../src/test/java/gov/nih/nci/evs/api/query/HasInverseAssociationJsonDeserializationTests.java)
+- [JSON field-binding tests](../src/test/java/gov/nih/nci/evs/api/query/QueryJsonCodecTests.java)
 - [Selector validation units](../src/test/java/gov/nih/nci/evs/api/query/HasInverseAssociationSelectorValidationUnitTest.java)
 
 ## Diagrams
@@ -114,7 +114,7 @@ Every row below uses `SearchControllerHasInverseAssociationBehaviorTests.testVal
 [Mermaid source](has-inverse-association-input-validation-coverage.mmd)
 
 ```mermaid
-%% Scoped to PR #562: HasInverseAssociation; no tests or domains changed.
+%% Scoped to PR #562: HasInverseAssociation; case domains unchanged.
 %% Skills: elijahsimkin/claude-skills main c1a76c336048c576deb22de4c7c8dcb663956f15
 %% Original application snapshot: dea0d472ddd98548ebc9b039745fa1f40b8f98de.
 %% Error-list contract and assertions refreshed in this PR; approved domains and counts unchanged.
@@ -284,7 +284,7 @@ flowchart LR
 [Mermaid source](has-inverse-association-json-coverage.mmd)
 
 ```mermaid
-%% Scoped to PR #562: HasInverseAssociation; no tests or domains changed.
+%% Scoped to PR #562: HasInverseAssociation; case domains unchanged.
 %% Skills: elijahsimkin/claude-skills main c1a76c336048c576deb22de4c7c8dcb663956f15
 %% Application: dea0d472ddd98548ebc9b039745fa1f40b8f98de; approved scope and cases unchanged.
 %%{init: {'theme':'neutral','flowchart':{'htmlLabels':true,'nodeSpacing':24,'rankSpacing':40},'themeVariables':{'fontSize':'15px'}}}%%
@@ -294,10 +294,10 @@ flowchart LR
   E["JacksonConfiguration.objectMapper<br/>HasInverseAssociation JSON deserialization · PR #562<br/>2 cases owned by this PR<br/>Plus 6 shared cases owned by #531, referenced as shared-layer evidence"]
   W["JSON string literal → Java String<br/>Six confirmed literal/value pairs<br/>empty; one space; three spaces; TAB; LF; U+2003"]
   WC["Exact expected value, length and Unicode code points<br/>No trimming or normalization"]
-  WT["JsonStringDeserializationTests<br/>testWhitespaceStringPreservesExactValue<br/>✓ explicit · mapper unit · 6 cases<br/>Six shared cases owned by #531; counted once in the 172-case plan."]
+  WT["QueryJsonCodecTests<br/>testWhitespaceStringPreservesExactValue<br/>✓ explicit · mapper unit · 6 cases<br/>Six shared cases owned by #531; counted once in the 172-case plan."]
   IA["HasInverseAssociation binding through EvsQuery discriminator<br/>association = U+2003; target = U+2003<br/>One field varied in each case"]
   IAC["Concrete HasInverseAssociation class + exact field value"]
-  IAT["HasInverseAssociationJsonDeserializationTests<br/>testAssociationPreservesEmSpace<br/>testTargetPreservesEmSpace<br/>✓ explicit · mapper unit · 2 cases"]
+  IAT["QueryJsonCodecTests<br/>testQueryStringFieldPreservesEmSpace<br/>HasInverseAssociation rows<br/>✓ explicit · mapper unit · 2 cases"]
   L["JSON preservation does not imply HTTP acceptance.<br/>Endpoint string products retain empty string and one space only.<br/>Null/omission remain distinct approved endpoint states.<br/>No library resource-default boundaries or new cases are introduced."]
   E --> W
   W --> WC
