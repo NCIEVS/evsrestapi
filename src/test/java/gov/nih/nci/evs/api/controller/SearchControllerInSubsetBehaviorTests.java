@@ -53,7 +53,18 @@ class SearchControllerInSubsetBehaviorTests extends AbstractSearchControllerQuer
         cross(
             List.of(NCIT),
             MEMBERSHIP_NODE_TYPES,
-            List.of("__EVS_UNKNOWN_SUBSET__", "", " "),
+            List.of(
+                "CDISC",
+                "cdisc adam derivation type terminology",
+                "CDISC ADaM Derivation Type",
+                "ADaM Derivation Type Terminology",
+                "CDISC ADaM Derivation Type Terminologyx",
+                " CDISC ADaM Derivation Type Terminology ",
+                "CDISC ADaM Derivation Type Terminology*",
+                "C9292",
+                "__EVS_UNKNOWN_SUBSET__",
+                "",
+                " "),
             List.of(NO_MEMBERS)),
         cross(List.of(NCIT), MEMBERSHIP_NODE_TYPES, List.of("C61410"), List.of(CDISC_MEMBERS)));
   }
