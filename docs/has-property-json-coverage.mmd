@@ -1,4 +1,3 @@
-%% Field-wiring cases consolidated into JsonStringDeserializationTests in #566; case values and counts preserved.
 %% Skills: elijahsimkin/claude-skills main c1a76c336048c576deb22de4c7c8dcb663956f15
 %% Baseline: d34e6930; 120 approved endpoint cases + 1 stored-property regression.
 %%{init: {'theme':'neutral','flowchart':{'htmlLabels':true,'nodeSpacing':24,'rankSpacing':40},'themeVariables':{'fontSize':'15px'}}}%%
@@ -8,7 +7,7 @@ flowchart LR
   E --> P
   B1["Em space remains U+2003"]
   B1C["HasProperty.property / target<br/>PropertyQualifier.qualifier / target"]
-  B1T["JsonStringDeserializationTests<br/>testQueryStringFieldPreservesEmSpace<br/>HasProperty rows<br/>✓ explicit mapper · 4 cases"]
+  B1T["HasPropertyJsonDeserializationTests<br/>testStringFieldPreservesEmSpace<br/>✓ explicit mapper · 4 cases"]
   P --> B1
   B1 --> B1C
   B1C --> B1T

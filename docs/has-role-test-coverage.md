@@ -102,7 +102,7 @@ Every row below uses `SearchControllerHasRoleBehaviorTests.testValidInputsReturn
 - [Node implementation](../src/main/java/gov/nih/nci/evs/api/query/HasRole.java)
 - [Rejected-request tests](../src/test/java/gov/nih/nci/evs/api/controller/SearchControllerHasRoleInputValidationTests.java)
 - [Behavior tests](../src/test/java/gov/nih/nci/evs/api/controller/SearchControllerHasRoleBehaviorTests.java)
-- [JSON field-binding tests](../src/test/java/gov/nih/nci/evs/api/query/JsonStringDeserializationTests.java)
+- [JSON field-binding tests](../src/test/java/gov/nih/nci/evs/api/query/HasRoleJsonDeserializationTests.java)
 - [Selector validation units](../src/test/java/gov/nih/nci/evs/api/query/HasRoleSelectorValidationUnitTest.java)
 
 ## Diagrams
@@ -275,12 +275,10 @@ flowchart LR
 
 ### has-role-json-coverage.mmd
 
-Field-wiring cases now run as rows in the shared JsonStringDeserializationTests; values and counts are preserved.
-
 [Mermaid source](has-role-json-coverage.mmd)
 
 ```mermaid
-%% Scoped to PR #531: HasRole; case domains unchanged.
+%% Scoped to PR #531: HasRole; no tests or domains changed.
 %% Skills: elijahsimkin/claude-skills main c1a76c336048c576deb22de4c7c8dcb663956f15
 %% Application: dea0d472ddd98548ebc9b039745fa1f40b8f98de; approved scope and cases unchanged.
 %%{init: {'theme':'neutral','flowchart':{'htmlLabels':true,'nodeSpacing':24,'rankSpacing':40},'themeVariables':{'fontSize':'15px'}}}%%
@@ -293,7 +291,7 @@ flowchart LR
   WT["JsonStringDeserializationTests<br/>testWhitespaceStringPreservesExactValue<br/>✓ explicit · mapper unit · 6 cases<br/>Six shared cases owned by #531; counted once in the 172-case plan."]
   HR["HasRole binding through EvsQuery discriminator<br/>role = U+2003; target = U+2003<br/>One field varied in each case"]
   HRC["Concrete HasRole class + exact field value"]
-  HRT["JsonStringDeserializationTests<br/>testQueryStringFieldPreservesEmSpace<br/>HasRole rows<br/>✓ explicit · mapper unit · 2 cases"]
+  HRT["HasRoleJsonDeserializationTests<br/>testRolePreservesEmSpace<br/>testTargetPreservesEmSpace<br/>✓ explicit · mapper unit · 2 cases"]
   L["JSON preservation does not imply HTTP acceptance.<br/>Endpoint string products retain empty string and one space only.<br/>Null/omission remain distinct approved endpoint states.<br/>No library resource-default boundaries or new cases are introduced."]
   E --> W
   W --> WC
