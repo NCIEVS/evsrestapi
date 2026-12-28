@@ -44,9 +44,7 @@ class SearchControllerLogicalQueryInputValidationTests
   @MethodSource("getRequiredChildInputs")
   void testNullChildReturnsBadRequestNamingRequiredField(
       final String terminology, final String json, final String field) {
-    final var response = exchangeQuery(terminology, json, 0, 10);
-    assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-    assertThat(getErrorMessage(response)).contains(field).contains("must not be null");
+    verifyBadRequest(terminology, json, field, "must not be null");
   }
 
   private static Stream<Arguments> getUnknownSelectorInputs() {
@@ -82,26 +80,19 @@ class SearchControllerLogicalQueryInputValidationTests
   void testNestedUnknownSelectorReturnsBadRequestDespiteValidAlternatives(
       final String terminology, final EvsQuery child, final String field, final String selector)
       throws Exception {
-    final var response =
-        exchangeQuery(
-            terminology,
-            ThreadLocalMapper.get().writeValueAsString(Context.MIXED.getQuery(child)),
-            0,
-            10);
-    assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
-    assertThat(getErrorMessage(response))
-        .contains(field)
-        .contains(selector)
-        .contains("ncit 25.12e");
+    verifyBadRequest(
+        terminology,
+        ThreadLocalMapper.get().writeValueAsString(Context.MIXED.getQuery(child)),
+        field,
+        selector,
+        "ncit 25.12e");
   }
 
   @Test
   void testNestedMissingTermReturnsBadRequestNamingCompletePath() {
     final String json =
         "{\"type\":\"And\",\"children\":[{\"type\":\"Or\",\"children\":[{\"type\":\"Not\",\"child\":{\"type\":\"Exact\",\"term\":null}}]}]}";
-    assertThat(getErrorMessage(exchangeQuery(NCIT, json, 0, 10)))
-        .contains("children[0].children[0].child.term")
-        .contains("must not be null");
+    verifyBadRequest(NCIT, json, "children[0].children[0].child.term", "must not be null");
   }
 
   @Test
@@ -128,6 +119,13 @@ class SearchControllerLogicalQueryInputValidationTests
     assertThat(getErrorMessage(response))
         .contains("at most " + EvsQuery.MAX_QUERY_DEPTH)
         .doesNotContain("isn't a role");
+  }
+
+  private void verifyBadRequest(
+      final String terminology, final String json, final String... messageFragments) {
+    final var response = exchangeQuery(terminology, json, 0, 10);
+    assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    assertThat(getErrorMessage(response)).contains(messageFragments);
   }
 
   private static EvsQuery getExcessivelyDeepQuery() {

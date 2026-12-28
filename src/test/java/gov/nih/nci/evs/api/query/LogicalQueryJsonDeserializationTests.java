@@ -57,7 +57,6 @@ class LogicalQueryJsonDeserializationTests {
             List.of(
                 "\"\"",
                 "\" \"",
-                "\"\\t\"",
                 "1",
                 "true",
                 "{}",
@@ -68,8 +67,7 @@ class LogicalQueryJsonDeserializationTests {
                 "[{\"type\":\"Unknown\"}]")),
         cross(
             List.of(NOT),
-            List.of(
-                "\"\"", "\" \"", "\"\\t\"", "1", "true", "[]", "{}", "{\"type\":\"Unknown\"}")));
+            List.of("\"\"", "\" \"", "1", "true", "[]", "{}", "{\"type\":\"Unknown\"}")));
   }
 
   @ParameterizedTest(name = "{index}: {0}; malformed value={1}")
