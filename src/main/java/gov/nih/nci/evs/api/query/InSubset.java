@@ -1,5 +1,7 @@
 package gov.nih.nci.evs.api.query;
 
+import static gov.nih.nci.evs.api.query.RawBoolQueries.getAnyOfQuery;
+
 import gov.nih.nci.evs.api.model.Terminology;
 import gov.nih.nci.evs.api.model.TerminologyMetadata;
 import jakarta.validation.constraints.NotNull;
@@ -19,13 +21,12 @@ import org.opensearch.index.query.QueryBuilder;
  *
  * <p>The subset is given by its code or name, like any relationship's target.
  *
- * <p><b>Exploratory.</b> Combinations of subsets (in any of several, in all of them, in one but not
- * another) combine {@link InSubset}s with {@link Or}, {@link And}, and {@link Not}: each membership
- * is its own association entry, so combining per concept is correct.
+ * <p>This node only checks stored membership associations. CDISC grouper filtering is outside its
+ * scope: unlike the legacy search's {@code subset} parameter, it does not restrict a grouper's
+ * members to concepts named "CDISC ...". A separate filter may add that behavior later.
  *
- * <p>Unlike the current search's {@code subset} parameter, this doesn't narrow a CDISC grouper
- * subset to members named "CDISC ...". That special case is business logic in {@code
- * OpenSearchServiceImpl}, left out until it's decided whether the query language should keep it.
+ * <p>Subset combinations are deferred to the logical nodes ({@link And}, {@link Or}, and {@link
+ * Not}); this node takes one subset target.
  */
 public final class InSubset extends EvsQuery {
 
@@ -77,12 +78,15 @@ public final class InSubset extends EvsQuery {
   @Override
   public QueryBuilder fetchOpenSearchQuery(
       final OpenSearchOperations operations, final List<Terminology> terminologies) {
-    final List<EvsQuery> memberships =
+    final List<QueryBuilder> memberships =
         getMembershipTypeNamesOrCodes(terminologies).stream()
-            .map(membershipType -> (EvsQuery) new HasAssociation(membershipType, target))
+            .map(
+                membershipType ->
+                    new HasAssociation(membershipType, target)
+                        .fetchOpenSearchQuery(operations, terminologies))
             .toList();
 
-    return new Or(memberships).fetchOpenSearchQuery(operations, terminologies);
+    return getAnyOfQuery(memberships);
   }
 
   /**
