@@ -726,10 +726,11 @@ public class SearchController extends BaseController {
     final List<Terminology> terminologies =
         parseAndValidateTerminologiesFromSearchCriteria(searchCriteria, license);
 
-    validateQuery(query, terminologies);
-
     final ConceptResultList results;
     try {
+      // Bound recursive metadata validation before visiting any child catalogs.
+      query.checkDepth();
+      validateQuery(query, terminologies);
       results =
           openSearchService.findQueryConceptsWithExactTotal(query, terminologies, searchCriteria);
     } catch (final QueryTooBroadException e) {

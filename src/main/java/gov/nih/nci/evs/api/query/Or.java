@@ -1,6 +1,9 @@
 package gov.nih.nci.evs.api.query;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonInclude.Include;
 import gov.nih.nci.evs.api.model.Terminology;
+import gov.nih.nci.evs.api.service.OpensearchQueryService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.util.ArrayList;
@@ -11,13 +14,19 @@ import org.opensearch.index.query.QueryBuilder;
 import org.opensearch.index.query.QueryBuilders;
 
 /**
- * Matches concepts that any child query matches. No children matches nothing, so an empty list of
- * alternatives, e.g. a role target that found no concepts, doesn't widen a search to everything.
+ * Matches concepts that any child query matches. An empty children list matches nothing, so an
+ * empty list of alternatives, e.g. a role target that found no concepts, doesn't widen a search to
+ * everything.
  */
 public class Or extends EvsQuery {
 
-  /** The queries of which at least one must match. */
-  @NotNull private List<@NotNull @Valid EvsQuery> children;
+  /**
+   * Keep empty arrays in JSON: omitting them would turn a valid constant query into an invalid
+   * missing-field request.
+   */
+  @JsonInclude(Include.ALWAYS)
+  @NotNull
+  private List<@NotNull @Valid EvsQuery> children;
 
   /** Instantiates an empty {@link Or}. */
   public Or() {
@@ -39,9 +48,6 @@ public class Or extends EvsQuery {
    * @return the children
    */
   public List<EvsQuery> getChildren() {
-    if (children == null) {
-      children = new ArrayList<>();
-    }
     return children;
   }
 
@@ -52,6 +58,14 @@ public class Or extends EvsQuery {
    */
   public void setChildren(final List<EvsQuery> children) {
     this.children = children;
+  }
+
+  @Override
+  public void validate(final Terminology terminology, final OpensearchQueryService osQueryService)
+      throws Exception {
+    for (final EvsQuery child : children) {
+      child.validate(terminology, osQueryService);
+    }
   }
 
   /* see superclass */

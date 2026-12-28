@@ -28,15 +28,13 @@ queries, and how to add a new node.
 - Typeahead isn't a node: it's `service/Typeahead`, which ranks suggestions with its own sorts and
   can't be nested in a tree.
 
-## Combining Conditions: Raw OpenSearch For Now
+## Combining Conditions
 
-- Queries will eventually be built almost entirely from logical operator nodes (`And`, `Or`,
-  `Not`). On the exploratory branch `eas/explore-filters` they're merged in and may be used to
-  combine nodes, e.g. in tests. They're still only lightly tested: on other branches, don't add them
-  and don't depend on `eas/logical-operators`.
-- Until they land, combine conditions inside `fetchOpenSearchQuery` with raw OpenSearch
-  (`QueryBuilders.boolQuery()`, `nestedQuery`, `constantScoreQuery`, ...). This code will be
-  refactored onto the logical nodes later.
+- Use `And`, `Or`, and `Not` for concept-level composition. They forward validation to every
+  child before matching; don't add controller subtype checks or skip validation for alternatives.
+- Keep raw OpenSearch for field-local conditions (`nestedQuery`, `constantScoreQuery`, ...),
+  especially conditions that must match the same nested entry. Refactoring existing helpers is
+  separate from the logical-node validation work.
 - Build leaf conditions with `MatchAnyOf` (or `NameOrCodeMatch` for a name or code) and call its
   `fetchOpenSearchQuery` instead of writing `termQuery`/`termsQuery` by hand.
 - `MatchAnyOf` and `NameOrCodeMatch` are only for building nodes. Don't make them public.
@@ -44,5 +42,8 @@ queries, and how to add a new node.
 
 ## Tests
 
-- Node tests are being redone with a new approach; the earlier per-node tests were removed.
+- Logical-node JSON tests own representation equivalence; use canonical nulls in downstream
+  rejection products. Keep valid empty arrays distinct from null and preserve them in serialization.
+- Logical forwarding units own operator/position combinations. Endpoint input tests contain only
+  rejected requests; behavior tests contain only valid queries with independent expected matches.
 - `EvsQueryTest` covers what every node shares: the terminology checks and the query depth limit.
