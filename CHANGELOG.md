@@ -13,6 +13,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   records `hierarchyFields` when they are present. Terminologies must be reindexed for
   hierarchy search
 ### Changed
+- `HasInverseAssociation` now returns HTTP 400 for unknown, misspelled, differently cased, blank or
+  padded association selectors instead of HTTP 200 with empty results. Selectors must exactly
+  match an association code or name in the searched terminology's metadata; unknown-selector
+  errors list the valid codes and names. Nonmatching target strings remain valid and return
+  HTTP 200 with empty results. This behavior change affects API clients, including MCP integrations.
 - Direct `HasProperty` requests now reject blank, unknown, misspelled, differently cased and
   padded property or qualifier selectors with HTTP 400. Previously these executed with HTTP 200:
   invalid positive conditions usually matched nothing, while alternatives or negation could retain
