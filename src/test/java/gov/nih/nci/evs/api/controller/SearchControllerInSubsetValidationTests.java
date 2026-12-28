@@ -18,7 +18,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 
 /** Invalid request shapes must fail before subset membership is searched. */
-class SearchControllerInSubsetInputValidationTests extends AbstractSearchControllerQueryNodeTests {
+class SearchControllerInSubsetValidationTests extends AbstractSearchControllerQueryNodeTests {
 
   private static Stream<Arguments> getMissingTargetInputs() {
     return cross(
