@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonInclude.Include;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import gov.nih.nci.evs.api.model.Terminology;
+import gov.nih.nci.evs.api.service.OpensearchQueryService;
 import java.util.List;
 import org.opensearch.data.core.OpenSearchOperations;
 import org.opensearch.index.query.QueryBuilder;
@@ -42,6 +43,16 @@ import org.opensearch.index.query.QueryBuilder;
 })
 @JsonInclude(Include.NON_EMPTY)
 public interface QualifierCondition {
+
+  /**
+   * Validate every leaf, including alternatives and negations, before matching so an invalid
+   * selector cannot be hidden by another branch.
+   *
+   * @param terminology the terminology searched
+   * @param osQueryService access to its qualifier metadata
+   * @throws Exception if a selector is unknown or metadata cannot be read
+   */
+  void validate(Terminology terminology, OpensearchQueryService osQueryService) throws Exception;
 
   /**
    * Returns a query matching property entries whose qualifiers meet this condition. Runs inside the
