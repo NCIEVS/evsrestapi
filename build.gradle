@@ -200,6 +200,7 @@ def selfContainedTestPatterns = [
   'gov.nih.nci.evs.api.model.*',
   'gov.nih.nci.evs.api.query.*JsonDeserializationTests',
   'gov.nih.nci.evs.api.query.*SelectorValidationUnitTest',
+  'gov.nih.nci.evs.api.query.InSubsetMembershipMetadataUnitTest',
   'gov.nih.nci.evs.api.code.*',
   'gov.nih.nci.evs.api.testhelpers.*',
   'gov.nih.nci.evs.api.util.*UnitTest',
