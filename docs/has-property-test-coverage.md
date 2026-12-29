@@ -338,7 +338,7 @@ with fixed expected-page variables. These are inputs/oracles, not captured API r
 - [QualifierCondition](../src/main/java/gov/nih/nci/evs/api/query/QualifierCondition.java)
 - [Input validation](../src/test/java/gov/nih/nci/evs/api/controller/SearchControllerHasPropertyInputValidationTests.java)
 - [Behavior](../src/test/java/gov/nih/nci/evs/api/controller/SearchControllerHasPropertyBehaviorTests.java)
-- [JSON wiring](../src/test/java/gov/nih/nci/evs/api/query/JsonStringDeserializationTests.java)
+- [JSON wiring](../src/test/java/gov/nih/nci/evs/api/query/QueryJsonCodecTests.java)
 - [Catalog unit checks](../src/test/java/gov/nih/nci/evs/api/query/HasPropertySelectorValidationUnitTest.java)
 - [JSON input factories](../src/test/java/gov/nih/nci/evs/api/testhelpers/PropertyQueryInputs.java)
 
@@ -613,11 +613,11 @@ flowchart LR
   E --> P
   B1["Em space remains U+2003"]
   B1C["HasProperty.property / target<br/>PropertyQualifier.qualifier / target"]
-  B1T["JsonStringDeserializationTests<br/>testQueryStringFieldPreservesEmSpace<br/>HasProperty rows<br/>✓ explicit mapper · 4 cases"]
+  B1T["QueryJsonCodecTests<br/>testQueryStringFieldPreservesEmSpace<br/>HasProperty rows<br/>✓ explicit mapper · 4 cases"]
   P --> B1
   B1 --> B1C
   B1C --> B1T
-  S["Shared JsonStringDeserializationTests<br/>Existing six whitespace strings, including empty string<br/>Reused; not duplicated or counted in this PR"]
+  S["Shared QueryJsonCodecTests<br/>Existing six whitespace strings, including empty string<br/>Reused; not duplicated or counted in this PR"]
   E --> S
   classDef happy fill:#E1F5EE,stroke:#0F6E56,color:#085041;
   classDef unhappy fill:#FAECE7,stroke:#993C1D,color:#712B13;

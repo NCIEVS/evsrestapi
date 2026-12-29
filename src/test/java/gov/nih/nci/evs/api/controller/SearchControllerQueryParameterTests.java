@@ -9,8 +9,8 @@ import com.fasterxml.jackson.annotation.JsonSubTypes;
 import gov.nih.nci.evs.api.model.SearchCriteriaWithoutTerminology;
 import gov.nih.nci.evs.api.properties.ApplicationProperties;
 import gov.nih.nci.evs.api.query.EvsQuery;
+import gov.nih.nci.evs.api.testhelpers.QueryJsonExamples;
 import java.util.Arrays;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
@@ -52,24 +52,13 @@ public class SearchControllerQueryParameterTests extends AbstractSearchControlle
   /** The terminology the sample bodies search. */
   private static final String SAMPLE_TERMINOLOGY = "ncit";
 
-  /** A concept of the sample terminology, used as each sample's code or target: Breast. */
-  private static final String SAMPLE_CONCEPT_CODE = "C12971";
-
-  /** A word in the sample terminology's names, used as each sample's search term. */
-  private static final String SAMPLE_TERM = "breast";
-
-  /** A role of the sample terminology: Disease_Has_Primary_Anatomic_Site. */
-  private static final String SAMPLE_ROLE_CODE = "R101";
-
-  /** An association of the sample terminology: Concept_In_Subset. */
-  private static final String SAMPLE_ASSOCIATION_CODE = "A8";
-
   /**
    * A sample body for every node type, each using every field the node declares, on {@link
    * #SAMPLE_TERMINOLOGY}. Every node type must have one: {@link #testEveryNodeTypeHasSampleBody}
    * fails when a node is added without a sample.
    */
-  private static final Map<String, String> SAMPLE_BODY_BY_NODE_TYPE = getSampleBodyByNodeType();
+  private static final Map<String, String> SAMPLE_BODY_BY_NODE_TYPE =
+      QueryJsonExamples.getBodyByNodeType();
 
   /** The application properties, for the UI license key the tests use. */
   @Autowired private ApplicationProperties appProperties;
@@ -363,74 +352,6 @@ public class SearchControllerQueryParameterTests extends AbstractSearchControlle
   private static Stream<Arguments> getSampleBodies() {
     return SAMPLE_BODY_BY_NODE_TYPE.entrySet().stream()
         .map(entry -> Arguments.of(entry.getKey(), entry.getValue()));
-  }
-
-  /**
-   * Returns a sample body for every node type, each using every field the node declares, with codes
-   * of the sample terminology.
-   *
-   * @return the sample bodies by node type
-   */
-  private static Map<String, String> getSampleBodyByNodeType() {
-    final Map<String, String> sampleBodyByNodeType = new LinkedHashMap<>();
-    final String leaf = "{\"type\": \"Exact\", \"term\": \"" + SAMPLE_CONCEPT_CODE + "\"}";
-
-    sampleBodyByNodeType.put("And", "{\"type\": \"And\", \"children\": [" + leaf + "]}");
-    sampleBodyByNodeType.put("Or", "{\"type\": \"Or\", \"children\": [" + leaf + "]}");
-    sampleBodyByNodeType.put("Not", "{\"type\": \"Not\", \"child\": " + leaf + "}");
-    for (final String termSearch : List.of("Exact", "StartsWith", "Contains", "Fuzzy")) {
-      sampleBodyByNodeType.put(
-          termSearch, "{\"type\": \"" + termSearch + "\", \"term\": \"" + SAMPLE_TERM + "\"}");
-    }
-    for (final String hierarchyNode : List.of("HasAncestor", "HasDescendant")) {
-      sampleBodyByNodeType.put(
-          hierarchyNode,
-          "{\"type\": \""
-              + hierarchyNode
-              + "\", \"target\": \""
-              + SAMPLE_CONCEPT_CODE
-              + "\", \"maxLevel\": 1}");
-    }
-    for (final String roleNode : List.of("HasRole", "HasInverseRole")) {
-      sampleBodyByNodeType.put(
-          roleNode,
-          "{\"type\": \""
-              + roleNode
-              + "\", \"role\": \""
-              + SAMPLE_ROLE_CODE
-              + "\", \"target\": \""
-              + SAMPLE_CONCEPT_CODE
-              + "\"}");
-    }
-    for (final String associationNode : List.of("HasAssociation", "HasInverseAssociation")) {
-      sampleBodyByNodeType.put(
-          associationNode,
-          "{\"type\": \""
-              + associationNode
-              + "\", \"association\": \""
-              + SAMPLE_ASSOCIATION_CODE
-              + "\", \"target\": \""
-              + SAMPLE_CONCEPT_CODE
-              + "\"}");
-    }
-    sampleBodyByNodeType.put(
-        "HasSynonym",
-        "{\"type\": \"HasSynonym\", \"target\": \""
-            + SAMPLE_TERM
-            + "\", \"source\": \"NCI\","
-            + " \"termType\": \"PT\", \"subSource\": \"NCI\"}");
-    sampleBodyByNodeType.put(
-        "InSubset", "{\"type\": \"InSubset\", \"target\": \"" + SAMPLE_CONCEPT_CODE + "\"}");
-    // Also uses every qualifier condition type
-    sampleBodyByNodeType.put(
-        "HasProperty",
-        "{\"type\": \"HasProperty\", \"property\": \"P211\", \"target\": \"DNA repair\","
-            + " \"qualifiers\": {\"type\": \"AllQualifiers\", \"conditions\": [{\"type\":"
-            + " \"PropertyQualifier\", \"qualifier\": \"P387\", \"target\": \"GO:0006281\"},"
-            + " {\"type\": \"NoQualifiers\", \"condition\": {\"type\": \"AnyQualifiers\","
-            + " \"conditions\": [{\"type\": \"PropertyQualifier\", \"qualifier\": \"P389\","
-            + " \"target\": \"NR\"}]}}]}}");
-    return sampleBodyByNodeType;
   }
 
   /**
