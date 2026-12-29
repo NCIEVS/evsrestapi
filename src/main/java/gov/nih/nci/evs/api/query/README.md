@@ -265,7 +265,8 @@ The logical-node suites keep representation, rejection, and matching products se
   OpenSearch operations and terminology context to reach the nested child. There is no separate
   logical-node unit suite or shared logical-query input class.
 - `SearchControllerLogicalQueryInputValidationTests` contains only rejected requests: required
-  children, cascaded constraints, nested unknown selectors, malformed binding, and depth precedence.
+  children, cascaded constraints, nested unknown selectors, malformed binding, and depth precedence
+  with the deepest child in either sibling position.
 - `SearchControllerLogicalQueryBehaviorTests` contains only valid requests. Eight fixed NCIt 25.12e
   codes witness all truth assignments for three operands. Every expression is checked against a
   literal expected set and exact total within that bounded universe, avoiding truncated comparisons

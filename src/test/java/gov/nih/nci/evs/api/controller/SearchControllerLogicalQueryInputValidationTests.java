@@ -123,11 +123,26 @@ class SearchControllerLogicalQueryInputValidationTests
                     .isInstanceOf(HttpMessageNotReadableException.class));
   }
 
-  @Test
-  void testExcessiveDepthReturnsBadRequestBeforeUnknownSelectorValidation() throws Exception {
+  private static Stream<Arguments> getExcessiveDepthInputs() {
+    final EvsQuery hasUnknownRoleAtMaxDepth = getRoleAtMaxDepth();
+    final EvsQuery hasBreastCode = new Exact("C12971");
+
+    return cross(
+        List.of(NCIT),
+        List.of(
+            new And(List.of(hasUnknownRoleAtMaxDepth, hasBreastCode)),
+            new And(List.of(hasBreastCode, hasUnknownRoleAtMaxDepth)),
+            new Or(List.of(hasUnknownRoleAtMaxDepth, hasBreastCode)),
+            new Or(List.of(hasBreastCode, hasUnknownRoleAtMaxDepth)),
+            new Not(hasUnknownRoleAtMaxDepth)));
+  }
+
+  @ParameterizedTest
+  @MethodSource("getExcessiveDepthInputs")
+  void testExcessiveDepthReturnsBadRequestBeforeUnknownSelectorValidation(
+      final String terminology, final EvsQuery query) throws Exception {
     final var response =
-        exchangeQuery(
-            NCIT, ThreadLocalMapper.get().writeValueAsString(getExcessivelyDeepQuery()), 0, 10);
+        exchangeQuery(terminology, ThreadLocalMapper.get().writeValueAsString(query), 0, 10);
     assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
     assertThat(getErrorMessage(response))
         .contains("at most " + EvsQuery.MAX_QUERY_DEPTH)
@@ -146,9 +161,9 @@ class SearchControllerLogicalQueryInputValidationTests
         List.of(new Exact("C12971"), new Or(List.of(new Exact("C12971"), new Not(child)))));
   }
 
-  private static EvsQuery getExcessivelyDeepQuery() {
+  private static EvsQuery getRoleAtMaxDepth() {
     EvsQuery query = new HasRole("__EVS_UNKNOWN_ROLE__");
-    for (int depth = 1; depth <= EvsQuery.MAX_QUERY_DEPTH; depth++) {
+    for (int depth = 1; depth < EvsQuery.MAX_QUERY_DEPTH; depth++) {
       query = new Not(query);
     }
 
