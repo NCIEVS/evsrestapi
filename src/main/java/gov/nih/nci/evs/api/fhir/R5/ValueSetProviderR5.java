@@ -1687,10 +1687,7 @@ public class ValueSetProviderR5 implements IResourceProvider {
     // Handle direct concept inclusion
     if (include.hasConcept()) {
       final Terminology conceptTerminology =
-          termUtils.getIndexedTerminologies(osQueryService).stream()
-              .filter(term -> term.getMetadata().getFhirUri().equals(include.getSystem()))
-              .findFirst()
-              .orElse(null);
+          getTerminologyForSystem(include.getSystem(), include.getVersion());
 
       if (conceptTerminology == null) {
         logger.warn("No terminology found for system: {}", include.getSystem());
@@ -1807,7 +1804,12 @@ public class ValueSetProviderR5 implements IResourceProvider {
       for (ValueSet.ConceptSetFilterComponent filter : conceptFilters) {
         List<ValueSetExpansionContainsComponent> filteredConcepts =
             applyConceptFilter(
-                include.getSystem(), filter, textFilter, activeOnly, includeDesignations);
+                include.getSystem(),
+                include.getVersion(),
+                filter,
+                textFilter,
+                activeOnly,
+                includeDesignations);
 
         // Apply version filtering to filter-based concepts with optimization
         if (include.hasVersion()) {
@@ -1822,10 +1824,7 @@ public class ValueSetProviderR5 implements IResourceProvider {
       // Apply property-based filters to existing concepts
       if (!propertyFilters.isEmpty()) {
         Terminology selectedTerminology =
-            termUtils.getIndexedTerminologies(osQueryService).stream()
-                .filter(term -> term.getMetadata().getFhirUri().equals(include.getSystem()))
-                .findFirst()
-                .orElse(null);
+            getTerminologyForSystem(include.getSystem(), include.getVersion());
 
         if (selectedTerminology != null) {
           // OPTIMIZATION: Apply version filtering FIRST to potentially eliminate all concepts early
@@ -1930,10 +1929,7 @@ public class ValueSetProviderR5 implements IResourceProvider {
       // Apply exclusion filters to existing concepts
       if (!exclusionFilters.isEmpty() && !concepts.isEmpty()) {
         Terminology selectedTerminology =
-            termUtils.getIndexedTerminologies(osQueryService).stream()
-                .filter(term -> term.getMetadata().getFhirUri().equals(include.getSystem()))
-                .findFirst()
-                .orElse(null);
+            getTerminologyForSystem(include.getSystem(), include.getVersion());
 
         if (selectedTerminology != null) {
           for (ValueSet.ConceptSetFilterComponent filter : exclusionFilters) {
@@ -1985,10 +1981,7 @@ public class ValueSetProviderR5 implements IResourceProvider {
     // Handle direct concept exclusion
     if (exclude.hasConcept()) {
       final Terminology conceptTerminology =
-          termUtils.getIndexedTerminologies(osQueryService).stream()
-              .filter(term -> term.getMetadata().getFhirUri().equals(exclude.getSystem()))
-              .findFirst()
-              .orElse(null);
+          getTerminologyForSystem(exclude.getSystem(), exclude.getVersion());
 
       if (conceptTerminology == null) {
         logger.warn("No terminology found for system: {}", exclude.getSystem());
@@ -2066,17 +2059,15 @@ public class ValueSetProviderR5 implements IResourceProvider {
       // Apply concept-based filters first
       for (ValueSet.ConceptSetFilterComponent filter : conceptFilters) {
         List<ValueSetExpansionContainsComponent> filteredConcepts =
-            applyConceptFilter(exclude.getSystem(), filter, null, activeOnly, false);
+            applyConceptFilter(
+                exclude.getSystem(), exclude.getVersion(), filter, null, activeOnly, false);
         concepts.addAll(filteredConcepts);
       }
 
       // Apply property-based filters to existing concepts
       if (!propertyFilters.isEmpty()) {
         Terminology selectedTerminology =
-            termUtils.getIndexedTerminologies(osQueryService).stream()
-                .filter(term -> term.getMetadata().getFhirUri().equals(exclude.getSystem()))
-                .findFirst()
-                .orElse(null);
+            getTerminologyForSystem(exclude.getSystem(), exclude.getVersion());
 
         if (selectedTerminology != null) {
           for (ValueSet.ConceptSetFilterComponent filter : propertyFilters) {
@@ -2090,10 +2081,7 @@ public class ValueSetProviderR5 implements IResourceProvider {
       // Apply exclusion filters last to remove concepts from the final set
       if (!exclusionFilters.isEmpty() && !concepts.isEmpty()) {
         Terminology selectedTerminology =
-            termUtils.getIndexedTerminologies(osQueryService).stream()
-                .filter(term -> term.getMetadata().getFhirUri().equals(exclude.getSystem()))
-                .findFirst()
-                .orElse(null);
+            getTerminologyForSystem(exclude.getSystem(), exclude.getVersion());
 
         if (selectedTerminology != null) {
           for (ValueSet.ConceptSetFilterComponent filter : exclusionFilters) {
@@ -2117,6 +2105,7 @@ public class ValueSetProviderR5 implements IResourceProvider {
    * Apply concept filter.
    *
    * @param system the system
+   * @param version the requested system version, or null for the default
    * @param filter the filter
    * @param textFilter the text filter
    * @param activeOnly the active only
@@ -2126,6 +2115,7 @@ public class ValueSetProviderR5 implements IResourceProvider {
    */
   private List<ValueSetExpansionContainsComponent> applyConceptFilter(
       String system,
+      String version,
       ValueSet.ConceptSetFilterComponent filter,
       String textFilter,
       boolean activeOnly,
@@ -2134,11 +2124,7 @@ public class ValueSetProviderR5 implements IResourceProvider {
 
     List<ValueSetExpansionContainsComponent> compList = new ArrayList<>();
 
-    Terminology selectedTerminology =
-        termUtils.getIndexedTerminologies(osQueryService).stream()
-            .filter(term -> term.getMetadata().getFhirUri().equals(system))
-            .findFirst()
-            .orElse(null);
+    Terminology selectedTerminology = getTerminologyForSystem(system, version);
 
     IncludeParam includeParam = new IncludeParam();
     if (includeDesignations) {
@@ -2510,6 +2496,36 @@ public class ValueSetProviderR5 implements IResourceProvider {
   }
 
   /**
+   * Returns the indexed terminology for a FHIR system URI. When a version is requested and that
+   * version is loaded, returns it; otherwise returns the first terminology with the URI, so
+   * requests without a version, or with a version that isn't loaded, behave as before.
+   *
+   * @param system the FHIR system URI
+   * @param version the requested version, or null or empty for none
+   * @return the terminology, or null if no terminology has the URI
+   * @throws Exception the exception
+   */
+  private Terminology getTerminologyForSystem(final String system, final String version)
+      throws Exception {
+    final List<Terminology> terminologiesForSystem =
+        termUtils.getIndexedTerminologies(osQueryService).stream()
+            .filter(term -> term.getMetadata().getFhirUri().equals(system))
+            .toList();
+    final boolean isVersionRequested = version != null && !version.isEmpty();
+    if (isVersionRequested) {
+      final Optional<Terminology> requestedVersion =
+          terminologiesForSystem.stream()
+              .filter(term -> version.equals(term.getVersion()))
+              .findFirst();
+      if (requestedVersion.isPresent()) {
+        return requestedVersion.get();
+      }
+    }
+
+    return terminologiesForSystem.stream().findFirst().orElse(null);
+  }
+
+  /**
    * Passes version.
    *
    * @param contains the contains
@@ -2524,11 +2540,7 @@ public class ValueSetProviderR5 implements IResourceProvider {
       return true;
     }
 
-    Terminology selectedTerminology =
-        termUtils.getIndexedTerminologies(osQueryService).stream()
-            .filter(term -> term.getMetadata().getFhirUri().equals(contains.getSystem()))
-            .findFirst()
-            .orElse(null);
+    Terminology selectedTerminology = getTerminologyForSystem(contains.getSystem(), version);
 
     if (selectedTerminology == null) {
       logger.warn("No terminology found for system: {}", contains.getSystem());
@@ -2592,11 +2604,7 @@ public class ValueSetProviderR5 implements IResourceProvider {
       return concepts;
     }
 
-    Terminology selectedTerminology =
-        termUtils.getIndexedTerminologies(osQueryService).stream()
-            .filter(term -> term.getMetadata().getFhirUri().equals(system))
-            .findFirst()
-            .orElse(null);
+    Terminology selectedTerminology = getTerminologyForSystem(system, version);
 
     if (selectedTerminology == null) {
       logger.warn("No terminology found for system: {} - rejecting all concepts", system);
