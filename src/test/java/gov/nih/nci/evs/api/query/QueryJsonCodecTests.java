@@ -31,7 +31,8 @@ class QueryJsonCodecTests {
 
   private final ObjectMapper mapper = new JacksonConfiguration().objectMapper();
 
-  // Keep global String mapping cases independent of node-specific validation and registration.
+  // Test global mapping classes once, rather than crossing them with every node's input matrix.
+  // docs/README.md records their values and the field-wiring/controller coverage kept separately.
   private record StringField(String value) {}
 
   private static Stream<Arguments> getStringFieldMappings() {
