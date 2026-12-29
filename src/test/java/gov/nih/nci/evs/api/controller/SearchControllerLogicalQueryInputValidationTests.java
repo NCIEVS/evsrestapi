@@ -5,15 +5,17 @@ import static gov.nih.nci.evs.api.testhelpers.ParameterizedCases.union;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import gov.nih.nci.evs.api.query.And;
 import gov.nih.nci.evs.api.query.EvsQuery;
+import gov.nih.nci.evs.api.query.Exact;
 import gov.nih.nci.evs.api.query.HasAssociation;
 import gov.nih.nci.evs.api.query.HasInverseAssociation;
 import gov.nih.nci.evs.api.query.HasInverseRole;
 import gov.nih.nci.evs.api.query.HasProperty;
 import gov.nih.nci.evs.api.query.HasRole;
 import gov.nih.nci.evs.api.query.Not;
+import gov.nih.nci.evs.api.query.Or;
 import gov.nih.nci.evs.api.query.PropertyQualifier;
-import gov.nih.nci.evs.api.testhelpers.LogicalQueryInputs.Context;
 import gov.nih.nci.evs.api.util.ThreadLocalMapper;
 import java.util.List;
 import java.util.stream.Stream;
@@ -48,41 +50,52 @@ class SearchControllerLogicalQueryInputValidationTests
   }
 
   private static Stream<Arguments> getUnknownSelectorInputs() {
+    final EvsQuery hasUnknownRole = new HasRole("__EVS_UNKNOWN_ROLE__");
+    final EvsQuery hasBreastCode = new Exact("C12971");
+
     return union(
         cross(
             List.of(NCIT),
             List.of(
-                new HasRole("__EVS_UNKNOWN_ROLE__"), new HasInverseRole("__EVS_UNKNOWN_ROLE__")),
+                new And(List.of(hasUnknownRole, hasBreastCode)),
+                new And(List.of(hasBreastCode, hasUnknownRole)),
+                new Or(List.of(hasUnknownRole, hasBreastCode)),
+                new Or(List.of(hasBreastCode, hasUnknownRole)),
+                new Not(hasUnknownRole),
+                getMixedQuery(hasUnknownRole),
+                getMixedQuery(new HasInverseRole("__EVS_UNKNOWN_ROLE__"))),
             List.of("role"),
             List.of("__EVS_UNKNOWN_ROLE__")),
         cross(
             List.of(NCIT),
             List.of(
-                new HasAssociation("__EVS_UNKNOWN_ASSOCIATION__"),
-                new HasInverseAssociation("__EVS_UNKNOWN_ASSOCIATION__")),
+                getMixedQuery(new HasAssociation("__EVS_UNKNOWN_ASSOCIATION__")),
+                getMixedQuery(new HasInverseAssociation("__EVS_UNKNOWN_ASSOCIATION__"))),
             List.of("association"),
             List.of("__EVS_UNKNOWN_ASSOCIATION__")),
         cross(
             List.of(NCIT),
-            List.of(new HasProperty("__EVS_UNKNOWN_PROPERTY__")),
+            List.of(getMixedQuery(new HasProperty("__EVS_UNKNOWN_PROPERTY__"))),
             List.of("property"),
             List.of("__EVS_UNKNOWN_PROPERTY__")),
         cross(
             List.of(NCIT),
             List.of(
-                new HasProperty("P211", new PropertyQualifier("__EVS_UNKNOWN_QUALIFIER__", "TAS"))),
+                getMixedQuery(
+                    new HasProperty(
+                        "P211", new PropertyQualifier("__EVS_UNKNOWN_QUALIFIER__", "TAS")))),
             List.of("qualifier"),
             List.of("__EVS_UNKNOWN_QUALIFIER__")));
   }
 
   @ParameterizedTest
   @MethodSource("getUnknownSelectorInputs")
-  void testNestedUnknownSelectorReturnsBadRequestDespiteValidAlternatives(
-      final String terminology, final EvsQuery child, final String field, final String selector)
+  void testNestedUnknownSelectorReturnsBadRequest(
+      final String terminology, final EvsQuery query, final String field, final String selector)
       throws Exception {
     verifyBadRequest(
         terminology,
-        ThreadLocalMapper.get().writeValueAsString(Context.MIXED.getQuery(child)),
+        ThreadLocalMapper.get().writeValueAsString(query),
         field,
         selector,
         "ncit 25.12e");
@@ -126,6 +139,11 @@ class SearchControllerLogicalQueryInputValidationTests
     final var response = exchangeQuery(terminology, json, 0, 10);
     assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
     assertThat(getErrorMessage(response)).contains(messageFragments);
+  }
+
+  private static EvsQuery getMixedQuery(final EvsQuery child) {
+    return new And(
+        List.of(new Exact("C12971"), new Or(List.of(new Exact("C12971"), new Not(child)))));
   }
 
   private static EvsQuery getExcessivelyDeepQuery() {

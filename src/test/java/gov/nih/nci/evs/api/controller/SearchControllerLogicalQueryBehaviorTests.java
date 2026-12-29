@@ -1,19 +1,21 @@
 package gov.nih.nci.evs.api.controller;
 
-import static gov.nih.nci.evs.api.testhelpers.LogicalQueryInputs.getAnd;
-import static gov.nih.nci.evs.api.testhelpers.LogicalQueryInputs.getCodes;
-import static gov.nih.nci.evs.api.testhelpers.LogicalQueryInputs.getNot;
-import static gov.nih.nci.evs.api.testhelpers.LogicalQueryInputs.getOr;
 import static gov.nih.nci.evs.api.testhelpers.ParameterizedCases.cross;
 import static gov.nih.nci.evs.api.testhelpers.ParameterizedCases.union;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import gov.nih.nci.evs.api.model.IncludeParam;
+import gov.nih.nci.evs.api.query.And;
 import gov.nih.nci.evs.api.query.EvsQuery;
+import gov.nih.nci.evs.api.query.Exact;
+import gov.nih.nci.evs.api.query.HasAncestor;
 import gov.nih.nci.evs.api.query.HasRole;
+import gov.nih.nci.evs.api.query.Not;
+import gov.nih.nci.evs.api.query.Or;
 import gov.nih.nci.evs.api.query.QueryTestTerminologies;
 import gov.nih.nci.evs.api.util.ThreadLocalMapper;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -75,6 +77,36 @@ class SearchControllerLogicalQueryBehaviorTests extends AbstractSearchController
   @ParameterizedTest(name = "{index}: {0}; {1}")
   @MethodSource("getOperatorInputs")
   void testOperatorsReturnExpectedCompleteSet(
+      final String terminology, final QueryCase input, final List<String> expected)
+      throws Exception {
+    verifyMatches(terminology, input.query(), expected);
+  }
+
+  private static Stream<Arguments> getHierarchyForwardingInputs() {
+    final EvsQuery hasBreastAncestor = new HasAncestor("C12971", 1);
+
+    return union(
+        cross(
+            List.of(NCIT),
+            List.of(
+                new QueryCase("hierarchy in first And child", getAnd(hasBreastAncestor, getAnd())),
+                new QueryCase("hierarchy in last And child", getAnd(getAnd(), hasBreastAncestor)),
+                new QueryCase("hierarchy in first Or child", getOr(hasBreastAncestor, getOr())),
+                new QueryCase("hierarchy in last Or child", getOr(getOr(), hasBreastAncestor))),
+            List.of(List.of("C12971", "C12851", "C33048", "C47855", "C47856"))),
+        cross(
+            List.of(NCIT),
+            List.of(
+                new QueryCase("hierarchy in Not", getNot(hasBreastAncestor)),
+                new QueryCase(
+                    "hierarchy in mixed nesting",
+                    getAnd(getAnd(), getOr(getOr(), getNot(hasBreastAncestor))))),
+            List.of(List.of("C12470", "C3224", "C4872"))));
+  }
+
+  @ParameterizedTest(name = "{index}: {0}; {1}")
+  @MethodSource("getHierarchyForwardingInputs")
+  void testNestedHierarchyReturnsExpectedCompleteSet(
       final String terminology, final QueryCase input, final List<String> expected)
       throws Exception {
     verifyMatches(terminology, input.query(), expected);
@@ -215,5 +247,21 @@ class SearchControllerLogicalQueryBehaviorTests extends AbstractSearchController
 
     assertThat(result.path("total").asLong()).isEqualTo(expected.size());
     assertThat(codes).containsExactlyInAnyOrderElementsOf(expected);
+  }
+
+  private static EvsQuery getAnd(final EvsQuery... children) {
+    return new And(List.of(children));
+  }
+
+  private static EvsQuery getOr(final EvsQuery... children) {
+    return new Or(List.of(children));
+  }
+
+  private static EvsQuery getNot(final EvsQuery child) {
+    return new Not(child);
+  }
+
+  private static EvsQuery getCodes(final String... codes) {
+    return new Or(Arrays.stream(codes).map(code -> (EvsQuery) new Exact(code)).toList());
   }
 }

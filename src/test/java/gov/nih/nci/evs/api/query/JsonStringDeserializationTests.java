@@ -3,7 +3,10 @@ package gov.nih.nci.evs.api.query;
 import static gov.nih.nci.evs.api.testhelpers.ParameterizedCases.cross;
 import static gov.nih.nci.evs.api.testhelpers.ParameterizedCases.union;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import gov.nih.nci.evs.api.configuration.JacksonConfiguration;
 import java.util.List;
@@ -117,5 +120,78 @@ class JsonStringDeserializationTests {
 
     assertThat(query).isExactlyInstanceOf(queryType);
     assertThat(field.apply(queryType.cast(query))).isEqualTo("\u2003");
+  }
+
+  private static Stream<Arguments> getMissingQueryChildren() {
+    return union(
+        cross(
+            List.of("{\"type\":\"And\"}", "{\"type\":\"And\",\"children\":null}"),
+            List.of(And.class),
+            List.<Function<And, Object>>of(And::getChildren)),
+        cross(
+            List.of("{\"type\":\"Or\"}", "{\"type\":\"Or\",\"children\":null}"),
+            List.of(Or.class),
+            List.<Function<Or, Object>>of(Or::getChildren)),
+        cross(
+            List.of("{\"type\":\"Not\"}", "{\"type\":\"Not\",\"child\":null}"),
+            List.of(Not.class),
+            List.<Function<Not, Object>>of(Not::getChild)));
+  }
+
+  @ParameterizedTest(name = "{index}: JSON={0}; node={1}")
+  @MethodSource("getMissingQueryChildren")
+  <T extends EvsQuery> void testOmittedAndExplicitNullChildrenBindToNull(
+      final String json, final Class<T> queryType, final Function<T, Object> field)
+      throws Exception {
+    assertThat(field.apply(queryType.cast(mapper.readValue(json, EvsQuery.class)))).isNull();
+  }
+
+  private static Stream<Arguments> getMalformedQueryChildren() {
+    return union(
+        cross(
+            List.of("And", "Or"),
+            List.of("children"),
+            List.of(
+                "\"\"",
+                "\" \"",
+                "1",
+                "true",
+                "{}",
+                "[1]",
+                "[true]",
+                "[\"Exact\"]",
+                "[{}]",
+                "[{\"type\":\"Unknown\"}]")),
+        cross(
+            List.of("Not"),
+            List.of("child"),
+            List.of("\"\"", "\" \"", "1", "true", "[]", "{}", "{\"type\":\"Unknown\"}")));
+  }
+
+  @ParameterizedTest(name = "{index}: node={0}; field={1}; value={2}")
+  @MethodSource("getMalformedQueryChildren")
+  void testMalformedQueryChildFailsBinding(
+      final String type, final String field, final String value) {
+    final String json = "{\"type\":\"%s\",\"%s\":%s}".formatted(type, field, value);
+    assertThatThrownBy(() -> mapper.readValue(json, EvsQuery.class))
+        .isInstanceOf(JsonProcessingException.class);
+  }
+
+  private static Stream<Arguments> getQueryRoundTripInputs() {
+    return cross(
+        List.of(
+            "{\"type\":\"And\",\"children\":[]}",
+            "{\"type\":\"Or\",\"children\":[]}",
+            "{\"type\":\"Not\",\"child\":{\"type\":\"Exact\",\"term\":\"C12971\"}}",
+            "{\"type\":\"And\",\"children\":[{\"type\":\"Or\",\"children\":[]},{\"type\":\"Not\",\"child\":{\"type\":\"And\",\"children\":[]}}]}"));
+  }
+
+  @ParameterizedTest
+  @MethodSource("getQueryRoundTripInputs")
+  void testValidTreeRoundTripPreservesLiteralShape(final String json) throws Exception {
+    final String serialized = mapper.writeValueAsString(mapper.readValue(json, EvsQuery.class));
+    assertThat(mapper.readTree(serialized)).isEqualTo(mapper.readTree(json));
+    assertThat(mapper.<JsonNode>valueToTree(mapper.readValue(serialized, EvsQuery.class)))
+        .isEqualTo(mapper.readTree(json));
   }
 }

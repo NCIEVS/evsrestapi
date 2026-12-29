@@ -257,11 +257,13 @@ query into an invalid missing-field request. Whitespace strings are not normaliz
 
 The logical-node suites keep representation, rejection, and matching products separate:
 
-- `LogicalQueryJsonDeserializationTests` proves omitted/null equivalence, rejects malformed child
-  shapes, and pins round-trip JSON shapes, including empty arrays. Endpoint tests then use one null
-  representative rather than repeating both representations in every tree.
-- `LogicalQueryForwardingUnitTest` parameterizes operators, sibling positions, and mixed nesting
-  against one mock child. Catalog and leaf-value domains remain in their existing leaf suites.
+- The existing combined `JsonStringDeserializationTests` suite proves omitted/null equivalence,
+  rejects malformed child shapes, and pins round-trip JSON shapes, including empty arrays. Endpoint
+  tests then use one null representative rather than repeating both representations in every tree.
+- Forwarding is checked through parameterized endpoint requests: invalid selectors exercise
+  validation in both sibling positions and mixed nesting; valid hierarchy queries require the
+  OpenSearch operations and terminology context to reach the nested child. There is no separate
+  logical-node unit suite or shared logical-query input class.
 - `SearchControllerLogicalQueryInputValidationTests` contains only rejected requests: required
   children, cascaded constraints, nested unknown selectors, malformed binding, and depth precedence.
 - `SearchControllerLogicalQueryBehaviorTests` contains only valid requests. Eight fixed NCIt 25.12e

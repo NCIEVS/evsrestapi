@@ -42,8 +42,11 @@ queries, and how to add a new node.
 
 ## Tests
 
-- Logical-node JSON tests own representation equivalence; use canonical nulls in downstream
-  rejection products. Keep valid empty arrays distinct from null and preserve them in serialization.
-- Logical forwarding units own operator/position combinations. Endpoint input tests contain only
-  rejected requests; behavior tests contain only valid queries with independent expected matches.
+- Add logical-node binding and representation-equivalence cases to the existing combined
+  `JsonStringDeserializationTests` suite; use canonical nulls in downstream rejection products.
+  Keep valid empty arrays distinct from null and preserve them in serialization.
+- Check logical forwarding through parameterized endpoint requests, including sibling positions
+  and mixed nesting. Don't add standalone logical-node unit tests or a logical-query input class.
+  Endpoint input tests contain only rejected requests; behavior tests contain only valid queries
+  with independent expected matches. Keep expression helpers local to their test suite.
 - `EvsQueryTest` covers what every node shares: the terminology checks and the query depth limit.
