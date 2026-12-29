@@ -5,7 +5,8 @@ import java.util.Objects;
 
 /**
  * A parsed VCL expression: a small immutable tree that keeps the generated ANTLR types out of the
- * rest of the code. {@link VclParser} builds it; the translator turns it into an EvsQuery.
+ * rest of the code. {@link VclParser} builds it; {@code VclComposeConverterR5} turns it into an R5
+ * ValueSet compose.
  *
  * <p>Each leaf carries the code system that applies to it: the {@code (system)} written in front of
  * it, or of the nearest bracketed group around it. A system written in front of one operand of
