@@ -12,8 +12,10 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
-/** Invalid request shapes must fail before subset membership is searched. */
-class SearchControllerInSubsetValidationTests extends AbstractSearchControllerQueryNodeTests {
+/**
+ * Rejected subset searches must identify the invalid field or unsupported membership capability.
+ */
+class SearchControllerInSubsetInputValidationTests extends AbstractSearchControllerQueryNodeTests {
 
   private static Stream<Arguments> getRejectedQueriesWithExpectedErrors() {
     return union(
@@ -27,12 +29,17 @@ class SearchControllerInSubsetValidationTests extends AbstractSearchControllerQu
             List.of(NCIT),
             List.of(
                 "{\"type\":\"InSubset\",\"target\":{}}", "{\"type\":\"InSubset\",\"target\":[]}"),
-            List.of(List.of("target", "Cannot deserialize"))),
+            List.of(List.of("target"))),
         // A valid target prevents a required-field error from masking an unsupported field.
         cross(
             List.of(NCIT),
             List.of("{\"type\":\"InSubset\",\"target\":\"C81224\",\"subsetCode\":\"C81224\"}"),
-            List.of(List.of("subsetCode", "Unrecognized field"))));
+            List.of(List.of("subsetCode"))),
+        // A known terminology can lack membership support; that choice must not cause a 500.
+        cross(
+            List.of("go"),
+            List.of("{\"type\":\"InSubset\",\"target\":\"C81224\"}"),
+            List.of(List.of("subsetMember"))));
   }
 
   @ParameterizedTest(name = "{index}: terminology={0}; query={1}; expected error={2}")
@@ -42,7 +49,7 @@ class SearchControllerInSubsetValidationTests extends AbstractSearchControllerQu
       throws Exception {
     final ResponseEntity<String> response = exchangeQuery(terminology, query, 0, 10);
 
-    // Field and reason make the response useful; Jackson's surrounding wording may change.
+    // Caller-visible field/capability names keep binding checks stable across Jackson versions.
     assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
     assertThat(getErrorMessage(response)).contains(expectedErrorParts.toArray(String[]::new));
   }

@@ -88,17 +88,24 @@ mappings/backfill are prerequisites managed independently, as documented in OPEN
 Vmissing = cross(T, {InSubset}, {target omitted, target null})       = 2
 Vshape   = cross(T, {InSubset}, {target {}, target []})              = 2
 Vextra   = cross(T, {InSubset}, {target C81224 plus subsetCode})     = 1
-V = Vmissing union Vshape union Vextra                             = 5
+Vunsupported = cross({go}, {InSubset}, {target C81224})             = 1
+V = Vmissing union Vshape union Vextra union Vunsupported           = 6
 ```
 
-All five cases assert HTTP 400. Missing/null cases name target and require must not be null.
-Shape cases require target and Cannot deserialize in the error response. Vextra supplies both
-target and unknown subsetCode as C81224 and requires subsetCode and Unrecognized field in the
-error response, isolating unknown-field rejection. One parameterized test executes the union;
-each input group carries its own expected error fragments.
+All six cases assert HTTP 400. Missing/null cases name target and require must not be null.
+Shape cases require target in the error response. Vextra supplies both target and unknown
+subsetCode as C81224 and requires subsetCode in the error response, isolating unknown-field
+rejection. Binding cases avoid asserting Jackson's version-dependent message wording. One
+parameterized test executes the union; each group carries its own expected error fragments.
+
+Vunsupported uses the existing indexed GO terminology without subsetMember configuration and a
+valid target, isolating the unsupported terminology/query combination. Its error must name
+subsetMember instead of returning a server error. This adds no GO concept/page expectations and
+does not fetch or mutate metadata before the request. Unknown terminology coverage stays in the
+shared request-parameter suite, where an otherwise valid request returns HTTP 404.
 
 This PR tests InSubset through the controller: 28 valid behavior/reference requests plus
-5 rejected requests = 33 invocations. It contains no direct query-construction or mapper tests.
+6 rejected requests = 34 invocations. It contains no direct query-construction or mapper tests.
 Serialization/deserialization infrastructure is separate. Include/paging, licensing and logical
 combinations retain their existing shared scope. Terminology subsetMember configuration is resolved
 by the application; these controller tests do not prepare or mutate it.
