@@ -14,6 +14,11 @@ import ca.uhn.fhir.rest.server.exceptions.InternalErrorException;
 import ca.uhn.fhir.rest.server.exceptions.InvalidRequestException;
 import ca.uhn.fhir.rest.server.servlet.ServletRequestDetails;
 import gov.nih.nci.evs.api.fhir.FhirOperations;
+import gov.nih.nci.evs.api.fhir.vcl.InvalidVclException;
+import gov.nih.nci.evs.api.fhir.vcl.UnknownVclSystemException;
+import gov.nih.nci.evs.api.fhir.vcl.UnsupportedVclException;
+import gov.nih.nci.evs.api.fhir.vcl.VclParser;
+import gov.nih.nci.evs.api.fhir.vcl.VclUrl;
 import gov.nih.nci.evs.api.model.Association;
 import gov.nih.nci.evs.api.model.Concept;
 import gov.nih.nci.evs.api.model.ConceptResultList;
@@ -74,6 +79,15 @@ import org.springframework.web.bind.annotation.RequestMethod;
 public class ValueSetProviderR5 implements IResourceProvider {
   /** The logger. */
   private static Logger logger = LoggerFactory.getLogger(ValueSetProviderR5.class);
+
+  /** The property whose {@code =} filter matches concepts that have the value as a child. */
+  private static final String CHILD_PROPERTY = "child";
+
+  /** The property whose {@code =} filter matches concepts that have the value as a parent. */
+  private static final String PARENT_PROPERTY = "parent";
+
+  /** The properties whose {@code =} filters match on the hierarchy, not stored properties. */
+  private static final Set<String> RELATIVE_PROPERTIES = Set.of(CHILD_PROPERTY, PARENT_PROPERTY);
 
   /** The search service. */
   @Autowired OpenSearchService searchService;
@@ -358,6 +372,28 @@ public class ValueSetProviderR5 implements IResourceProvider {
           activeOnlyValue);
     }
 
+    // A VCL implicit value set URL is expanded as a compose, for GET and POST alike. Other urls
+    // keep
+    // the behavior below, including the 405 for POST.
+    final boolean isVclRequest = url != null && VclUrl.getIsVcl(url.getValue());
+    if (isVclRequest) {
+      return expandValueSet(
+          request,
+          fetchVclValueSet(url.getValue()),
+          version,
+          filterValue,
+          count,
+          offset,
+          countValue,
+          offsetValue,
+          includeDesignations,
+          includeDefinition,
+          activeOnly,
+          includeDesignationsValue,
+          includeDefinitionValue,
+          activeOnlyValue);
+    }
+
     // check if request is a post, throw exception as we don't support post
     // calls
     if (request.getMethod().equals("POST")) {
@@ -613,6 +649,47 @@ public class ValueSetProviderR5 implements IResourceProvider {
     } catch (final Exception e) {
       logger.error("Error occurred: ", e);
       throw FhirUtilityR5.exception("Failed to load value set", IssueType.EXCEPTION, 500);
+    }
+  }
+
+  /**
+   * Returns the value set a VCL implicit value set URL stands for: its expression parsed and
+   * converted to a compose, with each code system checked against the loaded terminologies. A code
+   * system written without a version gets the newest loaded version.
+   *
+   * @param vclUrl the VCL URL, e.g. {@code http://fhir.org/VCL?v1=(uri)concept%3C%3CC3224}
+   * @return the value set, with its url set to the VCL URL
+   * @throws Exception if the URL or expression is invalid or unsupported (HTTP 400), or a code
+   *     system isn't loaded (HTTP 400)
+   */
+  private ValueSet fetchVclValueSet(final String vclUrl) throws Exception {
+    final ValueSet valueSet = getVclValueSet(vclUrl);
+    try {
+      VclComposeConverterR5.setLoadedVersions(
+          valueSet, termUtils.getIndexedTerminologies(osQueryService));
+    } catch (final UnknownVclSystemException e) {
+      throw FhirUtilityR5.exception(e.getMessage(), IssueType.NOTFOUND, 400);
+    }
+
+    return valueSet;
+  }
+
+  /**
+   * Returns the value set a VCL URL's expression converts to, mapping VCL errors to HTTP 400.
+   *
+   * @param vclUrl the VCL URL
+   * @return the value set, with its url set to the VCL URL
+   */
+  private static ValueSet getVclValueSet(final String vclUrl) {
+    try {
+      final ValueSet valueSet =
+          VclComposeConverterR5.getValueSet(VclParser.parse(VclUrl.getExpression(vclUrl)));
+      valueSet.setUrl(vclUrl);
+      return valueSet;
+    } catch (final UnsupportedVclException e) {
+      throw FhirUtilityR5.exception(e.getMessage(), IssueType.NOTSUPPORTED, 400);
+    } catch (final InvalidVclException e) {
+      throw FhirUtilityR5.exception(e.getMessage(), IssueType.INVALID, 400);
     }
   }
 
@@ -1687,10 +1764,7 @@ public class ValueSetProviderR5 implements IResourceProvider {
     // Handle direct concept inclusion
     if (include.hasConcept()) {
       final Terminology conceptTerminology =
-          termUtils.getIndexedTerminologies(osQueryService).stream()
-              .filter(term -> term.getMetadata().getFhirUri().equals(include.getSystem()))
-              .findFirst()
-              .orElse(null);
+          getTerminologyForSystem(include.getSystem(), include.getVersion());
 
       if (conceptTerminology == null) {
         logger.warn("No terminology found for system: {}", include.getSystem());
@@ -1803,11 +1877,18 @@ public class ValueSetProviderR5 implements IResourceProvider {
         }
       }
 
-      // Apply concept-based filters first
+      // Apply concept-based filters first. Every filter in an include must hold, so a concept is
+      // kept only if each concept filter finds it.
+      List<ValueSetExpansionContainsComponent> conceptFilterMatches = null;
       for (ValueSet.ConceptSetFilterComponent filter : conceptFilters) {
         List<ValueSetExpansionContainsComponent> filteredConcepts =
             applyConceptFilter(
-                include.getSystem(), filter, textFilter, activeOnly, includeDesignations);
+                include.getSystem(),
+                include.getVersion(),
+                filter,
+                textFilter,
+                activeOnly,
+                includeDesignations);
 
         // Apply version filtering to filter-based concepts with optimization
         if (include.hasVersion()) {
@@ -1816,16 +1897,32 @@ public class ValueSetProviderR5 implements IResourceProvider {
                   filteredConcepts, include.getSystem(), include.getVersion());
         }
 
-        concepts.addAll(filteredConcepts);
+        conceptFilterMatches =
+            conceptFilterMatches == null
+                ? filteredConcepts
+                : getSharedConcepts(conceptFilterMatches, filteredConcepts);
+      }
+      if (conceptFilterMatches != null) {
+        concepts.addAll(conceptFilterMatches);
+      }
+
+      // With nothing else to start from, a child or parent filter finds its concepts directly:
+      // child = X finds X's parents and parent = X finds X's children.
+      final boolean hasStartingConcepts =
+          !conceptFilters.isEmpty() || include.hasConcept() || include.hasValueSet();
+      final Optional<ValueSet.ConceptSetFilterComponent> startingRelativeFilter =
+          propertyFilters.stream().filter(this::getIsRelativeFilter).findFirst();
+      if (!hasStartingConcepts && startingRelativeFilter.isPresent()) {
+        concepts.addAll(
+            fetchRelativeFilterConcepts(
+                include, startingRelativeFilter.get(), textFilter, activeOnly));
+        propertyFilters.remove(startingRelativeFilter.get());
       }
 
       // Apply property-based filters to existing concepts
       if (!propertyFilters.isEmpty()) {
         Terminology selectedTerminology =
-            termUtils.getIndexedTerminologies(osQueryService).stream()
-                .filter(term -> term.getMetadata().getFhirUri().equals(include.getSystem()))
-                .findFirst()
-                .orElse(null);
+            getTerminologyForSystem(include.getSystem(), include.getVersion());
 
         if (selectedTerminology != null) {
           // OPTIMIZATION: Apply version filtering FIRST to potentially eliminate all concepts early
@@ -1872,13 +1969,17 @@ public class ValueSetProviderR5 implements IResourceProvider {
 
             // Batch fetch properties for every remaining candidate once, instead of one
             // getConcept call per candidate per filter (was O(n * filters) round trips).
+            // Parents and children are fetched only when a child or parent filter needs them.
+            final boolean hasRelativeFilter =
+                propertyFilters.stream().anyMatch(this::getIsRelativeFilter);
             final Map<String, Concept> propertyLookup =
                 osQueryService.getConceptsAsMap(
                     concepts.stream()
                         .map(ValueSetExpansionContainsComponent::getCode)
                         .collect(Collectors.toList()),
                     selectedTerminology,
-                    new IncludeParam("properties"));
+                    new IncludeParam(
+                        hasRelativeFilter ? "properties,parents,children" : "properties"));
 
             for (ValueSet.ConceptSetFilterComponent filter : propertyFilters) {
               logger.debug(
@@ -1894,7 +1995,10 @@ public class ValueSetProviderR5 implements IResourceProvider {
                           concept -> {
                             try {
                               final Concept fetched = propertyLookup.get(concept.getCode());
-                              if ("=".equals(filter.getOp().toCode())) {
+                              if (getIsRelativeFilter(filter)) {
+                                return conceptHasRelative(
+                                    fetched, filter.getProperty(), filter.getValue().trim());
+                              } else if ("=".equals(filter.getOp().toCode())) {
                                 return conceptHasPropertyValue(
                                     fetched, filter.getProperty(), filter.getValue().trim());
                               } else if ("exists".equals(filter.getOp().toCode())) {
@@ -1930,10 +2034,7 @@ public class ValueSetProviderR5 implements IResourceProvider {
       // Apply exclusion filters to existing concepts
       if (!exclusionFilters.isEmpty() && !concepts.isEmpty()) {
         Terminology selectedTerminology =
-            termUtils.getIndexedTerminologies(osQueryService).stream()
-                .filter(term -> term.getMetadata().getFhirUri().equals(include.getSystem()))
-                .findFirst()
-                .orElse(null);
+            getTerminologyForSystem(include.getSystem(), include.getVersion());
 
         if (selectedTerminology != null) {
           for (ValueSet.ConceptSetFilterComponent filter : exclusionFilters) {
@@ -1985,10 +2086,7 @@ public class ValueSetProviderR5 implements IResourceProvider {
     // Handle direct concept exclusion
     if (exclude.hasConcept()) {
       final Terminology conceptTerminology =
-          termUtils.getIndexedTerminologies(osQueryService).stream()
-              .filter(term -> term.getMetadata().getFhirUri().equals(exclude.getSystem()))
-              .findFirst()
-              .orElse(null);
+          getTerminologyForSystem(exclude.getSystem(), exclude.getVersion());
 
       if (conceptTerminology == null) {
         logger.warn("No terminology found for system: {}", exclude.getSystem());
@@ -2063,20 +2161,37 @@ public class ValueSetProviderR5 implements IResourceProvider {
         }
       }
 
-      // Apply concept-based filters first
+      // Apply concept-based filters first. As for includes, every filter must hold.
+      List<ValueSetExpansionContainsComponent> conceptFilterMatches = null;
       for (ValueSet.ConceptSetFilterComponent filter : conceptFilters) {
         List<ValueSetExpansionContainsComponent> filteredConcepts =
-            applyConceptFilter(exclude.getSystem(), filter, null, activeOnly, false);
-        concepts.addAll(filteredConcepts);
+            applyConceptFilter(
+                exclude.getSystem(), exclude.getVersion(), filter, null, activeOnly, false);
+        conceptFilterMatches =
+            conceptFilterMatches == null
+                ? filteredConcepts
+                : getSharedConcepts(conceptFilterMatches, filteredConcepts);
+      }
+      if (conceptFilterMatches != null) {
+        concepts.addAll(conceptFilterMatches);
+      }
+
+      // As for includes, a child or parent filter with nothing else to start from finds its
+      // concepts directly.
+      final boolean hasStartingConcepts =
+          !conceptFilters.isEmpty() || exclude.hasConcept() || exclude.hasValueSet();
+      final Optional<ValueSet.ConceptSetFilterComponent> startingRelativeFilter =
+          propertyFilters.stream().filter(this::getIsRelativeFilter).findFirst();
+      if (!hasStartingConcepts && startingRelativeFilter.isPresent()) {
+        concepts.addAll(
+            fetchRelativeFilterConcepts(exclude, startingRelativeFilter.get(), null, activeOnly));
+        propertyFilters.remove(startingRelativeFilter.get());
       }
 
       // Apply property-based filters to existing concepts
       if (!propertyFilters.isEmpty()) {
         Terminology selectedTerminology =
-            termUtils.getIndexedTerminologies(osQueryService).stream()
-                .filter(term -> term.getMetadata().getFhirUri().equals(exclude.getSystem()))
-                .findFirst()
-                .orElse(null);
+            getTerminologyForSystem(exclude.getSystem(), exclude.getVersion());
 
         if (selectedTerminology != null) {
           for (ValueSet.ConceptSetFilterComponent filter : propertyFilters) {
@@ -2090,10 +2205,7 @@ public class ValueSetProviderR5 implements IResourceProvider {
       // Apply exclusion filters last to remove concepts from the final set
       if (!exclusionFilters.isEmpty() && !concepts.isEmpty()) {
         Terminology selectedTerminology =
-            termUtils.getIndexedTerminologies(osQueryService).stream()
-                .filter(term -> term.getMetadata().getFhirUri().equals(exclude.getSystem()))
-                .findFirst()
-                .orElse(null);
+            getTerminologyForSystem(exclude.getSystem(), exclude.getVersion());
 
         if (selectedTerminology != null) {
           for (ValueSet.ConceptSetFilterComponent filter : exclusionFilters) {
@@ -2117,6 +2229,7 @@ public class ValueSetProviderR5 implements IResourceProvider {
    * Apply concept filter.
    *
    * @param system the system
+   * @param version the requested system version, or null for the default
    * @param filter the filter
    * @param textFilter the text filter
    * @param activeOnly the active only
@@ -2126,6 +2239,7 @@ public class ValueSetProviderR5 implements IResourceProvider {
    */
   private List<ValueSetExpansionContainsComponent> applyConceptFilter(
       String system,
+      String version,
       ValueSet.ConceptSetFilterComponent filter,
       String textFilter,
       boolean activeOnly,
@@ -2134,11 +2248,7 @@ public class ValueSetProviderR5 implements IResourceProvider {
 
     List<ValueSetExpansionContainsComponent> compList = new ArrayList<>();
 
-    Terminology selectedTerminology =
-        termUtils.getIndexedTerminologies(osQueryService).stream()
-            .filter(term -> term.getMetadata().getFhirUri().equals(system))
-            .findFirst()
-            .orElse(null);
+    Terminology selectedTerminology = getTerminologyForSystem(system, version);
 
     IncludeParam includeParam = new IncludeParam();
     if (includeDesignations) {
@@ -2510,6 +2620,36 @@ public class ValueSetProviderR5 implements IResourceProvider {
   }
 
   /**
+   * Returns the indexed terminology for a FHIR system URI. When a version is requested and that
+   * version is loaded, returns it; otherwise returns the first terminology with the URI, so
+   * requests without a version, or with a version that isn't loaded, behave as before.
+   *
+   * @param system the FHIR system URI
+   * @param version the requested version, or null or empty for none
+   * @return the terminology, or null if no terminology has the URI
+   * @throws Exception the exception
+   */
+  private Terminology getTerminologyForSystem(final String system, final String version)
+      throws Exception {
+    final List<Terminology> terminologiesForSystem =
+        termUtils.getIndexedTerminologies(osQueryService).stream()
+            .filter(term -> term.getMetadata().getFhirUri().equals(system))
+            .toList();
+    final boolean isVersionRequested = version != null && !version.isEmpty();
+    if (isVersionRequested) {
+      final Optional<Terminology> requestedVersion =
+          terminologiesForSystem.stream()
+              .filter(term -> version.equals(term.getVersion()))
+              .findFirst();
+      if (requestedVersion.isPresent()) {
+        return requestedVersion.get();
+      }
+    }
+
+    return terminologiesForSystem.stream().findFirst().orElse(null);
+  }
+
+  /**
    * Passes version.
    *
    * @param contains the contains
@@ -2524,11 +2664,7 @@ public class ValueSetProviderR5 implements IResourceProvider {
       return true;
     }
 
-    Terminology selectedTerminology =
-        termUtils.getIndexedTerminologies(osQueryService).stream()
-            .filter(term -> term.getMetadata().getFhirUri().equals(contains.getSystem()))
-            .findFirst()
-            .orElse(null);
+    Terminology selectedTerminology = getTerminologyForSystem(contains.getSystem(), version);
 
     if (selectedTerminology == null) {
       logger.warn("No terminology found for system: {}", contains.getSystem());
@@ -2592,11 +2728,7 @@ public class ValueSetProviderR5 implements IResourceProvider {
       return concepts;
     }
 
-    Terminology selectedTerminology =
-        termUtils.getIndexedTerminologies(osQueryService).stream()
-            .filter(term -> term.getMetadata().getFhirUri().equals(system))
-            .findFirst()
-            .orElse(null);
+    Terminology selectedTerminology = getTerminologyForSystem(system, version);
 
     if (selectedTerminology == null) {
       logger.warn("No terminology found for system: {} - rejecting all concepts", system);
@@ -2813,6 +2945,126 @@ public class ValueSetProviderR5 implements IResourceProvider {
   }
 
   /**
+   * Returns the concepts in the first list whose code is also in the second, in the first list's
+   * order: the concepts both filters found.
+   *
+   * @param concepts the concepts found so far
+   * @param otherConcepts the concepts another filter found
+   * @return the concepts in both
+   */
+  private static List<ValueSetExpansionContainsComponent> getSharedConcepts(
+      final List<ValueSetExpansionContainsComponent> concepts,
+      final List<ValueSetExpansionContainsComponent> otherConcepts) {
+    final Set<String> otherCodes =
+        otherConcepts.stream()
+            .map(ValueSetExpansionContainsComponent::getCode)
+            .collect(Collectors.toSet());
+
+    return concepts.stream().filter(concept -> otherCodes.contains(concept.getCode())).toList();
+  }
+
+  /**
+   * Returns whether a filter is {@code child = X} or {@code parent = X}, which match on a concept's
+   * hierarchy rather than its stored properties.
+   *
+   * @param filter the filter
+   * @return true for a child or parent equality filter
+   */
+  private boolean getIsRelativeFilter(final ValueSet.ConceptSetFilterComponent filter) {
+    final boolean isEquals = "=".equals(filter.getOp().toCode());
+
+    return isEquals && RELATIVE_PROPERTIES.contains(filter.getProperty());
+  }
+
+  /**
+   * Returns the concepts a {@code child = X} or {@code parent = X} filter matches, looked up from
+   * X: X's parents for {@code child = X}, X's children for {@code parent = X}.
+   *
+   * @param include the include the filter belongs to
+   * @param filter the child or parent filter
+   * @param textFilter the text filter, or null
+   * @param activeOnly whether to keep only active concepts
+   * @return the matching concepts, empty if X isn't found
+   * @throws Exception the exception
+   */
+  private List<ValueSetExpansionContainsComponent> fetchRelativeFilterConcepts(
+      final ValueSet.ConceptSetComponent include,
+      final ValueSet.ConceptSetFilterComponent filter,
+      final String textFilter,
+      final boolean activeOnly)
+      throws Exception {
+    final Terminology terminology =
+        getTerminologyForSystem(include.getSystem(), include.getVersion());
+    final boolean isLoadedSystem = terminology != null;
+    if (!isLoadedSystem) {
+      logger.warn("No terminology found for system: {}", include.getSystem());
+      return List.of();
+    }
+
+    final boolean isParentsOfTarget = CHILD_PROPERTY.equals(filter.getProperty());
+    final Optional<Concept> target =
+        osQueryService.getConcept(
+            filter.getValue().trim(),
+            terminology,
+            new IncludeParam(isParentsOfTarget ? "parents" : "children"));
+    if (target.isEmpty()) {
+      return List.of();
+    }
+
+    final List<Concept> relatives =
+        isParentsOfTarget ? target.get().getParents() : target.get().getChildren();
+    final List<String> relativeCodes =
+        relatives == null ? List.of() : relatives.stream().map(Concept::getCode).toList();
+    final Map<String, Concept> fetchedRelatives =
+        osQueryService.getConceptsAsMap(relativeCodes, terminology, new IncludeParam("minimal"));
+    final List<ValueSetExpansionContainsComponent> matches = new ArrayList<>();
+    for (final String code : relativeCodes) {
+      final Concept relative = fetchedRelatives.get(code);
+      final boolean isMissing = relative == null;
+      if (isMissing) {
+        continue;
+      }
+
+      final boolean isInactive = activeOnly && !Boolean.TRUE.equals(relative.getActive());
+      if (isInactive) {
+        continue;
+      }
+
+      final ValueSetExpansionContainsComponent contains = new ValueSetExpansionContainsComponent();
+      contains.setSystem(include.getSystem());
+      contains.setCode(code);
+      contains.setDisplay(relative.getName());
+      if (passesTextFilter(contains, textFilter)) {
+        matches.add(contains);
+      }
+    }
+
+    return matches;
+  }
+
+  /**
+   * Returns whether a pre-fetched concept has X as a child ({@code child = X}) or as a parent
+   * ({@code parent = X}). The concept must have been fetched with parents and children.
+   *
+   * @param concept the already-fetched concept, or null if not found
+   * @param property {@code child} or {@code parent}
+   * @param code X
+   * @return true if X is one of the concept's children or parents
+   */
+  private static boolean conceptHasRelative(
+      final Concept concept, final String property, final String code) {
+    if (concept == null) {
+      return false;
+    }
+
+    final List<Concept> relatives =
+        CHILD_PROPERTY.equals(property) ? concept.getChildren() : concept.getParents();
+
+    return relatives != null
+        && relatives.stream().anyMatch(relative -> code.equals(relative.getCode()));
+  }
+
+  /**
    * Check if a pre-fetched concept has property. The concept must already have been fetched with
    * the "properties" include (e.g. via a batch {@code getConceptsAsMap} call) -- this method makes
    * no OpenSearch calls itself.
@@ -2954,21 +3206,24 @@ public class ValueSetProviderR5 implements IResourceProvider {
     String value = filter.getValue();
 
     // Batch fetch properties for every candidate once, instead of one getConcept call per
-    // candidate (was O(n) round trips).
+    // candidate (was O(n) round trips). A child or parent filter needs parents and children.
+    final boolean isRelativeFilter = getIsRelativeFilter(filter);
     final Map<String, Concept> propertyLookup =
         osQueryService.getConceptsAsMap(
             concepts.stream()
                 .map(ValueSetExpansionContainsComponent::getCode)
                 .collect(Collectors.toList()),
             terminology,
-            new IncludeParam("properties"));
+            new IncludeParam(isRelativeFilter ? "parents,children" : "properties"));
 
     for (ValueSetExpansionContainsComponent expansionConcept : concepts) {
       boolean shouldInclude = false;
 
       try {
         final Concept fetched = propertyLookup.get(expansionConcept.getCode());
-        if ("=".equals(operation)) {
+        if (isRelativeFilter) {
+          shouldInclude = conceptHasRelative(fetched, propertyName, value.trim());
+        } else if ("=".equals(operation)) {
           shouldInclude = conceptHasPropertyValue(fetched, propertyName, value.trim());
         } else if ("exists".equals(operation)) {
           boolean shouldExist = "true".equalsIgnoreCase(value.trim());

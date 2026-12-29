@@ -12,7 +12,18 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Concepts are indexed with `ancestors` and `ancestorDepths` fields, and terminology metadata
   records `hierarchyFields` when they are present. Terminologies must be reindexed for
   hierarchy search
+- FHIR R5 `ValueSet/$expand` expands VCL implicit value set URLs
+  (`url=http://fhir.org/VCL?v1=<expression>`) by GET and POST, for hierarchy expressions such as
+  `(http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl)concept<<C3224`. A code system without a
+  version uses the newest loaded version; an unknown code system, invalid VCL or an unsupported
+  construct returns HTTP 400. See [the VCL README](src/main/java/gov/nih/nci/evs/api/fhir/vcl/README.md).
+  POST with a non-VCL `url` still returns 405
 ### Changed
+- FHIR R5 `ValueSet/$expand` compose: several concept filters in one include or exclude now must
+  all hold, as the FHIR spec requires; previously their matches were combined. `child = X` and
+  `parent = X` filters now find X's parents or children, alone or narrowing other filters;
+  previously they matched nothing. An include or exclude `version` naming a loaded release now uses
+  that release; previously only the first loaded release of a system could match
 - `HasInverseAssociation` now returns HTTP 400 for unknown, misspelled, differently cased, blank or
   padded association selectors instead of HTTP 200 with empty results. Selectors must exactly
   match an association code or name in the searched terminology's metadata; unknown-selector

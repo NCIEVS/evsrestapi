@@ -401,6 +401,16 @@ To leave a code target out, combine with `And` and `Not`:
 This only works for a code target. A name target matches every concept with that word in its
 name, while `Exact` matches a whole name or synonym, so `Not(Exact)` leaves most name targets in.
 
+The same hierarchy questions can be asked in VCL through FHIR R5 `ValueSet/$expand`, with codes
+only. The [VCL README](../fhir/vcl/README.md) has the full table; on NCIt 25.12e:
+
+| JSON | JSON concepts | VCL (after the code system) | VCL concepts |
+|---|---:|---|---:|
+| `{"type": "HasAncestor", "target": "C3224"}` | 308 | `concept<<C3224` | 308 |
+| `{"type": "HasDescendant", "target": "C3224"}` | 8 | `concept>>C3224` | 8 |
+| `{"type": "HasAncestor", "target": "C3224", "maxLevel": 1}` | 20 | `concept<!C3224` (children, no target) | 19 |
+| `{"type": "HasDescendant", "target": "C3224", "maxLevel": 1}` | 3 | `child=C3224` (parents, no target) | 2 |
+
 Some cases can't be answered from the concept's own fields yet, so `HasHierarchyRelative.fetchTargetCodes`
 looks the target codes up first, one terminology at a time:
 

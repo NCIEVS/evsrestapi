@@ -6185,6 +6185,52 @@ public class FhirR5ValueSetExpandTests {
   }
 
   /**
+   * Test value set expand with include.version naming a loaded NCIt version that isn't the first
+   * one indexed. Several NCIt versions are loaded; the requested one must be used, not filtered
+   * out.
+   *
+   * @throws Exception the exception
+   */
+  @Test
+  public void testValueSetExpandWithIncludeVersionUsesRequestedLoadedVersion() throws Exception {
+    // Arrange: Melanoma and everything below it in frozen NCIt 25.12e
+    final String loadedVersion = "25.12e";
+    final String melanomaCode = "C3224";
+    final int melanomaIsATotal = 308;
+    final String expandEndpoint =
+        localHost + port + fhirVSPath + "/" + FhirOperations.OPERATION_EXPAND;
+
+    final ValueSet.ConceptSetComponent nciInclude = new ValueSet.ConceptSetComponent();
+    nciInclude.setSystem("http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl");
+    nciInclude.setVersion(loadedVersion);
+    nciInclude
+        .addFilter()
+        .setProperty("concept")
+        .setOp(Enumerations.FilterOperator.ISA)
+        .setValue(melanomaCode);
+    final ValueSet inputValueSet = new ValueSet();
+    inputValueSet.setStatus(Enumerations.PublicationStatus.ACTIVE);
+    inputValueSet.getCompose().addInclude(nciInclude);
+
+    final Parameters parameters = new Parameters();
+    parameters.addParameter().setName("valueSet").setResource(inputValueSet);
+    parameters.addParameter("count", new IntegerType(1));
+
+    final HttpHeaders headers = new HttpHeaders();
+    headers.setContentType(MediaType.APPLICATION_JSON);
+    final HttpEntity<String> entity =
+        new HttpEntity<>(parser.encodeResourceToString(parameters), headers);
+
+    // Act
+    final ResponseEntity<String> response =
+        restTemplate.postForEntity(expandEndpoint, entity, String.class);
+
+    // Assert
+    final ValueSet expandedValueSet = parser.parseResource(ValueSet.class, response.getBody());
+    assertEquals(melanomaIsATotal, expandedValueSet.getExpansion().getTotal());
+  }
+
+  /**
    * Creates a test ValueSet with include.version for direct concepts.
    *
    * @param version the NCIt version to use
