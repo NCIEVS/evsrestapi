@@ -3,10 +3,13 @@ package gov.nih.nci.evs.api.query;
 import static gov.nih.nci.evs.api.testhelpers.ParameterizedCases.cross;
 import static gov.nih.nci.evs.api.testhelpers.ParameterizedCases.union;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fasterxml.jackson.annotation.JsonSubTypes;
+import com.fasterxml.jackson.databind.JsonMappingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.exc.MismatchedInputException;
 import gov.nih.nci.evs.api.configuration.JacksonConfiguration;
 import gov.nih.nci.evs.api.testhelpers.QueryJsonExamples;
 import java.util.Arrays;
@@ -27,6 +30,24 @@ class QueryJsonCodecTests {
       QueryJsonExamples.getBodyByNodeType();
 
   private final ObjectMapper mapper = new JacksonConfiguration().objectMapper();
+
+  // Keep global String mapping cases independent of node-specific validation and registration.
+  private record StringField(String value) {}
+
+  private static Stream<Arguments> getStringFieldMappings() {
+    return Stream.of(
+        Arguments.of("{}", null, "{}", null),
+        Arguments.of("{\"value\":null}", null, "{}", null),
+        Arguments.of("{\"value\":\"\"}", "", "{}", null),
+        Arguments.of("{\"value\":0}", "0", "{\"value\":\"0\"}", "0"),
+        Arguments.of("{\"value\":1.5}", "1.5", "{\"value\":\"1.5\"}", "1.5"),
+        Arguments.of("{\"value\":true}", "true", "{\"value\":\"true\"}", "true"),
+        Arguments.of("{\"value\":false}", "false", "{\"value\":\"false\"}", "false"));
+  }
+
+  private static Stream<Arguments> getStructuredStringFieldInputs() {
+    return cross(List.of("{\"value\":{}}", "{\"value\":[]}"));
+  }
 
   private static Stream<JsonSubTypes.Type> getQueryRegistrations() {
     return Arrays.stream(EvsQuery.class.getAnnotation(JsonSubTypes.class).value());
@@ -133,6 +154,39 @@ class QueryJsonCodecTests {
 
     assertThat(mapper.readTree(serialized)).isEqualTo(expected);
     assertThat(mapper.readValue(serialized, EvsQuery.class)).isExactlyInstanceOf(expectedType);
+  }
+
+  @ParameterizedTest(name = "{index}: JSON={0}; decoded={1}; serialized={2}; round trip={3}")
+  @MethodSource("getStringFieldMappings")
+  void testStringFieldUsesExpectedNullOrScalarMapping(
+      final String json,
+      final String expectedValue,
+      final String expectedSerialized,
+      final String expectedRoundTripValue)
+      throws Exception {
+    final StringField field = mapper.readValue(json, StringField.class);
+
+    assertThat(field.value()).isEqualTo(expectedValue);
+
+    final String serialized = mapper.writeValueAsString(field);
+
+    assertThat(mapper.readTree(serialized)).isEqualTo(mapper.readTree(expectedSerialized));
+    assertThat(mapper.readValue(serialized, StringField.class).value())
+        .isEqualTo(expectedRoundTripValue);
+  }
+
+  @ParameterizedTest(name = "{index}: JSON={0}")
+  @MethodSource("getStructuredStringFieldInputs")
+  void testStructuredStringFieldThrowsMappingErrorNamingField(final String json) {
+    assertThatThrownBy(() -> mapper.readValue(json, StringField.class))
+        .isInstanceOfSatisfying(
+            MismatchedInputException.class,
+            error -> {
+              assertThat(error.getTargetType()).isEqualTo(String.class);
+              assertThat(error.getPath())
+                  .extracting(JsonMappingException.Reference::getFieldName)
+                  .containsExactly("value");
+            });
   }
 
   @Tag("relationship-plan")
