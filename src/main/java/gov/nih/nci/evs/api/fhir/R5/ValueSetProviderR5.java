@@ -15,6 +15,7 @@ import ca.uhn.fhir.rest.server.exceptions.InvalidRequestException;
 import ca.uhn.fhir.rest.server.servlet.ServletRequestDetails;
 import gov.nih.nci.evs.api.fhir.FhirOperations;
 import gov.nih.nci.evs.api.fhir.vcl.InvalidVclException;
+import gov.nih.nci.evs.api.fhir.vcl.UnknownVclSystemException;
 import gov.nih.nci.evs.api.fhir.vcl.UnsupportedVclException;
 import gov.nih.nci.evs.api.fhir.vcl.VclParser;
 import gov.nih.nci.evs.api.fhir.vcl.VclUrl;
@@ -43,7 +44,6 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -79,10 +79,6 @@ import org.springframework.web.bind.annotation.RequestMethod;
 public class ValueSetProviderR5 implements IResourceProvider {
   /** The logger. */
   private static Logger logger = LoggerFactory.getLogger(ValueSetProviderR5.class);
-
-  /** The error for a VCL code system that isn't loaded. Doesn't list the loaded ones on purpose. */
-  private static final String UNKNOWN_VCL_SYSTEM_MESSAGE =
-      "system: '%s' isn't a code system of this server";
 
   /** The property whose {@code =} filter matches concepts that have the value as a child. */
   private static final String CHILD_PROPERTY = "child";
@@ -668,12 +664,11 @@ public class ValueSetProviderR5 implements IResourceProvider {
    */
   private ValueSet fetchVclValueSet(final String vclUrl) throws Exception {
     final ValueSet valueSet = getVclValueSet(vclUrl);
-    final List<Terminology> terminologies = termUtils.getIndexedTerminologies(osQueryService);
-    for (final ValueSet.ConceptSetComponent conceptSet : valueSet.getCompose().getInclude()) {
-      setVclSystemVersion(conceptSet, terminologies);
-    }
-    for (final ValueSet.ConceptSetComponent conceptSet : valueSet.getCompose().getExclude()) {
-      setVclSystemVersion(conceptSet, terminologies);
+    try {
+      VclComposeConverterR5.setLoadedVersions(
+          valueSet, termUtils.getIndexedTerminologies(osQueryService));
+    } catch (final UnknownVclSystemException e) {
+      throw FhirUtilityR5.exception(e.getMessage(), IssueType.NOTFOUND, 400);
     }
 
     return valueSet;
@@ -695,33 +690,6 @@ public class ValueSetProviderR5 implements IResourceProvider {
       throw FhirUtilityR5.exception(e.getMessage(), IssueType.NOTSUPPORTED, 400);
     } catch (final InvalidVclException e) {
       throw FhirUtilityR5.exception(e.getMessage(), IssueType.INVALID, 400);
-    }
-  }
-
-  /**
-   * Checks that a VCL include or exclude names a loaded code system, and gives it the newest loaded
-   * version when none was written. Versions are compared as strings, as the version filters do.
-   *
-   * @param conceptSet the include or exclude
-   * @param terminologies the loaded terminologies
-   */
-  private static void setVclSystemVersion(
-      final ValueSet.ConceptSetComponent conceptSet, final List<Terminology> terminologies) {
-    final List<String> loadedVersions =
-        terminologies.stream()
-            .filter(term -> conceptSet.getSystem().equals(term.getMetadata().getFhirUri()))
-            .map(Terminology::getVersion)
-            .filter(Objects::nonNull)
-            .sorted(Comparator.reverseOrder())
-            .toList();
-    final boolean isLoadedSystem = !loadedVersions.isEmpty();
-    if (!isLoadedSystem) {
-      throw FhirUtilityR5.exception(
-          UNKNOWN_VCL_SYSTEM_MESSAGE.formatted(conceptSet.getSystem()), IssueType.NOTFOUND, 400);
-    }
-
-    if (!conceptSet.hasVersion()) {
-      conceptSet.setVersion(loadedVersions.getFirst());
     }
   }
 

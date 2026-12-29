@@ -1,13 +1,18 @@
 package gov.nih.nci.evs.api.fhir.R5;
 
 import gov.nih.nci.evs.api.fhir.vcl.InvalidVclException;
+import gov.nih.nci.evs.api.fhir.vcl.UnknownVclSystemException;
 import gov.nih.nci.evs.api.fhir.vcl.UnsupportedVclException;
 import gov.nih.nci.evs.api.fhir.vcl.VclExpression;
 import gov.nih.nci.evs.api.fhir.vcl.VclOperator;
 import gov.nih.nci.evs.api.fhir.vcl.VclSystem;
+import gov.nih.nci.evs.api.model.Terminology;
+import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Stream;
 import org.hl7.fhir.r5.model.Enumerations;
 import org.hl7.fhir.r5.model.ValueSet;
 
@@ -24,10 +29,11 @@ import org.hl7.fhir.r5.model.ValueSet;
  * </ul>
  *
  * <p>Each include carries the system and version written for its operands. A version that isn't
- * written stays empty: choosing one is the caller's job. Only hierarchy filters are supported: the
- * {@code concept} property with {@code <<}, {@code <}, {@code <!}, {@code >>} or {@code ~<<}, and
- * {@code child = X} or {@code parent = X}. {@code ~<<} only narrows, so it must be joined with
- * {@code ,} to a filter that finds concepts: on its own it would mean the whole code system.
+ * written stays empty until {@link #setLoadedVersions} fills in the newest loaded one. Only
+ * hierarchy filters are supported: the {@code concept} property with {@code <<}, {@code <}, {@code
+ * <!}, {@code >>} or {@code ~<<}, and {@code child = X} or {@code parent = X}. {@code ~<<} only
+ * narrows, so it must be joined with {@code ,} to a filter that finds concepts: on its own it would
+ * mean the whole code system.
  */
 public final class VclComposeConverterR5 {
 
@@ -49,9 +55,56 @@ public final class VclComposeConverterR5 {
    */
   private static final Set<String> RELATIVE_PROPERTIES = Set.of("child", "parent");
 
+  /** The error for a code system that isn't loaded. Doesn't list the loaded ones on purpose. */
+  private static final String UNKNOWN_SYSTEM_MESSAGE =
+      "system: '%s' isn't a code system of this server";
+
   /** Instantiates an empty {@link VclComposeConverterR5}. */
   private VclComposeConverterR5() {
     // static only
+  }
+
+  /**
+   * Checks that every include and exclude names a loaded code system, and gives each one written
+   * without a version the newest loaded version of its system. Versions are compared as strings, as
+   * the expand version filters do.
+   *
+   * @param valueSet the value set from {@link #getValueSet}
+   * @param terminologies the loaded terminologies
+   * @throws UnknownVclSystemException if a code system isn't loaded
+   */
+  public static void setLoadedVersions(
+      final ValueSet valueSet, final List<Terminology> terminologies) {
+    final ValueSet.ValueSetComposeComponent compose = valueSet.getCompose();
+    Stream.concat(compose.getInclude().stream(), compose.getExclude().stream())
+        .forEach(conceptSet -> setLoadedVersion(conceptSet, terminologies));
+  }
+
+  /**
+   * Checks that an include or exclude names a loaded code system, and gives it the newest loaded
+   * version when none was written.
+   *
+   * @param conceptSet the include or exclude
+   * @param terminologies the loaded terminologies
+   */
+  private static void setLoadedVersion(
+      final ValueSet.ConceptSetComponent conceptSet, final List<Terminology> terminologies) {
+    final List<String> loadedVersions =
+        terminologies.stream()
+            .filter(term -> term.getMetadata() != null)
+            .filter(term -> conceptSet.getSystem().equals(term.getMetadata().getFhirUri()))
+            .map(Terminology::getVersion)
+            .filter(Objects::nonNull)
+            .sorted(Comparator.reverseOrder())
+            .toList();
+    final boolean isLoadedSystem = !loadedVersions.isEmpty();
+    if (!isLoadedSystem) {
+      throw new UnknownVclSystemException(UNKNOWN_SYSTEM_MESSAGE.formatted(conceptSet.getSystem()));
+    }
+
+    if (!conceptSet.hasVersion()) {
+      conceptSet.setVersion(loadedVersions.getFirst());
+    }
   }
 
   /**
