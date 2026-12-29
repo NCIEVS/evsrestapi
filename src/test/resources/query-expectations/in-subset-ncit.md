@@ -89,8 +89,10 @@ V = Vmissing union Vshape union Vextra                             = 5
 ```
 
 All five cases assert HTTP 400. Missing/null cases name target and require must not be null.
-Shape cases name target in the Jackson binding path. Vextra supplies both target and unknown
-subsetCode as C81224, isolating unknown-field rejection.
+Shape cases require target and Cannot deserialize in the error response. Vextra supplies both
+target and unknown subsetCode as C81224 and requires subsetCode and Unrecognized field in the
+error response, isolating unknown-field rejection. One parameterized test executes the union;
+each input group carries its own expected error fragments.
 
 This PR tests InSubset through the controller: 28 valid behavior/reference requests plus
 5 rejected requests = 33 invocations. It contains no direct query-construction or mapper tests.
