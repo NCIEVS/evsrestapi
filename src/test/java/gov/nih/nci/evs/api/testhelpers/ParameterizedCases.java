@@ -24,8 +24,9 @@ public final class ParameterizedCases {
   }
 
   /**
-   * Crosses finite argument streams, concatenating each prefix row with each suffix row. Suffixes
-   * are collected once so every prefix can reuse them without traversing a consumed stream.
+   * Lets providers factor shared domains while keeping dependent inputs and expectations paired.
+   * Rows retain JUnit's flat parameter columns. Finite suffixes are collected once because each
+   * prefix needs to reuse a stream that cannot be traversed twice.
    */
   public static Stream<Arguments> cross(
       final Stream<Arguments> prefixes, final Stream<Arguments> suffixes) {

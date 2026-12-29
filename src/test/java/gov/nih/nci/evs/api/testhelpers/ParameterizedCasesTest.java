@@ -10,6 +10,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.provider.Arguments;
 
+/** Guard against factoring providers silently dropping cases or changing their argument columns. */
 class ParameterizedCasesTest {
   @Test
   void testCrossGeneratesEveryCombinationInDomainOrder() {
@@ -38,6 +39,7 @@ class ParameterizedCasesTest {
 
   @Test
   void testNestedCrossFlattensEveryCombinationInDomainOrder() {
+    // Multiple prefixes expose attempts to traverse the same suffix stream more than once.
     final var combinations =
         cross(
                 cross(List.of("ncit", "other"), List.of("InSubset", "HasAssociation")),
@@ -75,6 +77,7 @@ class ParameterizedCasesTest {
 
   @Test
   void testNestedCrossPreservesNullAndCollectionArguments() {
+    // Nulls and lists can be expected values; only Arguments wrappers should be flattened.
     final var combinations =
         cross(
                 Stream.of(Arguments.of("ncit", null)),
