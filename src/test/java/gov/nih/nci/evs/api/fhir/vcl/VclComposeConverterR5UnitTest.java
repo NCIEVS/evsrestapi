@@ -71,12 +71,6 @@ class VclComposeConverterR5UnitTest {
   }
 
   @Test
-  void testIsNotABecomesIsNotAFilter() {
-    assertThat(getTexts(getCompose(NCIT + "concept~<<C3224").getInclude()))
-        .containsExactly(NCIT + "concept is-not-a C3224");
-  }
-
-  @Test
   void testChildEqualsBecomesChildPropertyFilterForParents() {
     assertThat(getTexts(getCompose(NCIT + "child=C3224").getInclude()))
         .containsExactly(NCIT + "child = C3224");

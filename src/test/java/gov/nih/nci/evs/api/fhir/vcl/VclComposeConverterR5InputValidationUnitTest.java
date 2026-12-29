@@ -39,6 +39,13 @@ class VclComposeConverterR5InputValidationUnitTest {
   }
 
   @Test
+  void testIsNotAAloneIsUnsupported() {
+    assertThatThrownBy(() -> convert(NCIT + "concept~<<C3224"))
+        .isInstanceOf(UnsupportedVclException.class)
+        .hasMessageContaining("'concept~<<C3224' needs a filter that finds concepts beside it");
+  }
+
+  @Test
   void testDescendentLeafIsUnsupported() {
     assertThatThrownBy(() -> convert(NCIT + "concept!!<C3224"))
         .isInstanceOf(UnsupportedVclException.class)

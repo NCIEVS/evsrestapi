@@ -26,7 +26,8 @@ import org.hl7.fhir.r5.model.ValueSet;
  * <p>Each include carries the system and version written for its operands. A version that isn't
  * written stays empty: choosing one is the caller's job. Only hierarchy filters are supported: the
  * {@code concept} property with {@code <<}, {@code <}, {@code <!}, {@code >>} or {@code ~<<}, and
- * {@code child = X} or {@code parent = X}.
+ * {@code child = X} or {@code parent = X}. {@code ~<<} only narrows, so it must be joined with
+ * {@code ,} to a filter that finds concepts: on its own it would mean the whole code system.
  */
 public final class VclComposeConverterR5 {
 
@@ -122,6 +123,15 @@ public final class VclComposeConverterR5 {
     final VclExpression.Filter first = filters.getFirst();
     final ValueSet.ConceptSetComponent include =
         getSystemInclude(first.system(), getFilterText(first));
+    final boolean isOnlyExclusions =
+        filters.stream().allMatch(filter -> filter.operator() == VclOperator.IS_NOT_A);
+    if (isOnlyExclusions) {
+      throw new UnsupportedVclException(
+          "'"
+              + getFilterText(first)
+              + "' needs a filter that finds concepts beside it, e.g. concept<<A,concept~<<B;"
+              + " or remove a tree with A - concept<<B");
+    }
     for (final VclExpression.Filter filter : filters) {
       checkFilter(filter);
       include
