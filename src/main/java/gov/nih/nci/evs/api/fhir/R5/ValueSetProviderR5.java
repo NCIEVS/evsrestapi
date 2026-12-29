@@ -14,6 +14,10 @@ import ca.uhn.fhir.rest.server.exceptions.InternalErrorException;
 import ca.uhn.fhir.rest.server.exceptions.InvalidRequestException;
 import ca.uhn.fhir.rest.server.servlet.ServletRequestDetails;
 import gov.nih.nci.evs.api.fhir.FhirOperations;
+import gov.nih.nci.evs.api.fhir.vcl.InvalidVclException;
+import gov.nih.nci.evs.api.fhir.vcl.UnsupportedVclException;
+import gov.nih.nci.evs.api.fhir.vcl.VclParser;
+import gov.nih.nci.evs.api.fhir.vcl.VclUrl;
 import gov.nih.nci.evs.api.model.Association;
 import gov.nih.nci.evs.api.model.Concept;
 import gov.nih.nci.evs.api.model.ConceptResultList;
@@ -39,6 +43,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -74,6 +79,10 @@ import org.springframework.web.bind.annotation.RequestMethod;
 public class ValueSetProviderR5 implements IResourceProvider {
   /** The logger. */
   private static Logger logger = LoggerFactory.getLogger(ValueSetProviderR5.class);
+
+  /** The error for a VCL code system that isn't loaded. Doesn't list the loaded ones on purpose. */
+  private static final String UNKNOWN_VCL_SYSTEM_MESSAGE =
+      "system: '%s' isn't a code system of this server";
 
   /** The search service. */
   @Autowired OpenSearchService searchService;
@@ -358,6 +367,28 @@ public class ValueSetProviderR5 implements IResourceProvider {
           activeOnlyValue);
     }
 
+    // A VCL implicit value set URL is expanded as a compose, for GET and POST alike. Other urls
+    // keep
+    // the behavior below, including the 405 for POST.
+    final boolean isVclRequest = url != null && VclUrl.getIsVcl(url.getValue());
+    if (isVclRequest) {
+      return expandValueSet(
+          request,
+          fetchVclValueSet(url.getValue()),
+          version,
+          filterValue,
+          count,
+          offset,
+          countValue,
+          offsetValue,
+          includeDesignations,
+          includeDefinition,
+          activeOnly,
+          includeDesignationsValue,
+          includeDefinitionValue,
+          activeOnlyValue);
+    }
+
     // check if request is a post, throw exception as we don't support post
     // calls
     if (request.getMethod().equals("POST")) {
@@ -613,6 +644,75 @@ public class ValueSetProviderR5 implements IResourceProvider {
     } catch (final Exception e) {
       logger.error("Error occurred: ", e);
       throw FhirUtilityR5.exception("Failed to load value set", IssueType.EXCEPTION, 500);
+    }
+  }
+
+  /**
+   * Returns the value set a VCL implicit value set URL stands for: its expression parsed and
+   * converted to a compose, with each code system checked against the loaded terminologies. A code
+   * system written without a version gets the newest loaded version.
+   *
+   * @param vclUrl the VCL URL, e.g. {@code http://fhir.org/VCL?v1=(uri)concept%3C%3CC3224}
+   * @return the value set, with its url set to the VCL URL
+   * @throws Exception if the URL or expression is invalid or unsupported (HTTP 400), or a code
+   *     system isn't loaded (HTTP 400)
+   */
+  private ValueSet fetchVclValueSet(final String vclUrl) throws Exception {
+    final ValueSet valueSet = getVclValueSet(vclUrl);
+    final List<Terminology> terminologies = termUtils.getIndexedTerminologies(osQueryService);
+    for (final ValueSet.ConceptSetComponent conceptSet : valueSet.getCompose().getInclude()) {
+      setVclSystemVersion(conceptSet, terminologies);
+    }
+    for (final ValueSet.ConceptSetComponent conceptSet : valueSet.getCompose().getExclude()) {
+      setVclSystemVersion(conceptSet, terminologies);
+    }
+
+    return valueSet;
+  }
+
+  /**
+   * Returns the value set a VCL URL's expression converts to, mapping VCL errors to HTTP 400.
+   *
+   * @param vclUrl the VCL URL
+   * @return the value set, with its url set to the VCL URL
+   */
+  private static ValueSet getVclValueSet(final String vclUrl) {
+    try {
+      final ValueSet valueSet =
+          VclComposeConverterR5.getValueSet(VclParser.parse(VclUrl.getExpression(vclUrl)));
+      valueSet.setUrl(vclUrl);
+      return valueSet;
+    } catch (final UnsupportedVclException e) {
+      throw FhirUtilityR5.exception(e.getMessage(), IssueType.NOTSUPPORTED, 400);
+    } catch (final InvalidVclException e) {
+      throw FhirUtilityR5.exception(e.getMessage(), IssueType.INVALID, 400);
+    }
+  }
+
+  /**
+   * Checks that a VCL include or exclude names a loaded code system, and gives it the newest loaded
+   * version when none was written. Versions are compared as strings, as the version filters do.
+   *
+   * @param conceptSet the include or exclude
+   * @param terminologies the loaded terminologies
+   */
+  private static void setVclSystemVersion(
+      final ValueSet.ConceptSetComponent conceptSet, final List<Terminology> terminologies) {
+    final List<String> loadedVersions =
+        terminologies.stream()
+            .filter(term -> conceptSet.getSystem().equals(term.getMetadata().getFhirUri()))
+            .map(Terminology::getVersion)
+            .filter(Objects::nonNull)
+            .sorted(Comparator.reverseOrder())
+            .toList();
+    final boolean isLoadedSystem = !loadedVersions.isEmpty();
+    if (!isLoadedSystem) {
+      throw FhirUtilityR5.exception(
+          UNKNOWN_VCL_SYSTEM_MESSAGE.formatted(conceptSet.getSystem()), IssueType.NOTFOUND, 400);
+    }
+
+    if (!conceptSet.hasVersion()) {
+      conceptSet.setVersion(loadedVersions.getFirst());
     }
   }
 
