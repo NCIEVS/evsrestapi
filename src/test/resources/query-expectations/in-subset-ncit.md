@@ -44,16 +44,19 @@ Z = {
 
 C = {"C61410"}
 
-B = cross(T, N, M, {DERIVATION_TYPES})
-  union cross(T, N, Z, {NO_MEMBERS})
-  union cross(T, N, C, {CDISC_MEMBERS})
+Cases = cross(M, {DERIVATION_TYPES})
+  union cross(Z, {NO_MEMBERS})
+  union cross(C, {CDISC_MEMBERS})
 
-|B| = (1 * 2 * 2 * 1) + (1 * 2 * 11 * 1) + (1 * 2 * 1 * 1) = 28
+B = cross(cross(T, N), Cases)
+
+|B| = (1 * 2) * ((2 * 1) + (11 * 1) + (1 * 1)) = 28
 ```
 
-The three unions partition the complete selected target domain; neither node samples that domain.
+The three case groups partition the complete selected target domain; neither node samples it.
 There are 14 InSubset invocations and 14 explicit-association reference invocations. Terminology
-is outermost, node type next, and target varies fastest in each group.
+is outermost, node type next, and each pair runs the matching, no-match, and CDISC groups in that
+order. Each target stays paired with its group's independently reviewed expected page.
 
 Z retains the HasAssociation categories: one name word, lowercase full name, leading/trailing
 name fragments, appended character, padding, literal wildcard, unrelated existing code, unknown

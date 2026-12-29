@@ -44,29 +44,27 @@ class SearchControllerInSubsetBehaviorTests extends AbstractSearchControllerQuer
   private static final ExpectedPage NO_MEMBERS = new ExpectedPage(0, 10, 0, List.of());
 
   private static Stream<Arguments> getMembershipQueriesWithExpectedPages() {
-    return union(
-        cross(
-            List.of(NCIT),
-            MEMBERSHIP_NODE_TYPES,
-            List.of("C81224", "CDISC ADaM Derivation Type Terminology"),
-            List.of(DERIVATION_TYPES)),
-        cross(
-            List.of(NCIT),
-            MEMBERSHIP_NODE_TYPES,
-            List.of(
-                "CDISC",
-                "cdisc adam derivation type terminology",
-                "CDISC ADaM Derivation Type",
-                "ADaM Derivation Type Terminology",
-                "CDISC ADaM Derivation Type Terminologyx",
-                " CDISC ADaM Derivation Type Terminology ",
-                "CDISC ADaM Derivation Type Terminology*",
-                "C9292",
-                "__EVS_UNKNOWN_SUBSET__",
-                "",
-                " "),
-            List.of(NO_MEMBERS)),
-        cross(List.of(NCIT), MEMBERSHIP_NODE_TYPES, List.of("C61410"), List.of(CDISC_MEMBERS)));
+    return cross(
+        cross(List.of(NCIT), MEMBERSHIP_NODE_TYPES),
+        union(
+            cross(
+                List.of("C81224", "CDISC ADaM Derivation Type Terminology"),
+                List.of(DERIVATION_TYPES)),
+            cross(
+                List.of(
+                    "CDISC",
+                    "cdisc adam derivation type terminology",
+                    "CDISC ADaM Derivation Type",
+                    "ADaM Derivation Type Terminology",
+                    "CDISC ADaM Derivation Type Terminologyx",
+                    " CDISC ADaM Derivation Type Terminology ",
+                    "CDISC ADaM Derivation Type Terminology*",
+                    "C9292",
+                    "__EVS_UNKNOWN_SUBSET__",
+                    "",
+                    " "),
+                List.of(NO_MEMBERS)),
+            cross(List.of("C61410"), List.of(CDISC_MEMBERS))));
   }
 
   @ParameterizedTest(name = "{index}: terminology={0}; node={1}; target={2}; expected={3}")

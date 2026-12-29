@@ -6,7 +6,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.provider.Arguments;
 
 class ParameterizedCasesTest {
   @Test
@@ -32,6 +34,56 @@ class ParameterizedCasesTest {
     final var combinations = cross().map(arguments -> Arrays.asList(arguments.get())).toList();
 
     assertThat(combinations).containsExactly(List.of());
+  }
+
+  @Test
+  void testNestedCrossFlattensEveryCombinationInDomainOrder() {
+    final var combinations =
+        cross(
+                cross(List.of("ncit", "other"), List.of("InSubset", "HasAssociation")),
+                union(
+                    cross(List.of("C81224", "subset name"), List.of(29)),
+                    cross(List.of("unknown"), List.of(0))))
+            .map(arguments -> Arrays.asList(arguments.get()))
+            .toList();
+
+    assertThat(combinations)
+        .containsExactly(
+            List.of("ncit", "InSubset", "C81224", 29),
+            List.of("ncit", "InSubset", "subset name", 29),
+            List.of("ncit", "InSubset", "unknown", 0),
+            List.of("ncit", "HasAssociation", "C81224", 29),
+            List.of("ncit", "HasAssociation", "subset name", 29),
+            List.of("ncit", "HasAssociation", "unknown", 0),
+            List.of("other", "InSubset", "C81224", 29),
+            List.of("other", "InSubset", "subset name", 29),
+            List.of("other", "InSubset", "unknown", 0),
+            List.of("other", "HasAssociation", "C81224", 29),
+            List.of("other", "HasAssociation", "subset name", 29),
+            List.of("other", "HasAssociation", "unknown", 0));
+  }
+
+  @Test
+  void testNestedCrossWithEmptyPrefixesGeneratesNoCases() {
+    assertThat(cross(Stream.empty(), cross(List.of("A14")))).isEmpty();
+  }
+
+  @Test
+  void testNestedCrossWithEmptySuffixesGeneratesNoCases() {
+    assertThat(cross(cross(List.of("A14")), Stream.empty())).isEmpty();
+  }
+
+  @Test
+  void testNestedCrossPreservesNullAndCollectionArguments() {
+    final var combinations =
+        cross(
+                Stream.of(Arguments.of("ncit", null)),
+                Stream.of(Arguments.of(List.of("target", "must not be null"))))
+            .map(arguments -> Arrays.asList(arguments.get()))
+            .toList();
+
+    assertThat(combinations)
+        .containsExactly(Arrays.asList("ncit", null, List.of("target", "must not be null")));
   }
 
   @Test

@@ -24,6 +24,19 @@ public final class ParameterizedCases {
   }
 
   /**
+   * Crosses finite argument streams, concatenating each prefix row with each suffix row. Suffixes
+   * are collected once so every prefix can reuse them without traversing a consumed stream.
+   */
+  public static Stream<Arguments> cross(
+      final Stream<Arguments> prefixes, final Stream<Arguments> suffixes) {
+    final List<Arguments> suffixCases = suffixes.toList();
+
+    return prefixes
+        .flatMap(prefix -> suffixCases.stream().map(suffix -> getCombinedArguments(prefix, suffix)))
+        .onClose(suffixes::close);
+  }
+
+  /**
    * Concatenates groups in declaration order, preserving separate invocations of repeated cases.
    */
   @SafeVarargs
@@ -37,5 +50,10 @@ public final class ParameterizedCases {
     extended.add(value);
 
     return extended;
+  }
+
+  private static Arguments getCombinedArguments(final Arguments prefix, final Arguments suffix) {
+    return Arguments.of(
+        Stream.concat(Arrays.stream(prefix.get()), Arrays.stream(suffix.get())).toArray());
   }
 }
