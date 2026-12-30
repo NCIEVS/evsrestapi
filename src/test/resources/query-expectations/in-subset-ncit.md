@@ -44,16 +44,19 @@ Z = {
 
 C = {"C61410"}
 
-B = cross(T, N, M, {DERIVATION_TYPES})
-  union cross(T, N, Z, {NO_MEMBERS})
-  union cross(T, N, C, {CDISC_MEMBERS})
+Cases = cross(M, {DERIVATION_TYPES})
+  union cross(Z, {NO_MEMBERS})
+  union cross(C, {CDISC_MEMBERS})
 
-|B| = (1 * 2 * 2 * 1) + (1 * 2 * 11 * 1) + (1 * 2 * 1 * 1) = 28
+B = cross(cross(T, N), Cases)
+
+|B| = (1 * 2) * ((2 * 1) + (11 * 1) + (1 * 1)) = 28
 ```
 
-The three unions partition the complete selected target domain; neither node samples that domain.
+The three case groups partition the complete selected target domain; neither node samples it.
 There are 14 InSubset invocations and 14 explicit-association reference invocations. Terminology
-is outermost, node type next, and target varies fastest in each group.
+is outermost, node type next, and each pair runs the matching, no-match, and CDISC groups in that
+order. Each target stays paired with its group's independently reviewed expected page.
 
 Z retains the HasAssociation categories: one name word, lowercase full name, leading/trailing
 name fragments, appended character, padding, literal wildcard, unrelated existing code, unknown
@@ -79,62 +82,30 @@ Runtime assertions check the declared ordered page and exact total, plus version
 metadata; they do not retrieve every page or prove arbitrary-release behavior. Existing keyword
 mappings/backfill are prerequisites managed independently, as documented in OPENSEARCH.md.
 
-## Rejected inputs and accepted query construction
-
-`subsetMember` is input through each Terminology object's metadata in the terminologies argument
-of fetchOpenSearchQuery(operations, terminologies). HTTP callers supply target; the application
-resolves the terminology configuration. Both request fields and resolved configuration are inputs
-with rejection conditions, tested at their owning layers.
+## Controller input-validation union
 
 ```text
 Vmissing = cross(T, {InSubset}, {target omitted, target null})       = 2
 Vshape   = cross(T, {InSubset}, {target {}, target []})              = 2
 Vextra   = cross(T, {InSubset}, {target C81224 plus subsetCode})     = 1
-Vhttp = Vmissing union Vshape union Vextra                         = 5
-
-Vquery = {no terminology metadata, omitted subsetMember,
-          empty subsetMember}                                    = 3
-V = Vhttp union Vquery                                           = 8
-
-Aquery = {A8 configured alongside missing terminology metadata}    = 1
+Vunsupported = cross({go}, {InSubset}, {target C81224})             = 1
+V = Vmissing union Vshape union Vextra union Vunsupported           = 6
 ```
 
-All five Vhttp cases assert HTTP 400. Shape cases name target in the Jackson binding path;
-Vextra supplies both target and unknown subsetCode as C81224, isolating unknown-field rejection.
-The three Vquery cases live in InSubsetInputValidationUnitTest and assert the existing
-IllegalArgumentException before search. Reclassifying these as input validation does not add a
-new HTTP error mapping. The accepted Aquery case lives in InSubsetBehaviorUnitTest; it proves
-query construction succeeds and makes no claim about results across distinct terminologies.
-Configuration states are not crossed with the endpoint target domain.
+All six cases assert HTTP 400. Missing/null cases name target and require must not be null.
+Shape cases require target in the error response. Vextra supplies both target and unknown
+subsetCode as C81224 and requires subsetCode in the error response, isolating unknown-field
+rejection. Binding cases avoid asserting Jackson's version-dependent message wording. One
+parameterized test executes the union; each group carries its own expected error fragments.
 
-## One shared parameterized JSON test file
+Vunsupported uses the existing indexed GO terminology without subsetMember configuration and a
+valid target, isolating the unsupported terminology/query combination. Its error must name
+subsetMember instead of returning a server error. This adds no GO concept/page expectations and
+does not fetch or mutate metadata before the request. Unknown terminology coverage stays in the
+shared request-parameter suite, where an otherwise valid request returns HTTP 404.
 
-JsonStringDeserializationTests contains both shared string decoding and concrete field wiring.
-The six existing node-specific JSON test files are consolidated into its field provider, preserving
-all thirteen field cases and their original JSON literals/getters.
-
-```text
-W = {empty, one space, three spaces, TAB, LF, U+2003}               = 6
-
-F = cross({HasRole}, {role, target})
-  union cross({HasInverseRole}, {role, target})
-  union cross({HasAssociation}, {association, target})
-  union cross({HasInverseAssociation}, {association, target})
-  union cross({HasProperty}, {property, target,
-                             qualifiers.qualifier, qualifiers.target})
-  union cross({InSubset}, {target})
-|F| = 2 + 2 + 2 + 2 + 4 + 1 = 13
-
-J = W union cross(F, {JSON escaped U+2003 -> Java U+2003})
-|J| = 6 + 13 = 19
-```
-
-W decodes JSON string literals directly. F binds through the application mapper's EvsQuery
-discriminator and checks the selected field without HTTP or services. The JSON body, expected
-node class, and field getter are a dependent row; they are not independently crossed. The InSubset
-target occupies one row of F. The six whitespace forms are not repeated for every field.
-Numeric/boolean coercion remains outside this matrix; no stricter string-only JSON rule is claimed.
-
-The behavior/reference, HTTP rejection, query-input rejection, accepted construction and InSubset
-JSON-row contributions remain 28 + 5 + 3 + 1 + 1 = 38. Include/paging, licensing and logical
-combinations retain their existing separate scope.
+This PR tests InSubset through the controller: 28 valid behavior/reference requests plus
+6 rejected requests = 34 invocations. It contains no direct query-construction or mapper tests.
+Serialization/deserialization infrastructure is separate. Include/paging, licensing and logical
+combinations retain their existing shared scope. Terminology subsetMember configuration is resolved
+by the application; these controller tests do not prepare or mutate it.

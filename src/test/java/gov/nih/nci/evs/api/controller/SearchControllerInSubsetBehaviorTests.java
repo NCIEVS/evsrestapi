@@ -30,8 +30,6 @@ class SearchControllerInSubsetBehaviorTests extends AbstractSearchControllerQuer
               "C105701", "C132340", "C132341", "C132342", "C132343", "C139176", "C170543",
               "C170544", "C170545", "C170546"));
 
-  // These ordinary concepts have explicit A8 membership in the broad CDISC collection.
-  // Legacy grouper browsing would hide them because their names do not start with CDISC.
   private static final ExpectedPage CDISC_MEMBERS =
       new ExpectedPage(
           0,
@@ -44,29 +42,32 @@ class SearchControllerInSubsetBehaviorTests extends AbstractSearchControllerQuer
   private static final ExpectedPage NO_MEMBERS = new ExpectedPage(0, 10, 0, List.of());
 
   private static Stream<Arguments> getMembershipQueriesWithExpectedPages() {
-    return union(
-        cross(
-            List.of(NCIT),
-            MEMBERSHIP_NODE_TYPES,
-            List.of("C81224", "CDISC ADaM Derivation Type Terminology"),
-            List.of(DERIVATION_TYPES)),
-        cross(
-            List.of(NCIT),
-            MEMBERSHIP_NODE_TYPES,
-            List.of(
-                "CDISC",
-                "cdisc adam derivation type terminology",
-                "CDISC ADaM Derivation Type",
-                "ADaM Derivation Type Terminology",
-                "CDISC ADaM Derivation Type Terminologyx",
-                " CDISC ADaM Derivation Type Terminology ",
-                "CDISC ADaM Derivation Type Terminology*",
-                "C9292",
-                "__EVS_UNKNOWN_SUBSET__",
-                "",
-                " "),
-            List.of(NO_MEMBERS)),
-        cross(List.of(NCIT), MEMBERSHIP_NODE_TYPES, List.of("C61410"), List.of(CDISC_MEMBERS)));
+    return cross(
+        // Both node forms need every target so their coverage cannot drift apart.
+        cross(List.of(NCIT), MEMBERSHIP_NODE_TYPES),
+        union(
+            // A subset's code and full preferred name must identify the same membership set.
+            cross(
+                List.of("C81224", "CDISC ADaM Derivation Type Terminology"),
+                List.of(DERIVATION_TYPES)),
+            // Near matches guard against accidental trimming, case folding or partial matching.
+            cross(
+                List.of(
+                    "CDISC",
+                    "cdisc adam derivation type terminology",
+                    "CDISC ADaM Derivation Type",
+                    "ADaM Derivation Type Terminology",
+                    "CDISC ADaM Derivation Type Terminologyx",
+                    " CDISC ADaM Derivation Type Terminology ",
+                    "CDISC ADaM Derivation Type Terminology*",
+                    "C9292",
+                    "__EVS_UNKNOWN_SUBSET__",
+                    "",
+                    " "),
+                List.of(NO_MEMBERS)),
+            // These ordinary A8 members must remain visible even though legacy CDISC grouper
+            // browsing would hide them because their names do not start with CDISC.
+            cross(List.of("C61410"), List.of(CDISC_MEMBERS))));
   }
 
   @ParameterizedTest(name = "{index}: terminology={0}; node={1}; target={2}; expected={3}")

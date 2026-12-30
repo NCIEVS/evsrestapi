@@ -73,7 +73,7 @@ public final class InSubset extends EvsQuery {
    * @param operations the OpenSearch operations
    * @param terminologies the terminologies being searched
    * @return the query builder
-   * @throws IllegalArgumentException if no terminology has a subset membership association
+   * @throws UnsupportedSubsetMembershipException if no terminology defines subset membership
    */
   @Override
   public QueryBuilder fetchOpenSearchQuery(
@@ -95,7 +95,7 @@ public final class InSubset extends EvsQuery {
    *
    * @param terminologies the terminologies being searched
    * @return the membership association names or codes
-   * @throws IllegalArgumentException if no terminology has a subset membership association
+   * @throws UnsupportedSubsetMembershipException if no terminology defines subset membership
    */
   private static Set<String> getMembershipTypeNamesOrCodes(final List<Terminology> terminologies) {
     final Set<String> membershipTypeNamesOrCodes = new HashSet<>();
@@ -108,8 +108,7 @@ public final class InSubset extends EvsQuery {
 
     final boolean hasMembershipType = !membershipTypeNamesOrCodes.isEmpty();
     if (!hasMembershipType) {
-      throw new IllegalArgumentException(
-          "No searched terminology has a subset membership association (metadata subsetMember)");
+      throw new UnsupportedSubsetMembershipException();
     }
 
     return Set.copyOf(membershipTypeNamesOrCodes);
