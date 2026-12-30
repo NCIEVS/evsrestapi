@@ -36,16 +36,16 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - `HasRole` now reports `role: must not be blank` for blank, omitted or null role selectors,
   consistently with association validation. These inputs remain HTTP 400 for direct requests;
   nonblank unknown roles retain the catalog error and available-role list. Existing bean-validation
-  cascading also rejects blank roles inside composites; recursive catalog validation stays deferred.
+  cascading also rejects blank roles inside composites.
 - `HasInverseRole` now returns HTTP 400 for unknown or blank role selectors instead of HTTP 200
   with empty results; unknown-selector errors list the valid roles. This behavior change affects
   API clients, including MCP integrations. Omitted or null role selectors remain HTTP 400, with
   the validation message changing from `role: must not be null` to `role: must not be blank`.
-- The selector-validation refactor removes recursive `checkRoles` forwarding from `And`, `Or`,
-  and `Not`. Nonblank unknown roles inside these operators no longer produce HTTP 400 and instead
-  execute under normal composite semantics: `And` can return no matches, `Or` can return its other
-  matches, and `Not` can broaden results. Composite selector validation is deferred to the logical
-  node work; direct `HasRole` requests still reject unknown role names/codes.
+- `And`, `Or`, and `Not` now recursively validate all child selectors for each searched
+  terminology (EVSRESTAPI-777). Unknown roles, associations, properties and qualifiers return
+  HTTP 400 inside alternatives and negations as they do in direct requests. The query depth limit
+  is checked before recursive metadata validation. Required child fields remain null when omitted
+  or explicitly null, while valid empty `children` arrays survive JSON serialization.
 - `HasAssociation` now returns HTTP 400 for unknown, misspelled, differently cased, blank or
   padded association selectors instead of HTTP 200 with empty results. Selectors must exactly
   match an association code or name in the searched terminology's metadata; unknown-selector

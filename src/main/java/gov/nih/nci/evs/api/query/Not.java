@@ -1,6 +1,7 @@
 package gov.nih.nci.evs.api.query;
 
 import gov.nih.nci.evs.api.model.Terminology;
+import gov.nih.nci.evs.api.service.OpensearchQueryService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
@@ -52,6 +53,12 @@ public class Not extends EvsQuery {
    */
   public void setChild(final EvsQuery child) {
     this.child = child;
+  }
+
+  @Override
+  public void validate(final Terminology terminology, final OpensearchQueryService osQueryService)
+      throws Exception {
+    child.validate(terminology, osQueryService);
   }
 
   /* see superclass */

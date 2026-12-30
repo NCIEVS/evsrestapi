@@ -25,18 +25,17 @@ Because every query has the same interface, any query can be nested inside any c
          (starts-with "blood")))
 ```
 
-## Logical operators: exploratory on this branch
+## Logical operators
 
-The plan is to build queries almost entirely from logical operator nodes (`And`, `Or`, `Not`,
-and similar), with raw OpenSearch `QueryBuilder`s only inside the leaf nodes. On the
-exploratory branch `eas/explore-filters` they're merged in from `eas/logical-operators` and can be
-used to combine nodes (see [Logical queries](#logical-queries)). They're still only lightly
-tested, so on other branches don't build on them yet.
+Use `And`, `Or`, and `Not` to combine concept-level query nodes. They forward query-building
+arguments and recursively validate every child against each searched terminology before matching.
+A valid alternative or negation cannot hide an invalid selector. The endpoint checks the query
+depth before this metadata traversal.
 
 Inside a node's own `fetchOpenSearchQuery`, existing nodes still combine conditions with raw
 OpenSearch (`QueryBuilders.boolQuery()`, `nestedQuery`, `constantScoreQuery`, ...), e.g. a
 property's type and value on one nested entry, which the concept-level logical nodes can't
-express. Expect the rest to be refactored onto the logical nodes later. To keep that mechanical:
+express. Keep these field-local conditions explicit:
 
 - Build leaf conditions with `MatchAnyOf` (or `NameOrCodeMatch` for a name or code) and call its
   `fetchOpenSearchQuery`, rather than writing `termQuery`/`termsQuery` by hand.
@@ -192,7 +191,7 @@ classDiagram
 | `HasAncestor` | Matches concepts below the targets, optionally within `maxLevel` levels, and the targets themselves. `ancestors` holds codes only, so it always looks up the target codes first. It then matches with one query on `ancestors` (or `ancestorDepths` with `maxLevel`). Convenience constructors take a code. |
 | `HasDescendant` | The upward counterpart: matches concepts above the targets, optionally within `maxLevel` levels, and the targets themselves. Without `maxLevel` it's one query on the concept's stored `descendants` names and codes. With `maxLevel` it looks up the target codes and reads their stored paths to root (`StoredPaths`). |
 | `RawBoolQueries` | The raw `bool` combining helpers (`getAllOfQuery`, `getAnyOfQuery`, `getMatchNothingQuery`) used until the logical operator nodes land; each maps onto `And`, `Or`, or `Not`. |
-| `And`, `Or`, `Not` | Logical queries. They hold child `EvsQuery` nodes instead of names, codes, and values. See [Logical queries](#logical-queries). Exploratory on this branch: merged from `eas/logical-operators`, tested only by `LogicalQueryTest` and the subset lessons. |
+| `And`, `Or`, `Not` | Logical queries. They hold child `EvsQuery` nodes instead of names, codes, and values, and forward validation recursively. See [Logical queries](#logical-queries). |
 
 ## Term searches
 
@@ -247,6 +246,38 @@ wrapped in a `nestedQuery`, which is a natural job for a future `In` composite. 
 | `And` | every child matches. No children matches everything. | `bool` with each child in `must` |
 | `Or` | at least one child matches. No children matches **nothing**, so an empty list of alternatives (e.g. a dependency that found no concepts) doesn't widen a search to everything. | `bool` with each child in `should`, `minimum_should_match: 1`; `must_not: match_all` when empty |
 | `Not` | the child doesn't match, including when the child's field is missing. Adds nothing to the score. | `bool` with `filter: match_all` and the child in `must_not` |
+
+### Child inputs and tests
+
+`And` and `Or` require a non-null `children` array containing non-null queries; `Not` requires a
+non-null `child` query. Omission and explicit JSON null both bind to Java null. Getters preserve
+that value so validation does not depend on whether the query has already been inspected. Empty
+arrays remain valid and are always serialized: dropping `children: []` would turn a valid constant
+query into an invalid missing-field request. Whitespace strings are not normalized into null.
+
+The logical-node suites keep representation, rejection, and matching products separate:
+
+- The existing combined `JsonStringDeserializationTests` suite proves omitted/null equivalence,
+  rejects malformed child shapes, and pins round-trip JSON shapes, including empty arrays. Endpoint
+  tests then use one null representative rather than repeating both representations in every tree.
+- Forwarding is checked through parameterized endpoint requests. Fourteen fixed `(node, expected
+  codes)` fixtures cover every public leaf type plus a valid nonmatching Exact. Fourteen ordered
+  cyclic pairs put every fixture in both child positions: And/Or × 14 pairs = 28 requests, plus
+  Not × 14 fixtures = 14 requests. No standalone logical-node unit suite or shared input class is
+  needed.
+- `SearchControllerLogicalQueryInputValidationTests` contains only rejected requests: required
+  children, cascaded constraints, nested unknown selectors, malformed binding, and depth precedence
+  with the deepest child in either sibling position.
+- `SearchControllerLogicalQueryBehaviorTests` contains only valid requests: the 42-case matrix,
+  32 focused expression cases, and two scoring cases. Each leaf's expected code set is literal and
+  independently reviewed from NCIt 25.12e source within a fixed 13-concept universe. Java
+  `HashSet.retainAll`, `addAll`, and `removeAll` derive compound intersections, unions, and
+  complements from those fixed sets; endpoint results never supply oracle inputs. Requests retrieve
+  the entire bounded universe, including witnesses outside both operands. HasAncestor, HasAssociation,
+  and StartsWith fixtures cover all eight truth assignments for the three-operand laws. Equality
+  means matching-set equality; scores have separate assertions because negation discards scores.
+
+[Complete leaf sets, source provenance, and matrix](../../../../../../../../../src/test/resources/query-expectations/logical-ncit.md)
 
 ## Sorting
 
@@ -316,7 +347,7 @@ searched terminology. A relationship node requests its own catalog: roles for Ha
 HasInverseRole, associations for HasAssociation and HasInverseAssociation. Unknown selectors keep
 their existing HTTP 400 errors. Nodes without a selector-specific rule do not fetch catalogs.
 Each node receives the terminology and existing query service directly, then fetches only the
-metadata required by its own validation rules. Composite forwarding is outside this standalone-node change.
+metadata required by its own validation rules. Logical operators forward this hook to their children.
 
 **Roles and associations share one node.** A concept's `roles` and `associations` are both lists of
 entries pairing a type (name and code) with a related concept's code and name, so `HasRelationship` searches
@@ -495,7 +526,7 @@ public class StartsWith extends TermSearch {
 ### Adding a composite query
 
 > `And`, `Or`, and `Not` already exist on this branch (see
-> [Logical operators](#logical-operators-exploratory-on-this-branch)). This section describes how
+> [Logical operators](#logical-operators)). This section describes how
 > composites work.
 
 Extend `EvsQuery` directly. A composite holds child nodes and combines their builders. It never
@@ -595,6 +626,6 @@ not the concept-level And/Or/Not operators.
 
 [HasProperty coverage and reviewed NCIt fixtures](../../../../../../../../../docs/has-property-test-coverage.md)
 
-Catalog validation follows the existing root-node validation hook. Recursion here is within the
-qualifier-condition tree; this change does not add metadata validation to concept-level logical
-operators. Shared include, paging and depth behavior remain owned by their existing suites.
+Catalog validation follows the same polymorphic hook through both concept-level logical operators
+and qualifier-condition trees. Shared include, paging and depth behavior remain owned by their
+existing suites.
