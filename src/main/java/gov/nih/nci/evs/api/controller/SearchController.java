@@ -19,6 +19,7 @@ import gov.nih.nci.evs.api.query.UnknownAssociationException;
 import gov.nih.nci.evs.api.query.UnknownPropertyException;
 import gov.nih.nci.evs.api.query.UnknownQualifierException;
 import gov.nih.nci.evs.api.query.UnknownRoleException;
+import gov.nih.nci.evs.api.query.UnsupportedSubsetMembershipException;
 import gov.nih.nci.evs.api.service.MetadataService;
 import gov.nih.nci.evs.api.service.OpenSearchService;
 import gov.nih.nci.evs.api.service.OpensearchQueryService;
@@ -732,7 +733,8 @@ public class SearchController extends BaseController {
     try {
       results =
           openSearchService.findQueryConceptsWithExactTotal(query, terminologies, searchCriteria);
-    } catch (final QueryTooBroadException e) {
+    } catch (final QueryTooBroadException | UnsupportedSubsetMembershipException e) {
+      // Choosing a terminology without subset membership support is a correctable client input.
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage(), e);
     }
     highlightConceptMatches(results);

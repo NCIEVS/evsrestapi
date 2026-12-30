@@ -24,6 +24,20 @@ public final class ParameterizedCases {
   }
 
   /**
+   * Lets providers factor shared domains while keeping dependent inputs and expectations paired.
+   * Rows retain JUnit's flat parameter columns. Finite suffixes are collected once because each
+   * prefix needs to reuse a stream that cannot be traversed twice.
+   */
+  public static Stream<Arguments> cross(
+      final Stream<Arguments> prefixes, final Stream<Arguments> suffixes) {
+    final List<Arguments> suffixCases = suffixes.toList();
+
+    return prefixes
+        .flatMap(prefix -> suffixCases.stream().map(suffix -> getCombinedArguments(prefix, suffix)))
+        .onClose(suffixes::close);
+  }
+
+  /**
    * Concatenates groups in declaration order, preserving separate invocations of repeated cases.
    */
   @SafeVarargs
@@ -37,5 +51,10 @@ public final class ParameterizedCases {
     extended.add(value);
 
     return extended;
+  }
+
+  private static Arguments getCombinedArguments(final Arguments prefix, final Arguments suffix) {
+    return Arguments.of(
+        Stream.concat(Arrays.stream(prefix.get()), Arrays.stream(suffix.get())).toArray());
   }
 }
