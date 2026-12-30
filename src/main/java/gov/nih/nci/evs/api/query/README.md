@@ -260,19 +260,24 @@ The logical-node suites keep representation, rejection, and matching products se
 - The existing combined `JsonStringDeserializationTests` suite proves omitted/null equivalence,
   rejects malformed child shapes, and pins round-trip JSON shapes, including empty arrays. Endpoint
   tests then use one null representative rather than repeating both representations in every tree.
-- Forwarding is checked through parameterized endpoint requests: invalid selectors exercise
-  validation in both sibling positions and mixed nesting; valid hierarchy queries require the
-  OpenSearch operations and terminology context to reach the nested child. There is no separate
-  logical-node unit suite or shared logical-query input class.
+- Forwarding is checked through parameterized endpoint requests. Fourteen fixed `(node, expected
+  codes)` fixtures cover every public leaf type plus a valid nonmatching Exact. Fourteen ordered
+  cyclic pairs put every fixture in both child positions: And/Or × 14 pairs = 28 requests, plus
+  Not × 14 fixtures = 14 requests. No standalone logical-node unit suite or shared input class is
+  needed.
 - `SearchControllerLogicalQueryInputValidationTests` contains only rejected requests: required
   children, cascaded constraints, nested unknown selectors, malformed binding, and depth precedence
   with the deepest child in either sibling position.
-- `SearchControllerLogicalQueryBehaviorTests` contains only valid requests. Eight fixed NCIt 25.12e
-  codes witness all truth assignments for three operands. Every expression is checked against a
-  literal expected set and exact total within that bounded universe, avoiding truncated comparisons
-  or two equally incorrect expressions validating each other. Shared equivalent law expressions
-  reuse one canonical baseline. Logic laws concern membership; scores have separate assertions
-  because negation intentionally discards the child's score.
+- `SearchControllerLogicalQueryBehaviorTests` contains only valid requests: the 42-case matrix,
+  32 focused expression cases, and two scoring cases. Each leaf's expected code set is literal and
+  independently reviewed from NCIt 25.12e source within a fixed 13-concept universe. Java
+  `HashSet.retainAll`, `addAll`, and `removeAll` derive compound intersections, unions, and
+  complements from those fixed sets; endpoint results never supply oracle inputs. Requests retrieve
+  the entire bounded universe, including witnesses outside both operands. HasAncestor, HasAssociation,
+  and StartsWith fixtures cover all eight truth assignments for the three-operand laws. Equality
+  means matching-set equality; scores have separate assertions because negation discards scores.
+
+[Complete leaf sets, source provenance, and matrix](../../../../../../../../../src/test/resources/query-expectations/logical-ncit.md)
 
 ## Sorting
 

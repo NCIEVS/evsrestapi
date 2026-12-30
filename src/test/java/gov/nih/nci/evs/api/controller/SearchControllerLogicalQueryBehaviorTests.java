@@ -5,263 +5,343 @@ import static gov.nih.nci.evs.api.testhelpers.ParameterizedCases.union;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import gov.nih.nci.evs.api.model.IncludeParam;
+import gov.nih.nci.evs.api.model.Concept;
+import gov.nih.nci.evs.api.model.Terminology;
 import gov.nih.nci.evs.api.query.And;
+import gov.nih.nci.evs.api.query.Contains;
 import gov.nih.nci.evs.api.query.EvsQuery;
 import gov.nih.nci.evs.api.query.Exact;
+import gov.nih.nci.evs.api.query.Fuzzy;
 import gov.nih.nci.evs.api.query.HasAncestor;
+import gov.nih.nci.evs.api.query.HasAssociation;
+import gov.nih.nci.evs.api.query.HasDescendant;
+import gov.nih.nci.evs.api.query.HasInverseAssociation;
+import gov.nih.nci.evs.api.query.HasInverseRole;
+import gov.nih.nci.evs.api.query.HasProperty;
 import gov.nih.nci.evs.api.query.HasRole;
+import gov.nih.nci.evs.api.query.HasSynonym;
+import gov.nih.nci.evs.api.query.InSubset;
 import gov.nih.nci.evs.api.query.Not;
 import gov.nih.nci.evs.api.query.Or;
 import gov.nih.nci.evs.api.query.QueryTestTerminologies;
+import gov.nih.nci.evs.api.query.StartsWith;
 import gov.nih.nci.evs.api.util.ThreadLocalMapper;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.opensearch.data.client.orhlc.NativeSearchQueryBuilder;
 import org.opensearch.data.core.OpenSearchOperations;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.elasticsearch.core.SearchHit;
+import org.springframework.data.elasticsearch.core.mapping.IndexCoordinates;
 
-/** All eight truth assignments are witnessed by distinct, fixed NCIt concept codes. */
+/** Compose source-reviewed leaf sets with Java set operations, independently of query execution. */
 class SearchControllerLogicalQueryBehaviorTests extends AbstractSearchControllerQueryNodeTests {
-  // Code identity is the oracle; the leaf tests own names, whitespace, and selector variations.
-  // A/B/C membership: 111, 110, 101, 100, 011, 010, 001, 000 respectively.
-  private static final List<String> UNIVERSE =
-      List.of("C12470", "C12971", "C3224", "C4872", "C12851", "C33048", "C47855", "C47856");
-  private static final EvsQuery SCOPE = getCodes(UNIVERSE.toArray(String[]::new));
-  private static final EvsQuery A = getCodes("C12470", "C12971", "C3224", "C4872");
-  private static final EvsQuery B = getCodes("C12470", "C12971", "C12851", "C33048");
-  private static final EvsQuery C = getCodes("C12470", "C3224", "C12851", "C47855");
-  private static final List<String> A_CODES = List.of("C12470", "C12971", "C3224", "C4872");
+  // Includes witnesses outside both operands, so complements are not limited to their union.
+  // Complete leaf expectations within this universe are reviewed in logical-ncit.md.
+  private static final Set<String> UNIVERSE =
+      Set.of(
+          "C105701", "C12470", "C12851", "C12971", "C1909", "C3224", "C33048", "C36873", "C3744",
+          "C47855", "C47856", "C4872", "C49409");
+  private static final EvsQuery SCOPE =
+      new Or(UNIVERSE.stream().sorted().map(code -> (EvsQuery) new Exact(code)).toList());
 
-  private record QueryCase(String name, EvsQuery query) {
+  private record NodeCase(String name, EvsQuery query, Set<String> expectedCodes) {
     @Override
     public String toString() {
       return name;
     }
   }
 
-  private static Stream<Arguments> getOperatorInputs() {
+  private record OperandPair(NodeCase left, NodeCase right) {}
+
+  private enum BinaryOperator {
+    AND {
+      @Override
+      NodeCase getCombinedCase(final OperandPair pair) {
+        return getAnd(pair.left(), pair.right());
+      }
+    },
+    OR {
+      @Override
+      NodeCase getCombinedCase(final OperandPair pair) {
+        return getOr(pair.left(), pair.right());
+      }
+    };
+
+    abstract NodeCase getCombinedCase(OperandPair pair);
+  }
+
+  private static final NodeCase HAS_ANCESTOR =
+      new NodeCase(
+          "HasAncestor(C13018)",
+          new HasAncestor("C13018"),
+          Set.of("C12470", "C12851", "C12971", "C33048", "C47855", "C47856"));
+  private static final NodeCase HAS_ASSOCIATION =
+      new NodeCase(
+          "HasAssociation(A8,C61410)",
+          new HasAssociation("A8", "C61410"),
+          Set.of("C105701", "C12470", "C12971", "C1909", "C3224", "C3744"));
+  private static final NodeCase STARTS_WITH =
+      new NodeCase(
+          "StartsWith(breast)",
+          new StartsWith("breast"),
+          Set.of("C12851", "C12971", "C3744", "C4872"));
+  private static final NodeCase CONTAINS =
+      new NodeCase(
+          "Contains(breast)",
+          new Contains("breast"),
+          Set.of("C12851", "C12971", "C33048", "C3744", "C47855", "C47856", "C4872"));
+  private static final NodeCase FUZZY =
+      new NodeCase("Fuzzy(melanom)", new Fuzzy("melanom"), Set.of("C3224", "C36873"));
+  private static final NodeCase HAS_PROPERTY =
+      new NodeCase(
+          "HasProperty(P211,DNA repair)", new HasProperty("P211", "DNA repair"), Set.of("C49409"));
+  private static final NodeCase HAS_SYNONYM =
+      new NodeCase("HasSynonym(Breast)", new HasSynonym("Breast"), Set.of("C12971"));
+  private static final NodeCase IN_SUBSET =
+      new NodeCase("InSubset(C81224)", new InSubset("C81224"), Set.of("C105701"));
+  private static final NodeCase HAS_ROLE =
+      new NodeCase("HasRole(R105,C36873)", new HasRole("R105", "C36873"), Set.of("C3224"));
+  private static final NodeCase HAS_INVERSE_ROLE =
+      new NodeCase(
+          "HasInverseRole(R105,C3224)", new HasInverseRole("R105", "C3224"), Set.of("C36873"));
+  private static final NodeCase HAS_INVERSE_ASSOCIATION =
+      new NodeCase(
+          "HasInverseAssociation(A32,C101132)",
+          new HasInverseAssociation("A32", "C101132"),
+          Set.of("C1909"));
+  private static final NodeCase HAS_DESCENDANT =
+      new NodeCase(
+          "HasDescendant(C12851,1)", new HasDescendant("C12851", 1), Set.of("C12851", "C12971"));
+  private static final NodeCase EXACT =
+      new NodeCase("Exact(C12971)", new Exact("C12971"), Set.of("C12971"));
+  private static final NodeCase NONMATCHING_EXACT =
+      new NodeCase("Exact(nonmatching)", new Exact("__EVS_UNKNOWN_CONCEPT__"), Set.of());
+
+  private static final List<NodeCase> VALID_NODES =
+      List.of(
+          HAS_ANCESTOR,
+          HAS_ASSOCIATION,
+          STARTS_WITH,
+          CONTAINS,
+          FUZZY,
+          HAS_PROPERTY,
+          HAS_SYNONYM,
+          IN_SUBSET,
+          HAS_ROLE,
+          HAS_INVERSE_ROLE,
+          HAS_INVERSE_ASSOCIATION,
+          HAS_DESCENDANT,
+          EXACT,
+          NONMATCHING_EXACT);
+
+  private static List<OperandPair> getOperandPairs() {
+    return IntStream.range(0, VALID_NODES.size())
+        .mapToObj(
+            index ->
+                new OperandPair(
+                    VALID_NODES.get(index), VALID_NODES.get((index + 1) % VALID_NODES.size())))
+        .toList();
+  }
+
+  private static Stream<Arguments> getBinaryInputs() {
+    return cross(List.of(NCIT), List.of(BinaryOperator.AND, BinaryOperator.OR), getOperandPairs());
+  }
+
+  @ParameterizedTest(name = "{index}: {0}; {1}; {2}")
+  @MethodSource("getBinaryInputs")
+  void testBinaryOperatorReturnsDerivedExpectedSet(
+      final String terminology, final BinaryOperator operator, final OperandPair pair)
+      throws Exception {
+    verifyMatches(terminology, operator.getCombinedCase(pair));
+  }
+
+  private static Stream<Arguments> getUnaryInputs() {
+    return cross(List.of(NCIT), VALID_NODES);
+  }
+
+  @ParameterizedTest(name = "{index}: {0}; Not({1})")
+  @MethodSource("getUnaryInputs")
+  void testNotReturnsDerivedExpectedComplement(final String terminology, final NodeCase child)
+      throws Exception {
+    verifyMatches(terminology, getNot(child));
+  }
+
+  private static Stream<Arguments> getFocusedInputs() {
     return union(
+        // Empty, singleton, and duplicate children: eight cases.
         cross(
             List.of(NCIT),
             List.of(
-                new QueryCase("singleton And", getAnd(A)), new QueryCase("singleton Or", getOr(A))),
-            List.of(A_CODES)),
-        cross(
-            List.of(NCIT),
-            List.of(new QueryCase("complement", getNot(A))),
-            List.of(List.of("C12851", "C33048", "C47855", "C47856"))),
+                getAnd(),
+                getOr(),
+                getNot(getAnd()),
+                getNot(getOr()),
+                getAnd(HAS_ANCESTOR),
+                getOr(HAS_ANCESTOR),
+                getAnd(HAS_ANCESTOR, HAS_ANCESTOR),
+                getOr(HAS_ANCESTOR, HAS_ANCESTOR))),
+        // Both sides of the two De Morgan laws: four cases.
         cross(
             List.of(NCIT),
             List.of(
-                new QueryCase("mixed alternatives and exclusion", getAnd(getOr(A, B), getNot(C)))),
-            List.of(List.of("C12971", "C4872", "C33048"))),
+                getNot(getAnd(HAS_ANCESTOR, HAS_ASSOCIATION)),
+                    getOr(getNot(HAS_ANCESTOR), getNot(HAS_ASSOCIATION)),
+                getNot(getOr(HAS_ANCESTOR, HAS_ASSOCIATION)),
+                    getAnd(getNot(HAS_ANCESTOR), getNot(HAS_ASSOCIATION)))),
+        // Two nesting orders and a flat three-child form for each operator: six cases.
         cross(
             List.of(NCIT),
             List.of(
-                new QueryCase(
-                    "negation includes concepts missing the role",
-                    getNot(new HasRole("R101", "C12971")))),
-            List.of(List.of("C12470", "C12971", "C3224", "C12851", "C33048", "C47855", "C47856"))));
+                getAnd(getAnd(HAS_ANCESTOR, HAS_ASSOCIATION), STARTS_WITH),
+                getAnd(HAS_ANCESTOR, getAnd(HAS_ASSOCIATION, STARTS_WITH)),
+                getAnd(HAS_ANCESTOR, HAS_ASSOCIATION, STARTS_WITH),
+                getOr(getOr(HAS_ANCESTOR, HAS_ASSOCIATION), STARTS_WITH),
+                getOr(HAS_ANCESTOR, getOr(HAS_ASSOCIATION, STARTS_WITH)),
+                getOr(HAS_ANCESTOR, HAS_ASSOCIATION, STARTS_WITH))),
+        // Both sides of the two distributive laws: four cases.
+        cross(
+            List.of(NCIT),
+            List.of(
+                getAnd(HAS_ANCESTOR, getOr(HAS_ASSOCIATION, STARTS_WITH)),
+                getOr(getAnd(HAS_ANCESTOR, HAS_ASSOCIATION), getAnd(HAS_ANCESTOR, STARTS_WITH)),
+                getOr(HAS_ANCESTOR, getAnd(HAS_ASSOCIATION, STARTS_WITH)),
+                getAnd(getOr(HAS_ANCESTOR, HAS_ASSOCIATION), getOr(HAS_ANCESTOR, STARTS_WITH)))),
+        // Absorption, double negation, and complements: five cases.
+        cross(
+            List.of(NCIT),
+            List.of(
+                getAnd(HAS_ANCESTOR, getOr(HAS_ANCESTOR, HAS_ASSOCIATION)),
+                getOr(HAS_ANCESTOR, getAnd(HAS_ANCESTOR, HAS_ASSOCIATION)),
+                getNot(getNot(HAS_ANCESTOR)),
+                getAnd(HAS_ANCESTOR, getNot(HAS_ANCESTOR)),
+                getOr(HAS_ANCESTOR, getNot(HAS_ANCESTOR)))),
+        // Identity and annihilation with empty operators: four cases.
+        cross(
+            List.of(NCIT),
+            List.of(
+                getAnd(HAS_ANCESTOR, getAnd()), getOr(HAS_ANCESTOR, getOr()),
+                getAnd(HAS_ANCESTOR, getOr()), getOr(HAS_ANCESTOR, getAnd()))),
+        cross(
+            List.of(NCIT),
+            List.of(getAnd(HAS_ROLE, getOr(HAS_ASSOCIATION, getNot(HAS_ANCESTOR))))));
   }
 
   @ParameterizedTest(name = "{index}: {0}; {1}")
-  @MethodSource("getOperatorInputs")
-  void testOperatorsReturnExpectedCompleteSet(
-      final String terminology, final QueryCase input, final List<String> expected)
+  @MethodSource("getFocusedInputs")
+  void testLogicalStructureReturnsDerivedExpectedSet(final String terminology, final NodeCase input)
       throws Exception {
-    verifyMatches(terminology, input.query(), expected);
-  }
-
-  private static Stream<Arguments> getHierarchyForwardingInputs() {
-    final EvsQuery hasBreastAncestor = new HasAncestor("C12971", 1);
-
-    return union(
-        cross(
-            List.of(NCIT),
-            List.of(
-                new QueryCase("hierarchy in first And child", getAnd(hasBreastAncestor, getAnd())),
-                new QueryCase("hierarchy in last And child", getAnd(getAnd(), hasBreastAncestor)),
-                new QueryCase("hierarchy in first Or child", getOr(hasBreastAncestor, getOr())),
-                new QueryCase("hierarchy in last Or child", getOr(getOr(), hasBreastAncestor))),
-            List.of(List.of("C12971", "C12851", "C33048", "C47855", "C47856"))),
-        cross(
-            List.of(NCIT),
-            List.of(
-                new QueryCase("hierarchy in Not", getNot(hasBreastAncestor)),
-                new QueryCase(
-                    "hierarchy in mixed nesting",
-                    getAnd(getAnd(), getOr(getOr(), getNot(hasBreastAncestor))))),
-            List.of(List.of("C12470", "C3224", "C4872"))));
-  }
-
-  @ParameterizedTest(name = "{index}: {0}; {1}")
-  @MethodSource("getHierarchyForwardingInputs")
-  void testNestedHierarchyReturnsExpectedCompleteSet(
-      final String terminology, final QueryCase input, final List<String> expected)
-      throws Exception {
-    verifyMatches(terminology, input.query(), expected);
-  }
-
-  private static Stream<Arguments> getLawInputs() {
-    return union(
-        cross(
-            List.of(NCIT),
-            List.of(
-                new QueryCase("A", A),
-                new QueryCase("double negation", getNot(getNot(A))),
-                new QueryCase("And idempotence", getAnd(A, A)),
-                new QueryCase("Or idempotence", getOr(A, A)),
-                new QueryCase("And absorption", getAnd(A, getOr(A, B))),
-                new QueryCase("Or absorption", getOr(A, getAnd(A, B))),
-                new QueryCase("And identity", getAnd(A, getAnd())),
-                new QueryCase("Or identity", getOr(A, getOr()))),
-            List.of(A_CODES)),
-        cross(
-            List.of(NCIT),
-            List.of(
-                new QueryCase("empty And is true", getAnd()),
-                new QueryCase("Or complement", getOr(A, getNot(A))),
-                new QueryCase("Or annihilation", getOr(A, getAnd())),
-                new QueryCase("Not false is true", getNot(getOr()))),
-            List.of(UNIVERSE)),
-        cross(
-            List.of(NCIT),
-            List.of(
-                new QueryCase("empty Or is false", getOr()),
-                new QueryCase("And complement", getAnd(A, getNot(A))),
-                new QueryCase("And annihilation", getAnd(A, getOr())),
-                new QueryCase("Not true is false", getNot(getAnd()))),
-            List.of(List.<String>of())),
-        cross(
-            List.of(NCIT),
-            List.of(
-                new QueryCase("And commutativity left", getAnd(A, B)),
-                new QueryCase("And commutativity right", getAnd(B, A))),
-            List.of(List.of("C12470", "C12971"))),
-        cross(
-            List.of(NCIT),
-            List.of(
-                new QueryCase("Or commutativity left", getOr(A, B)),
-                new QueryCase("Or commutativity right", getOr(B, A))),
-            List.of(List.of("C12470", "C12971", "C3224", "C4872", "C12851", "C33048"))),
-        cross(
-            List.of(NCIT),
-            List.of(
-                new QueryCase("And associativity left", getAnd(getAnd(A, B), C)),
-                new QueryCase("And associativity right", getAnd(A, getAnd(B, C))),
-                new QueryCase("three And children", getAnd(A, B, C))),
-            List.of(List.of("C12470"))),
-        cross(
-            List.of(NCIT),
-            List.of(
-                new QueryCase("Or associativity left", getOr(getOr(A, B), C)),
-                new QueryCase("Or associativity right", getOr(A, getOr(B, C))),
-                new QueryCase("three Or children", getOr(A, B, C))),
-            List.of(List.of("C12470", "C12971", "C3224", "C4872", "C12851", "C33048", "C47855"))),
-        cross(
-            List.of(NCIT),
-            List.of(
-                new QueryCase("De Morgan And left", getNot(getAnd(A, B))),
-                new QueryCase("De Morgan And right", getOr(getNot(A), getNot(B)))),
-            List.of(List.of("C3224", "C4872", "C12851", "C33048", "C47855", "C47856"))),
-        cross(
-            List.of(NCIT),
-            List.of(
-                new QueryCase("De Morgan Or left", getNot(getOr(A, B))),
-                new QueryCase("De Morgan Or right", getAnd(getNot(A), getNot(B)))),
-            List.of(List.of("C47855", "C47856"))),
-        cross(
-            List.of(NCIT),
-            List.of(
-                new QueryCase("And distributivity left", getAnd(A, getOr(B, C))),
-                new QueryCase("And distributivity right", getOr(getAnd(A, B), getAnd(A, C)))),
-            List.of(List.of("C12470", "C12971", "C3224"))),
-        cross(
-            List.of(NCIT),
-            List.of(
-                new QueryCase("Or distributivity left", getOr(A, getAnd(B, C))),
-                new QueryCase("Or distributivity right", getAnd(getOr(A, B), getOr(A, C)))),
-            List.of(List.of("C12470", "C12971", "C3224", "C4872", "C12851"))));
-  }
-
-  @ParameterizedTest(name = "{index}: {0}; {1}")
-  @MethodSource("getLawInputs")
-  void testLogicLawReturnsIndependentExpectedCompleteSet(
-      final String terminology, final QueryCase input, final List<String> expected)
-      throws Exception {
-    verifyMatches(terminology, input.query(), expected);
+    verifyMatches(terminology, input);
   }
 
   @Autowired private OpenSearchOperations operations;
 
   @Test
   void testNotAddsNoScoreToOtherChildren() {
-    final Map<String, Float> expected = fetchScores(getCodes("C12971", "C4872"));
+    final Map<String, Float> expected = fetchScores(STARTS_WITH);
+    assertThat(expected.keySet()).containsExactlyInAnyOrderElementsOf(STARTS_WITH.expectedCodes());
+    expected.keySet().removeAll(HAS_ASSOCIATION.expectedCodes());
     assertThat(expected).hasSize(2).allSatisfy((code, score) -> assertThat(score).isPositive());
-    assertThat(fetchScores(getAnd(getCodes("C12971", "C4872"), getNot(getCodes("C3224")))))
-        .isEqualTo(expected);
+    assertThat(fetchScores(getAnd(STARTS_WITH, getNot(HAS_ASSOCIATION)))).isEqualTo(expected);
   }
 
   @Test
   void testNotAloneScoresEveryReturnedMatchZero() {
-    assertThat(fetchScores(getNot(A)))
-        .isNotEmpty()
+    assertThat(fetchScores(getNot(HAS_ASSOCIATION)))
+        .hasSize(UNIVERSE.size() - HAS_ASSOCIATION.expectedCodes().size())
         .allSatisfy((code, score) -> assertThat(score).isZero());
   }
 
-  private Map<String, Float> fetchScores(final EvsQuery query) {
-    return query
-        .fetchConcepts(
-            operations,
-            List.of(QueryTestTerminologies.getTerminology("ncit", "25.12e", "concept_ncit_2512e")),
-            PageRequest.of(0, 10),
-            new IncludeParam("minimal"))
+  private Map<String, Float> fetchScores(final NodeCase input) {
+    final List<Terminology> terminologies =
+        List.of(QueryTestTerminologies.getTerminology("ncit", "25.12e", "concept_ncit_2512e"));
+    final var search =
+        new NativeSearchQueryBuilder()
+            .withQuery(input.query().fetchOpenSearchQuery(operations, terminologies))
+            // Scope must not contribute relevance when checking negation's zero-score contract.
+            .withFilter(SCOPE.fetchOpenSearchQuery(operations, terminologies))
+            .withPageable(PageRequest.of(0, UNIVERSE.size()))
+            .build();
+    return operations
+        .search(search, Concept.class, IndexCoordinates.of("concept_ncit_2512e"))
         .stream()
         .collect(Collectors.toMap(hit -> hit.getContent().getCode(), SearchHit::getScore));
   }
 
-  private void verifyMatches(
-      final String terminology, final EvsQuery query, final List<String> expected)
-      throws Exception {
+  private void verifyMatches(final String terminology, final NodeCase input) throws Exception {
     final JsonNode result =
         fetchNodeQuery(
             terminology,
-            ThreadLocalMapper.get().valueToTree(getAnd(SCOPE, query)),
+            ThreadLocalMapper.get().valueToTree(new And(List.of(SCOPE, input.query()))),
             "minimal",
             0,
-            10);
+            UNIVERSE.size());
     final List<String> codes =
         StreamSupport.stream(result.path("concepts").spliterator(), false)
             .map(concept -> concept.path("code").asText())
             .toList();
 
-    assertThat(result.path("total").asLong()).isEqualTo(expected.size());
-    assertThat(codes).containsExactlyInAnyOrderElementsOf(expected);
+    assertThat(result.path("total").isIntegralNumber()).isTrue();
+    assertThat(result.path("total").asLong()).isEqualTo(input.expectedCodes().size());
+    assertThat(codes).containsExactlyInAnyOrderElementsOf(input.expectedCodes());
+    assertThat(result.path("concepts"))
+        .allSatisfy(
+            concept -> assertThat(concept.path("version").asText()).isEqualTo(EXPECTED_VERSION));
   }
 
-  private static EvsQuery getAnd(final EvsQuery... children) {
-    return new And(List.of(children));
+  private static NodeCase getAnd(final NodeCase... children) {
+    return new NodeCase(
+        getExpressionName("And", children),
+        new And(Arrays.stream(children).map(NodeCase::query).toList()),
+        getIntersection(children));
   }
 
-  private static EvsQuery getOr(final EvsQuery... children) {
-    return new Or(List.of(children));
+  private static NodeCase getOr(final NodeCase... children) {
+    return new NodeCase(
+        getExpressionName("Or", children),
+        new Or(Arrays.stream(children).map(NodeCase::query).toList()),
+        getUnion(children));
   }
 
-  private static EvsQuery getNot(final EvsQuery child) {
-    return new Not(child);
+  private static NodeCase getNot(final NodeCase child) {
+    final Set<String> expected = new HashSet<>(UNIVERSE);
+    expected.removeAll(child.expectedCodes());
+
+    return new NodeCase("Not(" + child.name() + ")", new Not(child.query()), Set.copyOf(expected));
   }
 
-  private static EvsQuery getCodes(final String... codes) {
-    return new Or(Arrays.stream(codes).map(code -> (EvsQuery) new Exact(code)).toList());
+  private static Set<String> getIntersection(final NodeCase... children) {
+    final Set<String> expected = new HashSet<>(UNIVERSE);
+    for (final NodeCase child : children) {
+      expected.retainAll(child.expectedCodes());
+    }
+
+    return Set.copyOf(expected);
+  }
+
+  private static Set<String> getUnion(final NodeCase... children) {
+    final Set<String> expected = new HashSet<>();
+    for (final NodeCase child : children) {
+      expected.addAll(child.expectedCodes());
+    }
+
+    return Set.copyOf(expected);
+  }
+
+  private static String getExpressionName(final String operator, final NodeCase... children) {
+    return operator
+        + Arrays.stream(children).map(NodeCase::name).collect(Collectors.joining(",", "(", ")"));
   }
 }

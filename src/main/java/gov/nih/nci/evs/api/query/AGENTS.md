@@ -49,4 +49,8 @@ queries, and how to add a new node.
   and mixed nesting. Don't add standalone logical-node unit tests or a logical-query input class.
   Endpoint input tests contain only rejected requests; behavior tests contain only valid queries
   with independent expected matches. Keep expression helpers local to their test suite.
+- Logical behavior pairs each valid leaf fixture with literal source-reviewed expected codes in a
+  fixed universe. Derive compound oracles with Java set operations on those fixed sets; never run
+  child queries or production query builders to generate expectations. Keep fixture pairs and
+  operator domains explicit in the parameterized providers.
 - `EvsQueryTest` covers what every node shares: the terminology checks and the query depth limit.
